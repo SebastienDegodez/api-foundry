@@ -14,6 +14,12 @@
     padding: 0.3em 0.45em;
     border-radius: 3px 0 0 3px;
   }
+  .protocol.event {
+    background: var(--event);
+  }
+  .protocol.graphql {
+    background: var(--graphql);
+  }
   .api {
     background: var(--soft);
     color: var(--ink);

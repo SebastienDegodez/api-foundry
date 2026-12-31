@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours, inLightColours } from './topBar';
 
 // The catalogue page of the standalone Foundry (EP-001-S01, NFR-01), against the Microcks mock of e2e/foundry-api.yaml:
 // AC-04 and AC-05 in a real browser. The web UI has no Gherkin runner: these are the acceptance tests of the scenarios
@@ -50,7 +51,6 @@ test.describe('standalone catalogue', () => {
     await expect(page.locator('#catalogue-title')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('#language-label')).toHaveText('Langue');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('theme', 'deep-ink');
     await expect.poll(() => pageColour(page)).toBe(DEEP_INK_PAGE);
@@ -64,7 +64,7 @@ test.describe('standalone catalogue', () => {
     await expect(catalogue(page)).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
 
-    await page.locator('#theme').click();
+    await inLightColours(page);
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('theme', 'paper');
@@ -113,9 +113,6 @@ const protocols = (page: Page) => catalogue(page).getByRole('group', { name: 'Pr
 const protocol = (page: Page, name: string) => protocols(page).filter({ hasText: new RegExp(`^${name}$`) });
 const verification = (page: Page) => page.getByText(/^verified .* ago$/);
 const staleness = (page: Page) => catalogue(page).getByText(/^stale · /);
-// « Qualité », the APIs side by side: the row of an API, by its name.
-const quality = (page: Page) => page.getByRole('region', { name: 'Quality of the APIs' });
-const compared = (page: Page, name: string) => quality(page).getByRole('row', { name: new RegExp(`^${name} `) }).getByRole('cell');
 
 // Foundry's answer later after the last verification, Microcks stopped: the same APIs, older.
 const openedLater = (page: Page, ageMinutes: number, stale: boolean) =>
@@ -160,15 +157,10 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await page.screenshot({ path: 'e2e-captures/catalogue-filters-light.png', fullPage: true });
   });
 
-  test('S3_Karim voit sous « Qualité » de quand date la dernière vérification, que le catalogue tait tant qu\'elle est récente (AC-03)', async ({ page }) => {
+  test('S3_Karim ne lit rien de la dernière vérification sur le catalogue tant qu\'elle est récente (AC-03)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
     await expect(verification(page)).toHaveCount(0);
-
-    await page.goto('/#quality');
-    await page.reload();
-
-    await expect(verification(page)).toHaveText('verified 8 min ago');
   });
 
   test('S4_Karim garde les dernières API vérifiées, Microcks arrêté, ancienne au-delà de 7 jours seulement (AC-04)', async ({ page }) => {
@@ -185,7 +177,7 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(listed(page)).toHaveText(EVERY_API);
     await expect(staleness(page)).toHaveText('stale · verified 7 d 1 h ago');
     await page.screenshot({ path: 'e2e-captures/catalogue-stale-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-stale-dark.png', fullPage: true });
   });
@@ -195,7 +187,7 @@ test.describe('the filters of the catalogue and its last verification', () => {
 test.describe('the width of the pages of the portal', () => {
   const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-  const TITLES = { '#catalogue': 'API catalogue', '#changes': 'Changes', '#quality': 'Quality of the APIs' };
+  const TITLES = { '#catalogue': 'API catalogue', '#changes': 'Changes' };
 
   for (const [hash, title] of Object.entries(TITLES)) {
     test(`${hash} holds in the width of a phone and of a tablet`, async ({ page }) => {
@@ -241,7 +233,7 @@ test.describe('the counts of the catalogue and its order', () => {
     await protocol(page, 'REST').click();
 
     await expect(counts(page)).toHaveText('4 APIs · 2 teams');
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-counts-dark.png', fullPage: true });
   });
@@ -260,70 +252,6 @@ test.describe('the counts of the catalogue and its order', () => {
     await askedByName;
     await expect(sorting(page)).toHaveValue('name');
     await expect(listed(page)).toHaveText(EVERY_API);
-  });
-});
-
-// The status of the contracts side by side and the order by points, under « Qualité ». The scenarios S27 to S30 and S41 are
-// tests/Foundry.UnitTest/ContractScores/contract-score.feature; Foundry gives the statuses, the page sorts by them: acme-legacy
-// has the best points for the agents, then acme-orders, then acme-payments; the Events APIs have no points, and an API
-// without owner is not compared.
-test.describe('the status of the contracts under « Qualité »', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-  });
-
-  test("Karim compare les deux statuts et trie par note pour les agents, les API sans note à la fin (AC-01, AC-02, AC-03)", async ({ page }) => {
-    await page.goto('/#quality');
-
-    await expect(compared(page, 'acme-legacy').nth(0)).toHaveText('Agent-native, to confirm · 86%');
-    await expect(compared(page, 'acme-legacy').nth(1)).toHaveText('Ready · 84%');
-    await expect(quality(page).getByRole('rowheader')).toHaveText(['acme-legacy', 'acme-orders', 'acme-payments', 'orders-events', 'stock-events']);
-
-    await quality(page).getByRole('combobox', { name: 'Sort' }).selectOption('agents');
-
-    await expect(quality(page).getByRole('rowheader')).toHaveText(['acme-legacy', 'acme-orders', 'acme-payments', 'orders-events', 'stock-events']);
-    await expect(compared(page, 'orders-events').nth(0)).toHaveText('–');
-    await page.screenshot({ path: 'e2e-captures/quality-scores-light.png', fullPage: true });
-    await page.locator('#theme').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
-    await page.screenshot({ path: 'e2e-captures/quality-scores-dark.png', fullPage: true });
-  });
-
-  test('Karim ouvre depuis une ligne la qualité de cette API, puis revient à la comparaison', async ({ page }) => {
-    await page.goto('/#quality');
-
-    await quality(page).getByRole('button', { name: 'acme-payments' }).click();
-
-    await expect(page.getByRole('tab', { name: 'Quality' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByText('audit: 2 errors, 5 warnings · audited on 2026-12-09 at 10:20').last()).toBeVisible();
-  });
-});
-
-// The reliability of the catalogue, under « Qualité » (EP-001-S20, FR-102, FR-104), AC-01 to AC-05 on the page. The scenarios S1, S2, S3
-// and S5 are tests/Foundry.UnitTest/Catalogue/catalogue-reliability.feature; Foundry counts the whole catalogue, so this
-// journey checks that its counts are shown. The mock answers 2 of the 4 REST
-// contracts confronted with traffic, 15 examples replayed, 3 of the 7 APIs with an owner. The acceptance test of S4:
-//
-//   @AC-04 @edge-case
-//   Scenario: S4_Karim ne voit pas la ligne « Agents connectés cette semaine » tant que Foundry ne compte pas les agents
-//     Given Foundry ne compte pas les agents qui appellent le serveur MCP du portail
-//     When Karim ouvre « Qualité »
-//     Then la page ne montre pas la ligne « Agents connectés cette semaine »
-
-test.describe('the reliability of the catalogue', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-  });
-
-  test('S1_S2_S3_S4_Karim voit sous « Qualité » jusqu\'où le catalogue est confronté au réel (AC-01 à AC-05)', async ({ page }) => {
-    await page.goto('/#quality');
-
-    await expect(quality(page).getByRole('term')).toHaveText(['Contracts confronted with traffic', 'Examples replayed in Microcks', 'APIs with an owner']);
-    await expect(quality(page).getByRole('definition')).toHaveText(['2 / 4', '15', '3 / 7']);
-    await page.screenshot({ path: 'e2e-captures/catalogue-reliability-light.png', fullPage: true });
-    await page.locator('#theme').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
-    await page.screenshot({ path: 'e2e-captures/catalogue-reliability-dark.png', fullPage: true });
   });
 });
 
@@ -346,14 +274,14 @@ test.describe('the breaking changes and the recent divergences of the catalogue'
     await expect(row(page, 'acme-orders').getByRole('button')).toHaveCount(1);
     await page.screenshot({ path: 'e2e-captures/catalogue-breaking-changes-light.png', fullPage: true });
 
-    await page.getByRole('navigation', { name: 'Portal' }).getByRole('button', { name: 'Changes' }).click();
+    await page.getByRole('main').getByRole('navigation', { name: 'Catalogue' }).getByRole('button', { name: 'Changes' }).click();
 
     await expect(recent(page).getByRole('listitem')).toHaveText([
       'breakingacme-payments v2.4.1 → v3.0.0 · 1 breaking · 2026-12-09required field reason added to the request, and 2 other changes',
       'divergenceacme-orders · GET /orders/{id} · status: a value outside its enum · 2026-12-10']);
     await page.screenshot({ path: 'e2e-captures/recent-changes-light.png', fullPage: true });
 
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await expect(recent(page).getByRole('listitem')).toHaveCount(2);
     await page.screenshot({ path: 'e2e-captures/recent-changes-dark.png', fullPage: true });
@@ -366,33 +294,6 @@ test.describe('the breaking changes and the recent divergences of the catalogue'
 
     await expect(page.getByRole('tab', { name: 'Changes', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: 'v2.4.1 → v3.0.0' })).toBeVisible();
-  });
-});
-
-// The last audit of each API (EP-001-S03, FR-102, NFR-03), AC-01, AC-03, AC-05, AC-06: short under « Qualité », dated on the
-// page of its API. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-audit-summary.feature; the page writes what
-// Foundry kept of each audit and links to no detail. The mock answers acme-payments audited (2 errors, 5 warnings),
-// acme-orders failed after a successful audit, acme-legacy never audited, with its English labels only (see above): the
-// French wording is checked by src/catalogue/application/quality.test.ts and src/operations/application/operations.test.ts.
-test.describe('the last audit of each API', () => {
-  test.use({ timezoneId: 'UTC' });
-  test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-  });
-
-  test('S1_Karim voit sous « Qualité » le dernier audit de chaque API, et rien sur les cartes', async ({ page }) => {
-    await chooseFrenchAndDark(page);
-    await page.goto('/#catalogue');
-    await expect(listed(page)).toHaveText(EVERY_API);
-    await expect(catalogue(page)).not.toContainText(/audit/i);
-
-    await page.goto('/#quality');
-    await page.reload();
-
-    await expect(compared(page, 'acme-payments').nth(4)).toHaveText('2 errors');
-    await expect(compared(page, 'acme-orders').nth(4)).toHaveText('1 error, last audit failed');
-    await expect(compared(page, 'acme-legacy').nth(4)).toHaveText('not audited yet');
-    await expect(quality(page).getByRole('link')).toHaveCount(0);
   });
 });
 
@@ -577,28 +478,21 @@ test.describe('the reviewed and delivered examples of an operation and their cou
   });
 });
 
-// The examples verified in Microcks (EP-001-S13, FR-102, FR-104): counted under « Qualité », then on the page of its operations.
+// The examples verified in Microcks (EP-001-S13, FR-102, FR-104): on the page of its operations.
 // The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-verified-examples.feature; Foundry decides which example is
 // verified, reviewed by a person and its last test in Microcks passed, and counts them: this journey checks that its answer
-// reaches « Qualité », then the page. The mock answers acme-payments with 3 verified examples, the most recent tested on
-// 2026-12-08, and orders-events, an Events API, with 12; refunds.create with 3 of its 5 reviewed examples verified, one whose
+// reaches the page. The mock answers refunds.create with 3 of its 5 reviewed examples verified, one whose
 // last test failed and one never replayed, and its example of the team's rule replayed; payments.capture with its 2 reviewed
 // examples verified. English labels only: the French wording is checked by src/catalogue/application/catalogue.test.ts and
 // src/operations/application/operations.test.ts.
-test.describe('the examples verified in Microcks, under « Qualité » then on the page of its operations', () => {
+test.describe('the examples verified in Microcks, on the page of the operations of an API', () => {
   test.use({ timezoneId: 'UTC' });
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  test('S1_S2_S3_S4_S5_S6_S7_Claire lit le compte des exemples vérifiés sous « Qualité », puis chaque exemple rejoué dans Microcks sur la page de ses opérations', async ({ page }) => {
-    // AC-02: under « Qualité », the count of the verified examples, else of those only reviewed.
-    await page.goto('/#quality');
-    await expect(compared(page, 'acme-payments').nth(3)).toHaveText('3 verified');
-    await expect(compared(page, 'orders-events').nth(3)).toHaveText('12 verified');
-    await expect(compared(page, 'acme-orders').nth(3)).toHaveText('5 reviewed');
+  test('S1_S3_S4_S5_S7_Claire lit chaque exemple rejoué dans Microcks sur la page de ses opérations', async ({ page }) => {
     await page.goto('/#catalogue');
-    await page.reload();
     await row(page, 'acme-payments').getByRole('heading').getByRole('button').click();
 
     const operations = page.locator('#operations');
@@ -675,7 +569,7 @@ test.describe('the APIs without contract and their proposed contract', () => {
     await expect(proposedContract(page).locator('tbody th')).toHaveText(['customerId', 'points', 'balance']);
     await expect(proposedContract(page).locator('tbody td.types')).toHaveText(['string', 'integer', 'integer']);
     await page.screenshot({ path: 'e2e-captures/proposed-contract-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/proposed-contract-dark.png', fullPage: true });
 
@@ -697,26 +591,13 @@ test.describe('the APIs without contract and their proposed contract', () => {
   });
 });
 
-// The contract / traffic divergences of each API under « Qualité » and the state filter of the catalogue « avec écarts »
-// (EP-001-S10, FR-101, FR-102, NFR-02, NFR-03), AC-01 to AC-05, AC-07 and AC-08 on the page. The scenarios are
-// tests/Foundry.UnitTest/Catalogue/catalogue-traffic-divergences.feature; Foundry counts, dates and filters, the page
-// writes its answer and hands it the state chosen. The mock answers acme-payments without divergence checked 2 hours ago,
-// acme-orders with 1 breaking and 3 non-breaking, 1 of them accepted, 40 minutes ago, acme-geo
-// without owner, so not compared, acme-legacy without traffic observed, and under « avec écarts » acme-orders alone, with its English
-// labels only (see above): the French wording is checked by src/catalogue/application/quality.test.ts.
+// The state filter of the catalogue « avec écarts » (EP-001-S10, FR-101), AC-05, AC-07 and AC-08 on the page. The scenarios are
+// tests/Foundry.UnitTest/Catalogue/catalogue-traffic-divergences.feature; Foundry counts and filters, the page hands it the state
+// chosen. The mock answers acme-orders alone under « avec écarts ». The divergences of each API are read on its page.
 test.describe('the contract / traffic divergences of each API', () => {
   test.use({ timezoneId: 'UTC' });
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
-  });
-
-  test('S1_S2_S3_S5_Karim compare sous « Qualité » les écarts comptés, jamais un verdict ni une valeur observée', async ({ page }) => {
-    await page.goto('/#quality');
-
-    await expect(compared(page, 'acme-payments').nth(2)).toHaveText('0');
-    await expect(compared(page, 'acme-orders').nth(2)).toHaveText('4, 1 of them accepted');
-    await expect(compared(page, 'acme-legacy').nth(2)).toHaveText('no traffic observed');
-    await expect(quality(page)).not.toContainText(/conform/i);
   });
 
   test('S6_S7_S8_Karim ne garde sous « avec écarts » que les API qui ont un écart non accepté, et cumule les filtres', async ({ page }) => {
@@ -787,7 +668,7 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
     await expect.poll(() => cardText(page, 'stock-events')).toBe('stock-events · Events · Unknown owner · v0.9.0');
     await expect.poll(() => cardText(page, 'acme-payments')).toBe('acme-payments · REST · payments-team · v2.3.0');
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-dark.png', fullPage: true });
   });
@@ -799,7 +680,7 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
 
     await protocol(page, 'GraphQL').click();
 
-    await expect(listed(page)).toHaveText(['catalog-graph']);
+    await expect(listed(page)).toHaveText(['catalog-graph', 'films-graph']);
     await expect(protocol(page, 'GraphQL')).toHaveAttribute('aria-pressed', 'true');
     await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
   });

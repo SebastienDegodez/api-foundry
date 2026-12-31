@@ -2,7 +2,7 @@
 // page of an API, each change with its published migration guide. Foundry already left out what no partner may read: the
 // page only words what it is given.
 import type { ApiChange, PartnerCatalogue, PartnerChange, PartnerChanges, PartnerVersionChanges } from '../../shared/kernel/foundry';
-import { changeText } from '../../shared/kernel/changes';
+import { changeText, versionsText } from '../../shared/kernel/changes';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { versionText } from '../../shared/kernel/written';
 import type { PartnerPortalGateway } from './PartnersGateway';
@@ -86,7 +86,7 @@ function changeBlock(labels: Labels, version: PartnerVersionChanges, { operation
 export function partnerVersionBlocks(labels: Labels, changes: PartnerChanges): PartnerVersionBlock[] {
   return changes.versions.map((version, place) => {
     const current = versionText(version.currentVersion);
-    const versions = labelOf(labels, 'ui.changes.versions', current, versionText(version.proposedVersion));
+    const versions = versionsText(labels, version);
     const title = version.proposed ? labelOf(labels, 'ui.partnerPortal.changes.proposed', versions) : versions;
     return {
       key: `${place} ${title}`,

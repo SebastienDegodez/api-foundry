@@ -1,6 +1,7 @@
 using Foundry.Application.PipelineGeneration;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.GraphQl;
 using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -47,7 +48,7 @@ internal sealed class YamlApiExamplesText : IApiExamplesText
         var proposed = ApiExamplesLayout.Of(proposal);
         return target is null
             ? string.Concat(NewFile(proposed, added))
-            : OperationsTextMerge.IntoExisting(ApiExamplesLayout.Of(target), proposed, (operation, name) => added.Contains(new NamedExample(new OperationKey(operation), name)));
+            : OperationsTextMerge.IntoExisting(ApiExamplesLayout.Of(target), proposed, (operation, name) => Holds(added, operation, name));
     }
 
     /// <summary>
@@ -59,7 +60,7 @@ internal sealed class YamlApiExamplesText : IApiExamplesText
         var dropped = new HashSet<int>();
         foreach (var operation in proposal.Operations)
         {
-            var kept = operation.Entries.Where(entry => added.Contains(new NamedExample(new OperationKey(operation.Key), entry.Name))).ToList();
+            var kept = operation.Entries.Where(entry => Holds(added, operation.Key, entry.Name)).ToList();
             var ranges = kept.Count == 0
                 ? [(operation.Line, proposal.End(operation.Line, outer: true))]
                 : operation.Entries.Except(kept).Select(entry => (entry.Line, proposal.End(entry.Line)));
@@ -69,11 +70,16 @@ internal sealed class YamlApiExamplesText : IApiExamplesText
         return proposal.Lines.Where((_, number) => !dropped.Contains(number)).Prepend(NewFileHeader);
     }
 
+    /// <summary>Whether the example the file names so is one of these.</summary>
+    private static bool Holds(ValueList<NamedExample> added, string operation, string name) =>
+        added.Any(example => example.Name == name && example.Operation.InExamplesFile() == operation);
+
     private static IEnumerable<HeldExample> Examples(YamlMappingNode root, string path) =>
         root.Children.TryGetValue("operations", out var node) && node is YamlMappingNode operations
             ? operations.Children.Where(operation => operation is { Key: YamlScalarNode, Value: YamlMappingNode })
-                .SelectMany(operation => ((YamlMappingNode)operation.Value).Children.Keys.OfType<YamlScalarNode>()
-                    .Select(name => new HeldExample(new NamedExample(new OperationKey(((YamlScalarNode)operation.Key).Value ?? string.Empty), name.Value ?? string.Empty), path)))
+                .SelectMany(operation => ((YamlMappingNode)operation.Value).Children.Where(example => example.Key is YamlScalarNode)
+                    .Select(example => new HeldExample(new NamedExample(
+                        GraphQlFileKeys.Of(((YamlScalarNode)operation.Key).Value ?? string.Empty, example.Value), ((YamlScalarNode)example.Key).Value ?? string.Empty), path)))
             : [];
 
     private static string? Scalar(YamlMappingNode mapping, string key) =>

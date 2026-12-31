@@ -135,6 +135,14 @@ describe('the paths and forms of the Generate screen', () => {
       .toBe('http://foundry/api/traffic/contracts/file?flow=orders-svc&previewed=ab%26c');
   });
 
+  it('reads the APIs of Microcks, those of events and of GraphQL too when asked', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.microcksApis();
+    await foundry.microcksApis(true);
+    expect(sent.map(call => call.url)).toEqual(['http://foundry/api/microcks/apis', 'http://foundry/api/microcks/apis?events=true&graphql=true']);
+  });
+
   it('reads the contract of an API of Microcks by its name and version, or of a file uploaded', async () => {
     const sent: Sent[] = [];
     const foundry = api(sent);
@@ -662,7 +670,7 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments/operations/refunds%20create', method: undefined });
   });
 
-  it('reads the page « Pour les agents » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
+  it('reads the page « Connecter un agent » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
     const sent = await asked(api => api.agentConnection());
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/agents', method: undefined, body: undefined });
     expect(httpFoundryApi({ base: 'http://foundry', language: () => 'en' }).catalogueIndexUrl()).toBe('http://foundry/llms.txt');
@@ -694,10 +702,10 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/score', method: undefined, body: undefined });
   });
 
-  it('reads the status of every API with a GET', async () => {
-    const scores = [{ api: 'acme-orders', agents: { percent: 93, status: 'agent-native' }, humans: { percent: 84, status: 'ready' } }];
-    expect(await asked(api => api.contractScores())).toMatchObject({ url: 'http://foundry/api/portal/scores', method: undefined, body: undefined });
-    expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ scores }) }).contractScores()).toEqual(scores);
+  it('reads what the contracts lack for an agent, page after page', async () => {
+    const findings = [{ apiName: 'Payments', apiVersion: '1.0', criterion: 'permitted-values', count: 1, places: ['Payment › status'] }];
+    expect(await asked(api => api.agentFindings())).toMatchObject({ url: 'http://foundry/api/agent-findings', method: undefined, body: undefined });
+    expect(await httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => Response.json({ findings }) }).agentFindings()).toEqual(findings);
   });
 
   it('reads no points from an answer without content', async () => {
@@ -750,6 +758,10 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(operation).toMatchObject({ url: 'http://foundry/api/portal/apis/acme-payments/operations/GET%20%2Fhealth', method: undefined, body: undefined });
     const channel = await asked(foundry => foundry.eventChannel('orders events', 'SUBSCRIBE orders/created'));
     expect(channel).toMatchObject({ url: 'http://foundry/api/portal/apis/orders%20events/channels?operation=SUBSCRIBE%20orders%2Fcreated', method: undefined, body: undefined });
+    const operations = await asked(foundry => foundry.graphQlOperations('films graph'));
+    expect(operations).toMatchObject({ url: 'http://foundry/api/portal/apis/films%20graph/graphql', method: undefined, body: undefined });
+    const query = await asked(foundry => foundry.graphQlOperation('films graph', 'QUERY film'));
+    expect(query).toMatchObject({ url: 'http://foundry/api/portal/apis/films%20graph/graphql/operation?operation=QUERY%20film', method: undefined, body: undefined });
   });
 
   it('searches the catalogue with the text typed, escaped in the query, with a GET sending nothing but the session', async () => {
@@ -882,7 +894,7 @@ describe('the resources of the Settings screen', () => {
   });
 });
 
-describe('the resources of the Audit screen', () => {
+describe('the resources of the Quality screen', () => {
   const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
     const sent: { url: string; method: string | undefined; body: string | undefined }[] = [];
     const recording = (async (url: string, init?: { method?: string; body?: string }) => {

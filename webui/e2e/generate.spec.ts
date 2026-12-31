@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Generate screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer:
 //  - GET /api/microcks/apis/{name}/{version} answers per example, dispatched on the name and version of the path
@@ -16,8 +17,8 @@ test.describe('standalone Generate', () => {
   });
 
   const open = async (page: Page) => {
-    await page.goto('/');
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' }).click();
+    await page.goto('/#overview');
+    await openScreen(page, 'Generate');
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
       await expect(page.locator('#generate-heading')).toBeVisible();
   };
@@ -28,16 +29,15 @@ test.describe('standalone Generate', () => {
   };
 
   test('is opened from the navigation or by its link, and the Overview comes back', async ({ page }) => {
-    await page.goto('/');
-    const navigation = page.getByRole('navigation', { name: 'Screens' });
-    await expect(navigation.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    await page.goto('/#overview');
+    await expect(entryOf(page, 'Overview')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#generate-heading')).toBeHidden();
-    await navigation.getByRole('button', { name: 'Generate' }).click();
+    await openScreen(page, 'Generate');
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
       await expect(page.locator('#generate-heading')).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Generate' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Generate')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeHidden();
-    await navigation.getByRole('button', { name: 'Overview' }).click();
+    await openScreen(page, 'Overview');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
   });
 
@@ -59,15 +59,19 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#protocols tbody .protocol')).toHaveText(['REST', 'REST', 'REST', 'REST', 'GRAPHQL']);
     await expect(page.locator('#protocols tr[data-api="acme-geo 1.3.0"] .workflow')).toHaveText('✓\u00a0Yes');
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] .workflow')).toHaveText('No');
-    // Foundry reads OpenAPI 3.x contracts only: a GraphQL API never claims what it cannot build.
+    // The queries and the mutations of a GraphQL API get examples from its schema, never from traffic (E1.11).
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(3))
-      .toHaveText('No Foundry reads OpenAPI 3.x contracts only');
+      .toHaveText(/Yes examples of queries and mutations, without scenario nor AI$/);
+    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(4)).toHaveText('No Foundry does not read GraphQL traffic');
     await expect(page.locator('#protocols th')).toHaveText(['API', 'Protocol', 'Contract', 'From contract', 'From traffic', 'Workflow']);
     const pager = page.getByRole('group', { name: 'API pages' });
     await expect(pager).toContainText('1–5 of 7');
     await pager.getByRole('button', { name: 'More APIs' }).click();
     await expect(page.locator('#protocols tbody .api')).toHaveText(['orders-events 1.2.0', 'stock-events 0.9.0']);
     await expect(page.locator('#protocols tbody .protocol')).toHaveText(['EVENT', 'EVENT']);
+    // The messages of an events API get examples from its contract, never from traffic (E1.11).
+    await expect(page.locator('#protocols tr[data-api="orders-events 1.2.0"] td').nth(3)).toHaveText(/Yes examples of messages, without scenario nor AI$/);
+    await expect(page.locator('#protocols tr[data-api="orders-events 1.2.0"] td').nth(4)).toHaveText('No messages are not in the traces');
     await expect(pager).toContainText('6–7 of 7');
     await expect(pager.getByRole('button', { name: 'More APIs' })).toBeDisabled();
     await expect(page.locator('#techniques input[type="checkbox"]')).toHaveCount(5);
@@ -80,11 +84,11 @@ test.describe('standalone Generate', () => {
 
   test('lists the APIs of Microcks by ownership: the team’s own first, the others and those without owner on request', async ({ page }) => {
     await open(page);
-    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0']);
+    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0', 'orders-events 1.2.0 · events', 'films-graph 1.0.0 · GraphQL']);
     await page.locator('#microcks-filter').selectOption('all');
-    await expect(page.locator('#microcks-api option')).toHaveCount(5);
+    await expect(page.locator('#microcks-api option')).toHaveCount(7);
     await expect(page.locator('#microcks-api option').nth(3)).toContainText('Acme Ledger API 2.0.1 · belongs to ledger-team');
-    await expect(page.locator('#microcks-api option').last()).toHaveText('Acme Stock API 1.4.0 · no owner');
+    await expect(page.locator('#microcks-api option').nth(4)).toHaveText('Acme Stock API 1.4.0 · no owner');
   });
 
   test('reads the contract of the API chosen and offers « Regenerate AI », which asks the AI again', async ({ page }) => {
@@ -105,8 +109,56 @@ test.describe('standalone Generate', () => {
     expect(body).toMatch(/name="technique"\r\n\r\nnominal/);
     // The proposal created opens on the Review; its coverage fills zone 7 of the Overview.
     await expect(page.locator('#review-heading')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Overview/ }).click();
+    await openScreen(page, 'Overview');
     await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
+  });
+
+  test('generates the examples of the messages of an events API, and says what they come from and what is left out', async ({ page }) => {
+    await open(page);
+    await choose(page, '2');
+    await expect(page.locator('#overview')).toHaveText('orders-events 1.2.0: 2 operations');
+    await expect(page.locator('#events-origin')).toHaveText('These examples come from the contract, not from traffic: messages are not in the traces Foundry reads.');
+    const techniques = page.getByRole('group', { name: 'Techniques' });
+    await expect(techniques.getByRole('checkbox')).toHaveCount(3);
+    await expect(techniques.getByRole('checkbox', { name: 'Nominal' })).toBeChecked();
+    await expect(techniques.getByRole('checkbox', { name: 'Boundary values' })).toBeChecked();
+    await expect(page.getByRole('list', { name: 'What is not generated for messages' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.locator('#features')).toBeDisabled();
+    await expect(page.locator('#scenarios-unavailable')).toContainText('No scenario for this contract');
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+    await expect(page.locator('#regenerate-ai')).toHaveAttribute('title', /The AI does not write messages/);
+    await expect(page.locator('pre.command')).toContainText('--contract microcks:"orders-events:1.2.0"');
+
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
+    await page.locator('#generate').click();
+    const body = (await request).postData() ?? '';
+    expect(body).toMatch(/name="technique"\r\n\r\nboundary-values/);
+    expect(body).not.toContain('declared-error');
+    await expect(page.locator('#review-heading')).toBeVisible();
+  });
+
+  test('generates the examples of a GraphQL API from its schema, and says how its mock answers', async ({ page }) => {
+    await open(page);
+    await choose(page, '3');
+    await expect(page.locator('#overview')).toHaveText('films-graph 1.0.0: 3 operations');
+    await expect(page.getByRole('note')).toHaveText('These examples come from the schema, not from traffic: each holds the query, its variables and a complete answer.');
+    const techniques = page.getByRole('group', { name: 'Techniques' });
+    await expect(techniques.getByRole('checkbox')).toHaveCount(3);
+    await expect(techniques.getByRole('checkbox', { name: 'Equivalence partitions' })).toBeChecked();
+    await expect(techniques.getByRole('checkbox', { name: 'Boundary values' })).not.toBeChecked();
+    const told = page.getByRole('list', { name: 'What to know of the examples of a GraphQL API' });
+    await expect(told.getByRole('listitem')).toHaveCount(5);
+    await expect(told).toContainText('boundary values stay rare, and Foundry invents none');
+    await expect(told).toContainText('always gets its first example from the Microcks mock');
+    await expect(page.locator('#scenarios-unavailable')).toContainText('not GraphQL queries');
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
+    await page.locator('#generate').click();
+    const body = (await request).postData() ?? '';
+    expect(body).toMatch(/name="technique"\r\n\r\nequivalence-partitions/);
+    expect(body).not.toContain('boundary-values');
+    await expect(page.locator('#review-heading')).toBeVisible();
   });
 
   test('generates without asking the AI again from « Generate examples »', async ({ page }) => {
@@ -204,7 +256,7 @@ test.describe('standalone Generate', () => {
     });
     await open(page);
 
-    const switchedOff = page.getByRole('checkbox', { name: 'Boundary values switched off by your team' });
+    const switchedOff = page.getByRole('checkbox', { name: 'Boundary values · turned off by your team, see Context' });
     await expect(switchedOff).toBeDisabled();
     await expect(switchedOff).not.toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Nominal' })).toBeChecked();

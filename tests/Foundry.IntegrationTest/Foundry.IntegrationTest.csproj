@@ -147,6 +147,9 @@
           Link="Simulations/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/api-catalogue/*.graphql"
           Link="Simulations/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What the mock of a GraphQL API answers to the call of each of its examples. -->
+    <None Include="../Resources/reference/graphql-mocks/*"
+          Link="Simulations/reference/graphql-mocks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-003-S02: acme-payments v2.4.1, the version in force its pull request's v3.0.0 is compared with. -->
     <None Include="../Resources/reference/api-changes/*.yaml"
           Link="Simulations/reference/api-changes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

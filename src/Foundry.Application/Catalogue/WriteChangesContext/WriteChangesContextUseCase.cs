@@ -15,6 +15,8 @@ namespace Foundry.Application.Catalogue;
 /// stays under the length an agent reads (<see cref="AgentAnswerCap"/>); a change and its classification are never cut. Asked
 /// since a version, it says up to which one, « Aucun changement depuis 3.0.0 » when nothing came into force since, whether changes may
 /// be missing or the version in force went back, and the versions not in force yet by name alone, then each comparison written as on the whole page.
+/// For an Events API, it says what Foundry compares of its contract, then the channels in place of the operations, and names what a
+/// comparison did not compare; for a GraphQL API alike, the types its operations use beside them, each with those that lead to it.
 /// It writes what the page holds and nothing else. Each text of a contract or of a team is in a
 /// fenced block (<see cref="ContractTextBlock"/>) or escaped inline (<see cref="MarkdownInline"/>); the hours are in UTC.
 /// </summary>
@@ -51,10 +53,20 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
             context.Paragraph(say(said));
         }
 
+        if (page.Events)
+        {
+            context.Paragraph(say(EventChangeWords.Scope));
+        }
+
+        if (page.GraphQl)
+        {
+            context.Paragraph(say(GraphQlChangeWords.Scope));
+        }
+
         var inFull = new Queue<OperationContextMarkdown>(guides.Published.Take(guides.InFull));
         foreach (var comparison in page.Comparisons)
         {
-            WriteComparison(context, say, comparison, inFull);
+            WriteComparison(context, say, comparison, inFull, page.Events || page.GraphQl);
         }
 
         if (guides.Cut() is > 0 and var cut)
@@ -65,7 +77,7 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
         return context;
     }
 
-    private static void WriteComparison(OperationContextMarkdown context, Func<Phrase, string> say, VersionComparisonViewModel comparison, Queue<OperationContextMarkdown> guides)
+    private static void WriteComparison(OperationContextMarkdown context, Func<Phrase, string> say, VersionComparisonViewModel comparison, Queue<OperationContextMarkdown> guides, bool inPart)
     {
         context.Heading(2, say(ChangesContextWords.Versions(comparison)));
         context.Paragraph(say(ChangesContextWords.State(comparison)));
@@ -77,24 +89,56 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
 
         if (!comparison.Unavailable && comparison.Operations.Count == 0)
         {
-            context.Paragraph(say(Phrase.Label("ui.changes.noChange")));
+            context.Paragraph(say(ChangesContextWords.NoChange(comparison, inPart)));
         }
 
+        WriteNotCompared(context, say, comparison.NotCompared);
         foreach (var operation in comparison.Operations)
         {
-            context.Heading(3, say(Phrase.Label("ui.changes.operation")));
-            context.Contract(operation.Key == operation.Operation ? [operation.Operation] : [operation.Operation, operation.Key]);
-            Phrase consumers = operation.Consumers.Count > 0 ? MarkdownInline.Of(string.Join(", ", operation.Consumers)) : Phrase.Label("ui.changes.consumers.none");
-            context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.consumers"), consumers)));
-            if (operation.Samples is { } samples)
-            {
-                context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.samples"), ChangesContextWords.Samples(samples))));
-            }
-
+            WriteOperation(context, say, operation);
             foreach (var change in operation.Changes)
             {
                 WriteChange(context, say, change, guides);
             }
+        }
+    }
+
+    /// <summary>What was not compared, never told as unchanged.</summary>
+    private static void WriteNotCompared(OperationContextMarkdown context, Func<Phrase, string> say, UncomparedPlacesViewModel uncompared)
+    {
+        IReadOnlyList<string> places = [.. EventChangeWords.NotCompared(uncompared).Select(say)];
+        if (places.Count > 0)
+        {
+            context.Paragraph(say(Phrase.Label("ui.changes.event.notCompared")));
+            context.Contract(places);
+        }
+    }
+
+    /// <summary>The operation and its consumers; one side of a channel by its address, its operation when it has one and its direction: nobody sees who listens to it, nor who calls a GraphQL API.</summary>
+    private static void WriteOperation(OperationContextMarkdown context, Func<Phrase, string> say, OperationChangesViewModel operation)
+    {
+        if (operation.Channel is { } channel)
+        {
+            context.Heading(3, say(Phrase.Label("ui.changes.event.channel")));
+            context.Contract(operation.Key == operation.Operation ? [channel.Address] : [channel.Address, operation.Operation]);
+            context.Paragraph(say(EventChangeWords.Direction(channel)));
+            return;
+        }
+
+        if (operation.GraphQl is { } element)
+        {
+            context.Heading(3, say(GraphQlChangeWords.Kind(element)));
+            context.Contract([element.Name, .. GraphQlChangeWords.UsedBy(element) is { } usedBy ? [say(usedBy)] : (string[])[]]);
+            return;
+        }
+
+        context.Heading(3, say(Phrase.Label("ui.changes.operation")));
+        context.Contract(operation.Key == operation.Operation ? [operation.Operation] : [operation.Operation, operation.Key]);
+        Phrase consumers = operation.Consumers.Count > 0 ? MarkdownInline.Of(string.Join(", ", operation.Consumers)) : Phrase.Label("ui.changes.consumers.none");
+        context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.consumers"), consumers)));
+        if (operation.Samples is { } samples)
+        {
+            context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.samples"), ChangesContextWords.Samples(samples))));
         }
     }
 

@@ -11,10 +11,13 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public interface IExampleTechnique
 {
+    /// <summary>What its examples and what it could not cover cite.</summary>
+    ExampleLabel Label { get; }
+
     ExampleDesign Design(ContractOperation operation, ValueResolution resolution);
 
     /// <summary>What the technique designs for each operation, in contract order.</summary>
-    ExampleDesign Design(RestContract contract, ValueResolution resolution)
+    ExampleDesign Design(IExampleContract contract, ValueResolution resolution)
     {
         ValueResolution design = resolution.Renewed();
         return contract.Design(operation => Design(operation, design));

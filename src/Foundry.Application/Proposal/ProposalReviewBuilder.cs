@@ -11,6 +11,7 @@ internal sealed class ProposalReviewBuilder : IProposalDescription
     private IReadOnlyList<ProposalNote> notes = [];
     private ProposalId? proposalId;
     private ProposedContent? content;
+    private SourceContract? contract;
     private int pendingCount;
     private bool approved;
 
@@ -34,6 +35,11 @@ internal sealed class ProposalReviewBuilder : IProposalDescription
     public void Content(ProposedContent proposedContent)
     {
         content = proposedContent;
+    }
+
+    public void Contract(SourceContract sourceContract)
+    {
+        contract = sourceContract;
     }
 
     public void Item(ReviewItemKey key, Provenance provenance, Decision decision)
@@ -61,6 +67,12 @@ internal sealed class ProposalReviewBuilder : IProposalDescription
     public void Approved(bool isApproved)
     {
         approved = isApproved;
+    }
+
+    /// <summary>The review, with what <paramref name="protocols"/> says of the contract the proposal is designed from; calls without one.</summary>
+    internal ProposalReviewViewModel Build(IContractProtocols protocols)
+    {
+        return Build() with { Protocol = contract is null ? ContractProtocol.Rest : protocols.Of(contract) };
     }
 
     internal ProposalReviewViewModel Build()

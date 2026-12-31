@@ -5,7 +5,7 @@ namespace Foundry.Cli;
 
 /// <summary>
 /// <c>foundry divergences</c>: the field-level divergences between the contracts of the team space and their traffic, as the
-/// Contract vs traffic screen lists them (E2.9, E2.11, E5.4), for every API or the one named by <c>--api "&lt;name&gt;:&lt;version&gt;"</c>.
+/// Quality screen lists them (E2.9, E2.11, E5.4), for every API or the one named by <c>--api "&lt;name&gt;:&lt;version&gt;"</c>.
 /// Exits <c>2</c> when a divergence is listed, so that a pipeline stops on it, <c>1</c> when none is but a contract could not
 /// be reached (nothing was compared for it), <c>0</c> otherwise: an API that diverges nowhere, or is not observed, has nothing listed.
 /// </summary>

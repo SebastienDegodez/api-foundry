@@ -47,10 +47,13 @@ public sealed record ApiOperationViewModel(
     public string? Repository { get; init; }
 
     /// <summary>
-    /// Whether its contract in force can be downloaded (P1.3): it is a REST or an Events API whose contract the last pass read in Microcks;
+    /// Whether its contract in force can be downloaded (P1.3): it is a REST, an Events or a GraphQL API whose contract the last pass read in Microcks;
     /// never one whose contract is only proposed.
     /// </summary>
     public bool Downloadable { get; init; }
+
+    /// <summary>Whether it is a GraphQL API, whose schema says what an operation takes and gives.</summary>
+    public bool ServesGraphQl() => Protocol == ApiProtocol.GraphQl.Name;
 
     /// <summary>Whether it is an Events API, whose messages no address of a mock answers.</summary>
     public bool ServesEvents() => Protocol == ApiProtocol.Events.Name;

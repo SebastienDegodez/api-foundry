@@ -48,31 +48,6 @@
   .identity .version {
     font-family: var(--mono);
   }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4em;
-    margin: 1.3em 0 1.5em;
-    border-bottom: 1px solid var(--line);
-  }
-  .tabs [role='tab'] {
-    padding: 0.6em 1em;
-    font: inherit;
-    color: var(--muted);
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    cursor: pointer;
-  }
-  .tabs [role='tab']:hover {
-    color: var(--ink);
-  }
-  .tabs [role='tab'][aria-selected='true'] {
-    font-weight: 600;
-    color: var(--ink);
-    border-bottom-color: var(--primary);
-  }
   /* « Exemples »: one card per operation, titled by its verb and its path; « Qualité »: the audit, then the divergences. */
   .examples-by-operation h3,
   .quality h3 {
@@ -120,8 +95,22 @@
     border-top: none;
     color: var(--muted);
   }
+  /* On a phone the path of an operation breaks anywhere, so that its three counts stay on the screen. */
+  .quality tbody code {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 600px) {
+    .quality th,
+    .quality td {
+      padding-inline: 4px;
+    }
+  }
   .quality tbody th {
     font-weight: normal;
+  }
+  /* The columns follow the room of the page, not the window: the menu of the team takes some of it. */
+  .panel {
+    container-type: inline-size;
   }
   .columns {
     display: grid;
@@ -129,7 +118,7 @@
     gap: 1.5em;
     align-items: start;
   }
-  @media (max-width: 1200px) {
+  @container (max-width: 1150px) {
     .columns {
       grid-template-columns: minmax(12em, 17em) minmax(0, 1fr);
     }
@@ -137,7 +126,7 @@
       grid-column: 2;
     }
   }
-  @media (max-width: 900px) {
+  @container (max-width: 850px) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
     }

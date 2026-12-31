@@ -4,7 +4,7 @@ using Foundry.Toolkit.Settings;
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// The page « Pour les agents » (EP-002-S03, FR-206, FR-205, NFR-04), <c>GET /api/portal/agents</c>: the address of API
+/// The page « Connecter un agent » (EP-002-S03, FR-206, FR-205, NFR-04), <c>GET /api/portal/agents</c>: the address of API
 /// Foundry MCP the instance publishes (<c>foundry.mcp.address</c>, an absolute http or https address; null otherwise), the
 /// accesses an agent the caller connects receives (the team context of the team space the caller works in, the
 /// <c>Foundry-Team-Space</c> header or their only team space, none otherwise; and the reading of the catalogue, the scope
@@ -51,7 +51,7 @@ internal static class AgentConnectionEndpoints
             : null;
 }
 
-/// <summary>The page « Pour les agents »: the address of API Foundry MCP, the accesses of an agent, its tools and what else it reads.</summary>
+/// <summary>The page « Connecter un agent »: the address of API Foundry MCP, the accesses of an agent, its tools and what else it reads.</summary>
 internal sealed record AgentConnectionView(
     string? Address,
     string? TeamContext,

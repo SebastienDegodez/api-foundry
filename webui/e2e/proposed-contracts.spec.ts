@@ -26,7 +26,7 @@ test.describe('the proposed contracts of the Overview', () => {
   });
 
   test('lists each proposed contract with the day it was proposed, its operations and its state (AC-01)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const zone = zoneOf(page);
     await expect(zone.locator('#proposed-contracts > li')).toHaveCount(2);
     await expect(rowOf(page, 'payment-webhooks').locator('.summary'))
@@ -36,12 +36,12 @@ test.describe('the proposed contracts of the Overview', () => {
     // A decision is final: only the pending contract offers Accept and Reject.
     await expect(rowOf(page, 'payment-webhooks').getByRole('button')).toHaveText(['Read', 'Accept', 'Reject']);
     await expect(rowOf(page, 'refund-events').getByRole('button')).toHaveText(['Read']);
-    // The zone follows the coverage of the contracts in the main column.
+    // The zone comes right after what waits for the team: it may ask for a decision.
     await expect(page.locator('.columns .main > section').nth(1)).toHaveAttribute('aria-labelledby', 'proposed-contracts-title');
   });
 
   test('reads a proposed contract whole: its operations, their fields and types, and its document', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const row = rowOf(page, 'payment-webhooks');
     await row.getByRole('button', { name: 'Read' }).click();
     const reading = row.locator('.reading');
@@ -58,7 +58,7 @@ test.describe('the proposed contracts of the Overview', () => {
   });
 
   test('accepts the pending contract: its state names who accepted it and when, and Accept and Reject go (AC-03)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const row = rowOf(page, 'payment-webhooks');
     await expect(row.getByRole('button', { name: 'Accept' })).toBeVisible();
     await listedAfterDecision(page, { state: 'accepted', decidedAt: '2026-12-11T14:20:00Z' });
@@ -71,7 +71,7 @@ test.describe('the proposed contracts of the Overview', () => {
   });
 
   test('rejects the pending contract: its state names who rejected it and when (AC-04)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#overview');
     const row = rowOf(page, 'payment-webhooks');
     await expect(row.getByRole('button', { name: 'Reject' })).toBeVisible();
     await listedAfterDecision(page, { state: 'rejected', decidedAt: '2026-12-11T14:25:00Z' });
@@ -88,7 +88,7 @@ test.describe('the proposed contracts of the Overview', () => {
         viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, timezoneId: 'UTC', locale: 'en-US', colorScheme: theme
       });
       const page = await context.newPage();
-      await page.goto('/');
+      await page.goto('/#overview');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       const row = rowOf(page, 'payment-webhooks');
       await row.getByRole('button', { name: 'Read' }).click();

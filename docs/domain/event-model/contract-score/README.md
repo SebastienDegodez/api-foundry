@@ -15,12 +15,14 @@ timeline
     RestartScoring : the owner team has a scoring that failed tried again
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
-    ReadContractScores : the APIs side by side under « Qualité »
+    ReadContractScores : the status of every API, for a terminal
     ReadContribution : what Foundry and Microcks add, under these points
     ReadScoring : whether these points are those of the last contract
+    ListAgentFindings : what the contracts of a team space lack for an agent, in « Qualité » of the tool
   section Read Model
     ContractScoreViewModel : both totals, the points of each family and why they moved for the company, the criteria and how to earn more for the owner team
     ContractScoresViewModel : both statuses of each API and what is added to it, for the company
+    AgentFindingsViewModel : each criterion not met in full for the agents, its places, never its points, for the owner team
     ContributionViewModel : the total and how it moved for the company, the points of each need for the owner team
 ```
 
@@ -29,7 +31,8 @@ timeline
 - **One grid, no exception.** No team, no setting changes it. A contract has the same points in every team and on every pass: each criterion is
   a check of the document, without AI and without calling the API.
 - **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
-  Neither reads the result of the other; both ask an operation for the same errors.
+  The points never read the result of the audit, nor the audit the points; both ask an operation for the same errors. Only the
+  [list of what lacks for an agent](#list-what-the-contracts-lack-for-an-agent) reads both, to tell a defect once.
 - **The status follows the share of the points**, under the [limits](grid.md#status) of the grid; the page says which one keeps it lower.
   A stricter grid takes it only after [thirty days](#when-the-grid-changes).
 
@@ -76,7 +79,7 @@ flowchart LR
   kept -->|30 days| falls
 ```
 
-- **The points move at once, the status waits thirty days** (`Grace`). The page and « Qualité » say « à confirmer »; the page adds the last day
+- **The points move at once, the status waits thirty days** (`Grace`). The page says « à confirmer » and adds the last day
   and what it takes to keep it: the points that lack, the limits to lift, or both.
 - **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
 - **What the agent card takes is lost at once too**: a card that breaks, that goes, or whose first version is to correct, ends the delay.
@@ -197,11 +200,41 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
 | Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points; `Contribution` (`Earned`, `Possible`), what Foundry and Microcks add |
 
-- **« Qualité », the page that compares the APIs of the catalogue, shows « Agent-native · 93 % » for the agents and « Prête · 84 % » for the humans**,
-  and a dash for an API without points. The cards of the catalogue show no points.
-- **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
-  share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
-- **« Qualité » never waits for them**: without an answer, it shows no status and the order by points is not offered.
+- **No page compares the APIs.** The points of a contract are read on the page of its API; the cards of the catalogue show none. These
+  statuses serve `foundry apis`, which writes them in a terminal, and the discovery of the APIs by an agent.
+
+## List what the contracts lack for an agent
+
+Trigger: `GET /api/agent-findings`, the type « Agents » of the screen [« Qualité »](../contract-audit/README.md#list-the-audited-contracts) of a team
+space, beside the findings of its audit and the divergences of its traffic.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListAgentFindings` | `TeamSpaceId: TeamSpaceId` |
+| Reads | Port | `ITeamApis` | the APIs the team space owns that the person sees, from the published `ITeamSpaceApis` of the catalogue |
+| Reads | Port | `IScorableContracts` | those that still have a contract |
+| Reads | Port | `IAuditedDefects` | the rules the last audit of each contract found broken, from the published `IAuditedRules` of Contract governance |
+| Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of each API |
+| Decides | Domain object | `KeptScore.LackedByAgents` | the `Lack`s: each criterion the agents do not get in full, but those the audit tells |
+| Refusal | Exception | `NotATeamSpaceMemberException` (403) | a person who is not a member of the team space |
+| Outcome | Read Model | `AgentFindingsViewModel` | `Findings`: `ApiName`, `ApiVersion`, `Criterion`, `Count`, `Places` (the first fifty); by the name of the API, then what counts the most for an agent first |
+
+- **The grid is the only source.** A criterion is never written twice: its words and its reasons are those of the page of the API.
+- **Never the points.** The list tells what to correct; the finding leads to the score, on the page of the API.
+- **A warning, never an error**: a contract can be right and still hard for an agent.
+- **A defect is told once.** A criterion leaves the list when the last audit of the same version found one of its rules broken:
+
+| Criterion | Rules of the audit that tell the same defect |
+| --- | --- |
+| `conforming-examples` | `audit.examples` |
+| `declared-errors` | `audit.expected-errors`, `audit.error-responses`, `security.forbidden-responses` |
+| `call-limit` | `security.rate-limits` |
+| `declared-access` | `security.authentication` |
+| `encrypted-calls` | `security.transport` |
+
+- **`permitted-values` stays beside `security.unbounded-inputs`**: the criterion asks for the values an agent may send, the rule for a bound.
+- **The audit ran again, the list is read again**: a rule that finds nothing more, or that the team disables, gives the criterion back.
+- **The SARIF report does not hold them**: it is the report of the audit.
 
 ## Read the points of a contract before its import
 
@@ -228,7 +261,7 @@ Trigger: an agent gives the text it has just corrected (tool `score_contract`, `
 
 ## Read the points from an agent or a terminal
 
-No query of its own, but for the contract not imported: those of the page and of « Qualité », at other addresses, with the rights of the person each time.
+No query of its own, but for the contract not imported: those of the page, at other addresses, with the rights of the person each time.
 
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
@@ -320,8 +353,8 @@ criteria, numbers, and the names of the first places to improve; never a descrip
 - During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
   changes told: the traffic of the window is compared again at the next pass; an older result is lost,
   and the history then tells a fall of what is added.
-- The tab « Qualité » does not show the moves of what Foundry and Microcks add yet, nor does « Qualité » show its total beside the APIs: an agent and
-  the HTTP API read both, a terminal does not. This total follows a contract just imported at the next pass.
+- The tab « Qualité » does not show the moves of what Foundry and Microcks add yet: an agent and
+  the HTTP API read them, a terminal does not. This total follows a contract just imported at the next pass.
 - `GET /api/portal/scores` gives what the last pass counted; the page counts when it is read, and may be ahead of it.
 - A need added to its grid later would move the total as if Foundry or Microcks had: it will have to tell its own cause.
 
@@ -359,8 +392,7 @@ never the conformity of an implementation (principle 7).
 | The examples lead to Generate, and count in what Foundry brings | none | #976 AC-02 |
 | An expected error not declared leads to the audit | none | #976 AC-03 |
 | Another team does not read how to earn points | A4.2, A5.2 | #976 AC-04 |
-| « Qualité » shows both statuses of each API | none | #977 AC-01 |
-| The catalogue is sorted by the points, the APIs without points last | none | #977 AC-02 |
+| Every status is read at once, no page compares them any more | none | #977 AC-01, #1164 |
 | An API without owner shows no status | A4.2 | #977 AC-03 |
 | A rise tells its date, its cause and its criteria | none | #978 AC-01 |
 | A fall applies at once, and tells the criterion that lost points | none | #978 AC-02 |
@@ -428,3 +460,7 @@ never the conformity of an implementation (principle 7).
 | A valid card gives two points for the agents, and changes nothing for the humans | none | #1083 AC-02 |
 | A card to correct earns nothing, and the owner team reads where to look | none | #1083 AC-03 |
 | A corrected card has the contract scored again, and the history names the card | none | #1083 AC-04 |
+| A criterion the agents do not get in full is a finding of the type « Agents », with why it counts and where | none | #1161 AC-01 |
+| The list gives no points, and leads to the score on the page of the API | none | #1161 AC-02 |
+| A defect the audit tells is told once, under its type | none | #1161 AC-03 |
+| Only a member of the owner team reads them | A4.2, A5.2 | #1161 AC-04 |

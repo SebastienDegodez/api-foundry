@@ -13,7 +13,9 @@ namespace Foundry.Infrastructure.OpenApi;
 /// example value becomes JSON text. The library resolves the local references; this follows them, a schema that contains
 /// itself once, and merges <c>allOf</c> into one schema. A reference to nothing reads as an untyped schema.
 /// </summary>
-internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
+/// <param name="otherHeaders">The headers a parameter never describes, whatever their case.</param>
+/// <param name="eachValueApart">Whether each value of an enumeration gets an example.</param>
+internal sealed class OpenApiSchemas(IReadOnlySet<string> otherHeaders, bool eachValueApart = false)
 {
     private const string DeclaredExample = "example";
     private const string Path = "path";
@@ -29,9 +31,6 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
         (JsonSchemaType.Array, "array"),
         (JsonSchemaType.Object, "object"),
     ];
-
-    /// <summary>The headers a parameter never describes: OpenAPI ignores its definition.</summary>
-    private static readonly HashSet<string> IgnoredHeaders = new(["Accept", "Content-Type", "Authorization"], StringComparer.OrdinalIgnoreCase);
 
     private static readonly JsonWriterOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -89,7 +88,7 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
     {
         var byName = new OrderedDictionary<string, IOpenApiParameter>(StringComparer.OrdinalIgnoreCase);
         foreach (var header in declared.Where(parameter =>
-            parameter is { In: ParameterLocation.Header, Name: { } name } && !IgnoredHeaders.Contains(name) && !credentialHeaders.Contains(name)))
+            parameter is { In: ParameterLocation.Header, Name: { } name } && !otherHeaders.Contains(name)))
         {
             byName[header.Name!] = header;
         }
@@ -128,7 +127,8 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
     /// <summary>The responses an operation declares, in contract order, and the names of the headers each status declares (E2.9).</summary>
     internal ResponseSpecifications Responses(OpenApiResponses? responses)
     {
-        var declared = responses ?? [];
+        // An empty status stands for no answer at all (a message): a REST contract that writes one declares nothing.
+        var declared = (responses ?? []).Where(response => response.Key.Length > 0).ToList();
         var headers = declared.ToDictionary(
             response => response.Key,
             response => (IReadOnlyList<string>)[.. response.Value.Headers?.Keys ?? []]);
@@ -361,7 +361,7 @@ internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
         var members = new SchemaMembers(new Properties(properties, facets.Required(), facets.Additional()), items?.Spec);
         return new Mapping(
             new SchemaSpecification(
-                new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration())),
+                new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration()) { EachApart = eachValueApart }),
                 new SchemaStructure(facets.SchemaType(), members),
                 facets.Constraints()),
             size);

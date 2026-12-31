@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The contract in force of an API, downloaded from its card, against the Microcks mock of e2e/foundry-api.yaml. The scenarios are
 // tests/Foundry.UnitTest/DownloadedContracts/contract-download.feature; this journey checks that the card of acme-payments offers the
-// file, and that of orders-events none. English labels only.
+// file, and that of orders-events the AsyncAPI one. English labels only.
 
 const openOperations = async (page: Page, name: string) => {
   await page.goto('/#catalogue');
@@ -14,7 +15,7 @@ const openOperations = async (page: Page, name: string) => {
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.locator('#theme').click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };
@@ -34,9 +35,9 @@ test.describe('the contract in force of an API as a file', () => {
     expect(await readFile(await (await saved).path(), 'utf8')).toContain('openapi: 3.0.3');
   });
 
-  test('S5_La fiche d\'une API Événements ne propose pas de contrat', async ({ page }) => {
+  test('S5_La fiche d\'une API Événements propose son contrat AsyncAPI', async ({ page }) => {
     await openOperations(page, 'orders-events');
 
-    await expect(page.getByRole('link', { name: 'Download the contract' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Download the contract' })).toHaveAttribute('href', /\/api\/portal\/apis\/orders-events\/contract$/);
   });
 });

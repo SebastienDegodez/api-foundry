@@ -18,6 +18,8 @@ import { offeredRegeneration, type Regeneration } from '../../shared/application
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf, type Verdict } from '../application/editor';
 import { forgeName } from '../../shared/application/forge';
 import { editedSummary, exampleSummaries, type ExampleSummary } from '../application/examples';
+import type { ApiProtocolBadge } from '../../shared/ApiChip/ApiChip';
+import { protocolText } from '../../shared/kernel/apiFacts';
 import { citation, labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
   automaticAcceptance,
@@ -43,6 +45,9 @@ import { aiGenerated, pullRequestUnavailable, tally } from '../../shared/applica
 
 // How long typing pauses before Foundry is asked what the contract says of the value typed.
 export const WAIT = 200;
+
+// The badge of the APIs that are not REST.
+const PROTOCOL_TONES: Record<string, ApiProtocolBadge['tone']> = { EVENT: 'event', GRAPHQL: 'graphql' };
 
 const SOURCES = ['contract', 'gherkin', 'dictionary', 'memory', 'generators', 'ai'];
 
@@ -140,6 +145,8 @@ export type ReviewViewModel = {
   header: {
     apiName: string;
     apiVersion: string;
+    // The word of the protocol of an Events API, null for a REST one.
+    protocol: ApiProtocolBadge | null;
     proposalId: string;
     seed: string;
     autoAccept: { tone: string; text: string };
@@ -554,6 +561,7 @@ export const useReviewViewModel = ({
     header: {
       apiName: proposal?.apiName ?? '',
       apiVersion: proposal?.apiVersion ?? '',
+      protocol: proposal && proposal.protocol in PROTOCOL_TONES ? { tone: PROTOCOL_TONES[proposal.protocol]!, text: protocolText(label, proposal.protocol) } : null,
       proposalId: proposal?.proposalId ?? proposalId,
       seed: settings?.seed ?? '—',
       autoAccept: {

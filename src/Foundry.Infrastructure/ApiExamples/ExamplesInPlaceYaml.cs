@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.GraphQl;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.Yaml;
 
@@ -25,7 +26,7 @@ internal static class ExamplesInPlaceYaml
         YamlDocument.Read(text).Tree is JsonObject root && Text(root["kind"]) == Kind && Names(root["metadata"] as JsonObject, api)
             ? Members(root["operations"]).SelectMany(operation => Members(operation.Value)
                 .Where(example => example.Value is JsonObject)
-                .Select(example => Delivered(new ExampleKey(new OperationKey(operation.Key), new ExampleName(example.Key)), example.Value!)))
+                .Select(example => Delivered(new ExampleKey(GraphQlFileKeys.Of(operation.Key, example.Value), new ExampleName(example.Key)), example.Value!)))
             : [];
 
     private static bool Names(JsonObject? metadata, ApiIdentity api) =>

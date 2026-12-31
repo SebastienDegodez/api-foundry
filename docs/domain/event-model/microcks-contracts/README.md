@@ -28,7 +28,7 @@ Trigger: a person opens the contract sources. A pure read of Microcks.
 
 Rules:
 
-- Only the REST APIs of Microcks are offered: Foundry reads OpenAPI 3.x contracts only (E1.11).
+- The REST APIs of Microcks are offered; the Generate screen asks for the Events and GraphQL APIs too (`GET /api/microcks/apis?events=true&graphql=true`), since it is the one that reads their contracts ([Examples of messages](../event-examples/README.md), [Examples of a GraphQL API](../graphql-examples/README.md), E1.11). The other lists stay those of the REST APIs.
 
 Refusals (none changes state or raises an event):
 
@@ -58,8 +58,8 @@ Rules:
 Refusals (none changes state or raises an event):
 
 - `MicrocksUnavailable`, `MicrocksAccessRefused`: as above.
-- `ImportedApiNotFound`: Microcks holds no REST API of that name and version. HTTP 404, message naming the API.
-- `ContractNotSupported`: the API has no OpenAPI contract in Microcks, or the contract is not OpenAPI 3.x ([contract inspection](../contract-inspection/README.md)).
+- `ImportedApiNotFound`: Microcks holds no REST or Events API of that name and version. HTTP 404, message naming the API.
+- `ContractNotSupported`: the API has no OpenAPI nor AsyncAPI contract in Microcks, or the contract is neither OpenAPI 3.x nor AsyncAPI 2.x or 3.x ([contract inspection](../contract-inspection/README.md)).
 
 Observed: `ContractOverview.Operations` of the chosen API; the proposal's API name and version (`ProposalReview`); Microcks' APIs unchanged after the reads.
 

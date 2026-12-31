@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, catalogueRows, countsText, recentDivergenceLines, reliabilityLines, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, catalogueRows, countsText, recentDivergenceLines, verificationText, recentChangeLines } from './catalogue';
 import { auditText, divergencesText, importText, ownerText } from '../../shared/kernel/apiFacts';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
@@ -27,14 +27,6 @@ describe('catalogue', () => {
     expect(importText(label, importedAt)).toBe(text);
   });
 
-  it.each([
-    [local(2026, 12, 10, 9, 0), '2026-12-10 09:00'],
-    [null, null],
-    ['not a date', null]
-  ])('writes the date of the last verification %s in the time of the person', (verifiedAt, text) => {
-    expect(verifiedOnText(verifiedAt)).toBe(text);
-  });
-
   it('writes one card per API, in the order Foundry listed them: what says which API it is, and nothing of its other facts', () => {
     expect(catalogueRows(label, [
       { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12),
@@ -50,7 +42,7 @@ describe('catalogue', () => {
 
   // The page of its operations (FR-103, EP-001-S24), else its « Changements »; an API no team owns has a page to claim it (A4.2).
   it.each([
-    ['REST', 'team', 'operations'], ['EVENT', 'team', 'operations'], ['GRAPHQL', 'team', 'changes'], ['GRAPHQL', 'unknown', 'changes'], ['GRAPHQL', 'common', 'operations']
+    ['REST', 'team', 'operations'], ['EVENT', 'team', 'operations'], ['GRAPHQL', 'team', 'operations'], ['GRPC', 'team', 'changes'], ['GRPC', 'unknown', 'changes'], ['GRPC', 'common', 'operations']
   ] as const)('opens, from the card of a %s API of owner %s, its page « %s »', (protocol, kind, opens) => {
     expect(catalogueRows(label, [{ name: 'a', version: '1', protocol, owner: { kind, teams: [] } }])[0]?.opens).toBe(opens);
   });
@@ -214,14 +206,5 @@ describe('catalogue', () => {
     [undefined, null]
   ])('writes the counts %j of the header as %s', (counts, text) => {
     expect(countsText(label, counts)).toBe(text);
-  });
-
-  // EP-001-S20 (FR-102, FR-104): the counts of « Qualité », Foundry's counts as they are, no line before the first pass.
-  it('writes the three counts of the whole catalogue, and none before the first pass', () => {
-    expect(reliabilityLines(label, { trafficConfronted: { count: 21, of: 24 }, replayedExamples: 1312, owned: { count: 19, of: 24 } })).toEqual([
-      { key: 'trafficConfronted', label: 'ui.catalogue.reliability.trafficConfronted', value: 'ui.catalogue.reliability.share|21|24' },
-      { key: 'replayedExamples', label: 'ui.catalogue.reliability.replayedExamples', value: '1\u202F312' },
-      { key: 'owned', label: 'ui.catalogue.reliability.owned', value: 'ui.catalogue.reliability.share|19|24' }]);
-    expect([reliabilityLines(label, null), reliabilityLines(label, undefined)]).toEqual([null, null]);
   });
 });

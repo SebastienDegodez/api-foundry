@@ -1024,6 +1024,40 @@ operations:
           detail: The API Foundry HTTP API holds no operation SUBSCRIBE orders
           reason: OperationNotFound
           parameters: [Foundry HTTP API, SUBSCRIBE orders]
+  # FR-101, FR-103: the queries and mutations of a GraphQL API; the parity host's catalogue holds a REST API alone: the refusal.
+  GET /api/portal/apis/{name}/graphql:
+    notGraphQl:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [Foundry HTTP API]
+  GET /api/portal/apis/{name}/graphql/operation:
+    notGraphQl:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: QUERY film
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no API of this name in the catalogue
+          reason: ApiNotInCatalogue
+          parameters: [Foundry HTTP API]
   # EP-003-S09: the « Changements » page of the API the parity host's catalogue holds, in Markdown: no comparison there.
   GET /api/portal/apis/{name}/changes.md:
     context:
@@ -3027,7 +3061,7 @@ operations:
             size: 30
             total: 0
   # EP-001-S05: the search of the catalogue; the parity host's catalogue holds the HTTP API contract itself.
-  # EP-002-S03: the page « Pour les agents »; the parity host publishes no address of API Foundry MCP.
+  # EP-002-S03: the page « Connecter un agent »; the parity host publishes no address of API Foundry MCP.
   GET /api/portal/agents:
     page:
       request:
@@ -3378,6 +3412,11 @@ operations:
                     calls: 1240
                     sampledAt: "2026-12-10T09:15:00Z"
                   replayed: null
+                  channel: null
+                  graphQl: null
+              notCompared:
+                places: []
+                others: 0
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43
                 openedAt: "2026-12-10T09:15:00Z"
@@ -3389,6 +3428,8 @@ operations:
           importedAt: "2026-12-01T08:00:00Z"
           verifiedAt: "2026-12-10T09:15:00Z"
           stale: false
+          events: false
+          graphQl: false
   # EP-003-S06 (FR-303): the notices to the consumers kept for payments-team, none on the parity host.
   GET /api/consumer-notices:
     none:
@@ -3855,6 +3896,26 @@ operations:
               agents: {percent: 66, status: machine-readable}
               humans: {percent: 100, status: exemplary}
               contribution: {earned: 15, possible: 40}
+          page:
+            number: 1
+            size: 30
+            total: 1
+  # What the contract of the one API of payments-team lacks for an agent, but what its audit tells.
+  GET /api/agent-findings:
+    findings:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          findings:
+            - apiName: Foundry HTTP API
+              apiVersion: reference
+              criterion: permitted-values
+              count: 1
+              places: []
           page:
             number: 1
             size: 30

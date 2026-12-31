@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 
@@ -12,8 +13,12 @@ internal sealed class InMemoryPullRequestForge : IPullRequestForgeGateway
 {
     private readonly List<Foundry.Domain.Proposal.PullRequestDelivery> opened = [];
     private bool contentsWritable = true;
+    private MergeCommit? pushed;
 
     public void WithoutContentsWrite() => contentsWritable = false;
+
+    /// <summary>The next pull requests are pinned by their number and this commit, as the forge pins them: the delivered examples are kept.</summary>
+    public void Pushes(MergeCommit commit) => pushed = commit;
 
     public IReadOnlyList<Foundry.Domain.Proposal.PullRequestDelivery> Opened() => [.. opened];
 
@@ -31,6 +36,8 @@ internal sealed class InMemoryPullRequestForge : IPullRequestForgeGateway
         }
 
         opened.Add(delivery);
-        return new OpenedPullRequest(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/" + opened.Count), delivery.Branch());
+        var number = opened.Count.ToString(CultureInfo.InvariantCulture);
+        var address = new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/" + number);
+        return pushed is null ? new OpenedPullRequest(address, delivery.Branch()) : new OpenedPullRequest(address, delivery.Branch(), new PullRequestPin(number, pushed));
     }
 }

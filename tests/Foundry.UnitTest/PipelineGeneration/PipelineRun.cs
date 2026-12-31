@@ -27,7 +27,7 @@ internal static class PipelineRun
         string proposalId,
         TeamSpaceId teamSpace,
         ContractDocument contract,
-        RestContract read,
+        IExampleContract read,
         CancellationToken cancellationToken)
     {
         var overview = ContractOverviewViewModel.Of(read);

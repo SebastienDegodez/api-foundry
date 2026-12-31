@@ -15,14 +15,14 @@ public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sou
     {
         authorization.RequireTeamMember(query.TeamSpaceId);
         await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
-        var contract = await sources.ReadAsync(query.Contract, cancellationToken);
+        var contract = await sources.ExampleContractAsync(query.Contract, cancellationToken);
         authorization.RequireChange(query.TeamSpaceId, contract.Api.Name);
         var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = await answers.DesignAsync(
             new ProposalId(query.ProposalId),
-            ExampleGenerations.DesignerOf(query, sources.Catalog(), settings),
+            ExampleGenerations.DesignerOf(query, contract, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
             cancellationToken);

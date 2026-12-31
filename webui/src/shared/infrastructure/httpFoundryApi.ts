@@ -10,9 +10,11 @@ import {
   type ApiSubscriptions,
   type ApiPage,
   type EventChannelPage,
+  type GraphQlOperationPage,
+  type GraphQlOperations,
   type ApiRecette,
   type ApiVisibility,
-  type ApiScore,
+  type AgentFinding,
   type ContractScore,
   type Scoring,
   type Contribution,
@@ -240,7 +242,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
     rejectProposedContract: (id, reason) =>
       ask<ProposedContract>(`${proposedContractPath(id)}/reject`, { json: reason ? { reason } : {} }),
-    microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
+    microcksApis: everyProtocol => ask<ImportedApi[]>(everyProtocol ? '/api/microcks/apis?events=true&graphql=true' : '/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
     trafficCounts: () => askEveryPage<'apis', TrafficCounts>('/api/traffic/counts', 'apis'),
@@ -361,7 +363,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiGuides: name => ask<ApiGuides>(`/api/portal/apis/${encodeURIComponent(name)}/guides`),
     apiGuide: (name, guide) => ask<ApiGuide>(`/api/portal/apis/${encodeURIComponent(name)}/guides/${encodeURIComponent(guide)}/text`),
     apiAgentCard: name => ask<ApiAgentCard>(`/api/portal/apis/${encodeURIComponent(name)}/agent-card`),
-    contractScores: async () => (await askEveryPage<'scores', { scores: ApiScore[] }>('/api/portal/scores', 'scores')).scores,
+    agentFindings: async () => (await askEveryPage<'findings', { findings: AgentFinding[] }>('/api/agent-findings', 'findings')).findings,
     apiVisibility: name => askEveryPage<'decisions', ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, 'decisions'),
     chooseVisibility: (name, visibility) =>
       ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
@@ -395,6 +397,9 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
     eventChannel: (name, operation) =>
       ask<EventChannelPage>(`/api/portal/apis/${encodeURIComponent(name)}/channels?operation=${encodeURIComponent(operation)}`),
+    graphQlOperations: name => ask<GraphQlOperations>(`/api/portal/apis/${encodeURIComponent(name)}/graphql`),
+    graphQlOperation: (name, operation) =>
+      ask<GraphQlOperationPage>(`/api/portal/apis/${encodeURIComponent(name)}/graphql/operation?operation=${encodeURIComponent(operation)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     tryExample: (name, operation, example, changes) =>

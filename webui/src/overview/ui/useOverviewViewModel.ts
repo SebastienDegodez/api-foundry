@@ -1,18 +1,15 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { OverviewGateway } from '../application/OverviewGateway';
 import type { ProposalCoverage, ProposedContract } from '../../shared/kernel/foundry';
-import { findingText, impactText, omittedLines, shownRows } from '../../shared/application/contractCoverage';
 import { share as fillOf, techniqueRows, transitionRow } from '../application/coverage';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
   automaticallyAccepted,
   automaticallyMerged,
-  builtBy,
   byTeamRule,
   clockTime,
   deliveredExampleRows,
   deliveries,
-  divergencesToJudge,
   latestEntries,
   loadOverview,
   pullRequests,
@@ -25,6 +22,7 @@ import { maskText } from '../../shared/kernel/partnerMasks';
 import { forgeName } from '../../shared/application/forge';
 import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
 import { consumerNoticeLines } from '../application/consumerNotices';
+import { waitingOf, type WaitingAction, type WaitingFindings } from '../application/waiting';
 
 export type PullRequestRow = {
   address: string;
@@ -54,7 +52,7 @@ export type DeliveredExamplesZone = { rows: DeliveredExampleLine[]; empty: strin
 
 // A proposed contract as the person reads it (FR-107): « payment-webhooks · proposed on 2026-12-09 at 10:00 · 3 operations »,
 // its state, Read, which unfolds its operations, their fields and the document, and, while pending, Accept and Reject.
-export type ProposedContractAction = { id: string; text: string; primary: boolean; disabled: boolean; run: () => void };
+export type ProposedContractAction = { id: string; text: string; disabled: boolean; run: () => void };
 
 export type ProposedContractReading = {
   operations: { key: string; title: string; fields: string[] }[];
@@ -75,31 +73,16 @@ export type ProposedContractLine = {
   reading: ProposedContractReading | null;
 };
 
-export type ProposedContractsZone = { intro: string; rows: ProposedContractLine[]; empty: string | null; refusal: string | null };
+export type ProposedContractsZone = { intro: string; rows: ProposedContractLine[]; unavailable: string | null; refusal: string | null };
 
 // The notices to the consumers of the team space (FR-303): one dated line per notice and, when the page can open it, the
 // link to the « Changements » page of the API.
 export type ConsumerNoticeRow = { key: string; text: string; changes: { text: string; run: () => void } | null };
 
-export type ConsumerNoticesZone = { intro: string; rows: ConsumerNoticeRow[]; empty: string | null };
+export type ConsumerNoticesZone = { intro: string; rows: ConsumerNoticeRow[]; unavailable: string | null };
 
 // A decision of the journal; `day`, the day it was taken (YYYY-MM-DD), when `when` writes that day alone.
 export type LogRow = { key: number; who: string; what: string; when: string; day?: string };
-
-// Zone 6, « Contract vs traffic »: the findings of the contracts some call counted for.
-export type TrafficRow = {
-  key: string;
-  kind: string;
-  api: string;
-  operationParts: string[];
-  finding: string;
-  impact: string;
-  quiet: boolean;
-  // The link to the Contract vs traffic screen, none for a row without traffic to review.
-  review: { ariaLabel: string; text: string; run: () => void } | null;
-};
-
-export type ContractTraffic = { reviewHeading: string; rows: TrafficRow[]; more: string | null; omitted: { key: string; text: string }[]; empty: string | null };
 
 // Zone 7: one bar, as the name, the figure and the width of its fill.
 export type Bar = { code: string; name: string; figure: string; width: string };
@@ -116,39 +99,37 @@ export type OperationCoverage = { summary: string; rows: OperationRow[] };
 
 export type RuleLine = { title: string; summary: string; state: string };
 
-// An action of the heading (zone 1): it opens a screen of the page.
-export type HeadingAction = { id: string; text: string; primary: boolean; run: () => void };
+// What waits for the team: a sentence, the levels of the findings, one main action at most, the types of findings, each
+// opening « Quality » on it, and what else waits.
+export type WaitingView = {
+  title: string;
+  levels: string;
+  action: { text: string; run: () => void } | null;
+  types: { key: string; name: string; count: number; open: () => void }[];
+  notes: string[];
+};
 
 // Everything the view shows, ready to write: the view holds no logic.
 export type OverviewViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
-  tagline: string;
-  // The actions of the heading, each only when the page gave the screen it opens.
-  actions: HeadingAction[];
-  pending: number;
-  toJudge: string;
-  // « Mode: Alert, PR on demand »: how the team follows its divergences up; null while unread.
-  mode: string | null;
-  contractsFigure: string;
-  contractsHint: string;
-  builtByFigure: string;
-  builtByHint: string;
+  // « What is waiting for payments-team ».
+  subtitle: string;
+  waiting: WaitingView;
   pullRequests: PullRequestRow[];
   archives: { name: string; href: string }[];
   noDelivery: boolean;
   deliveredExamples: DeliveredExamplesZone;
-  proposedContracts: ProposedContractsZone;
-  consumerNotices: ConsumerNoticesZone;
+  // Null while there is nothing to say of them.
+  proposedContracts: ProposedContractsZone | null;
+  consumerNotices: ConsumerNoticesZone | null;
   log: LogRow[];
   teamRule: RuleLine;
   mergeRule: RuleLine;
-  contractTraffic: ContractTraffic | null;
+  // The coverage of the proposal open in the page; null without any.
   operationCoverage: OperationCoverage | null;
   techniqueCoverage: TechniqueCoverage | null;
-  noCoverage: string;
 };
 
-// A row of zone 6 that no call reached: nothing to review.
 // What an entry of the partners' portal, or of the recette address of an API, says of its author.
 function decidedText(label: (key: string, ...parameters: unknown[]) => string, decision: PartnerEntry): string {
   if ('mask' in decision) {
@@ -159,11 +140,14 @@ function decidedText(label: (key: string, ...parameters: unknown[]) => string, d
     : label(`ui.overview.log.recette_${decision.kind}`, decision.api);
 }
 
-const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
-
 const NOTHING_READ: OverviewData = {
-  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], contracts: null, open: null, traffic: null, followUps: null,
+  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], open: null,
   notices: []
+};
+
+// The words of the one main action; each opens « Quality ».
+const ACTIONS: Record<WaitingAction, string> = {
+  findings: 'ui.overview.findings.see', quality: 'ui.overview.findings.quality', audit: 'ui.overview.audit'
 };
 
 export type OverviewViewModelInput = {
@@ -173,18 +157,18 @@ export type OverviewViewModelInput = {
   // The proposal open in the page (« ?proposal=<id> »): the coverage belongs to it.
   proposalId?: string | undefined;
   onRefusal?: ((refusal: Refusal | null) => void) | undefined;
-  // Opens the Contract vs traffic screen, where a finding is reviewed.
-  onDivergences?: (() => void) | undefined;
-  // Open the Audit and Generate screens, from the actions of the heading.
-  onAudit?: (() => void) | undefined;
-  onGenerate?: (() => void) | undefined;
+  // The findings to handle on the contracts of the team, which the app counts for its menu too.
+  findings: WaitingFindings;
+  // The team space, as it is written; undefined until read.
+  teamSpace?: string | undefined;
+  // Opens « Quality », filtered on a type of finding, or on every one.
+  onQuality: (type: string | null) => void;
   // Opens the « Changements » page of an API, from a notice to the consumers (FR-303).
   onChanges?: ((name: string) => void) | undefined;
 };
 
 // The ViewModel of the Overview: reads the resources through the use case, then shapes what the view writes.
-// The traffic listener and divergences cards (zones 2 and 4) stay in their empty state.
-export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal, onDivergences, onAudit, onGenerate, onChanges }: OverviewViewModelInput): OverviewViewModel {
+export function useOverviewViewModel({ api, labels, language, proposalId, findings, teamSpace, onRefusal, onQuality, onChanges }: OverviewViewModelInput): OverviewViewModel {
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal?.(refusal));
@@ -277,7 +261,6 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   };
 
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
-  const share = builtBy(data.open);
   const opened = pullRequests(data.entries, data.changes);
   const archives = deliveries(data.entries).map(delivery => ({ name: delivery.archiveName, href: api.url(delivery.href) }));
   const rule = (summaryKey: string, count: number, on: boolean, onKey: string, offKey: string): RuleLine => ({
@@ -289,11 +272,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   const bar = (code: string, name: string, figure: string, covered: number, total: number): Bar => ({
     code, name, figure, width: `${fillOf(covered, total) * 100}%`
   });
-  const traffic = data.traffic;
-  const shown = traffic ? shownRows(traffic, true) : null;
-  const omitted = traffic ? omittedLines(label, traffic, true) : [];
   const transitions = transitionRow(coverage);
-  const toJudge = divergencesToJudge(data.followUps);
   // A code the page has no label for is shown as it is.
   const named = (prefix: string, code: string) => labels[`${prefix}.${code}`] ?? code;
   const delivered: DeliveredExampleLine[] = deliveredExampleRows(data.delivered).map(row => ({
@@ -338,9 +317,9 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
       },
       decisions: decidable(entry)
         ? [
-            { id: 'accept', text: label('ui.overview.proposedContracts.accept'), primary: true, disabled: deciding !== null,
+            { id: 'accept', text: label('ui.overview.proposedContracts.accept'), disabled: deciding !== null,
               run: () => decideContract(entry.id, () => api.acceptProposedContract(entry.id)) },
-            { id: 'reject', text: label('ui.overview.proposedContracts.reject'), primary: false, disabled: deciding !== null,
+            { id: 'reject', text: label('ui.overview.proposedContracts.reject'), disabled: deciding !== null,
               run: () => decideContract(entry.id, () => api.rejectProposedContract(entry.id)) }
           ]
         : [],
@@ -348,46 +327,26 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     };
   });
 
-  // A list that could not be read is unavailable, never empty.
-  const proposedEmpty = data.proposed === null ? 'ui.overview.proposedContracts.unavailable' : 'ui.overview.proposedContracts.empty';
-
   const notices: ConsumerNoticeRow[] = consumerNoticeLines(labels, data.notices ?? []).map(line => ({
     key: line.key,
     text: line.text,
     changes: onChanges ? { text: label('ui.overview.consumerNotices.changes'), run: () => onChanges(line.api) } : null
   }));
-  const noticesEmpty = data.notices === null ? 'ui.overview.consumerNotices.unavailable' : 'ui.overview.consumerNotices.empty';
 
-  const actions: HeadingAction[] = [
-    ...(onAudit ? [{ id: 'overview-audit', text: label('ui.overview.audit'), primary: false, run: onAudit }] : []),
-    ...(onGenerate ? [{ id: 'overview-generate', text: label('ui.generate'), primary: true, run: onGenerate }] : [])
-  ];
+  const { title, action, notes } = waitingOf(label, findings, data === NOTHING_READ ? undefined : {
+    examples: data.open, contracts: data.proposed?.filter(decidable).length ?? null
+  });
 
   return {
     label,
-    tagline: label('ui.overview.tagline'),
-    actions,
-    contractTraffic:
-      traffic && shown
-        ? {
-            reviewHeading: label('ui.divergences.review'),
-            rows: shown.rows.map(row => ({
-              key: `${row.kind} ${row.api} ${row.operation} ${'name' in row ? row.name : ''}`,
-              kind: row.kind,
-              api: row.api,
-              operationParts: row.operation.split('/'),
-              finding: findingText(label, row, traffic),
-              impact: impactText(label, row),
-              quiet: quiet(row.kind),
-              review: onDivergences && !quiet(row.kind)
-                ? { ariaLabel: label('ui.divergences.reviewOf', row.operation, row.api), text: label('ui.divergences.review'), run: onDivergences }
-                : null
-            })),
-            more: shown.more > 0 ? label('ui.coverage.traffic.more', shown.more) : null,
-            omitted,
-            empty: shown.rows.length === 0 && omitted.length === 0 ? label('ui.overview.contractVsTraffic.none') : null
-          }
-        : null,
+    subtitle: teamSpace ? label('ui.overview.subtitle', teamSpace) : label('ui.overview.subtitle.team'),
+    waiting: {
+      title,
+      levels: findings.levels,
+      action: action && { text: label(ACTIONS[action]), run: () => onQuality(null) },
+      types: findings.types.map(({ type, name, count }) => ({ key: type, name, count, open: () => onQuality(type) })),
+      notes
+    },
     operationCoverage: coverage
       ? {
           summary: label('ui.coverage.summary', coverage.withNominal, coverage.operationCount, coverage.withError),
@@ -413,18 +372,6 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
             coverage.scenarios.traced, coverage.scenarios.total)
         }
       : null,
-    noCoverage:
-      !proposalId && data.open?.openProposals
-        ? label('ui.overview.coverage.elsewhere', data.open.openProposals)
-        : label('ui.coverage.empty'),
-    pending: data.open?.pendingItems ?? 0,
-    toJudge: toJudge === null ? '—' : String(toJudge),
-    mode: data.followUps?.mode ? label('ui.overview.mode', label(`ui.settings.mode.${data.followUps.mode}`)) : null,
-    contractsFigure: data.contracts === null ? '—' : String(data.contracts),
-    contractsHint:
-      data.contracts === null ? label('ui.microcks.unavailable') : label('ui.overview.contracts.microcks', data.contracts),
-    builtByFigure: share ? `${share.algorithms}%` : '—',
-    builtByHint: share ? label('ui.overview.builtBy.share', share.ai) : label('ui.overview.builtBy.none'),
     pullRequests: opened.map(pullRequest => ({
       address: pullRequest.address,
       forge: forgeName(pullRequest.forge),
@@ -441,16 +388,16 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
       reading: data.reading ? label('ui.deliveredExamples.microcks.readAt', data.reading.readOn) : null,
       stale: data.reading?.stale ? label('ui.deliveredExamples.microcks.stale') : null
     },
-    proposedContracts: {
+    proposedContracts: proposedRows.length === 0 && data.proposed && !proposalRefusal ? null : {
       intro: label('ui.overview.proposedContracts.intro'),
       rows: proposedRows,
-      empty: proposedRows.length === 0 ? label(proposedEmpty) : null,
+      unavailable: data.proposed ? null : label('ui.overview.proposedContracts.unavailable'),
       refusal: proposalRefusal ? refusalText(labels, proposalRefusal) : null
     },
-    consumerNotices: {
+    consumerNotices: notices.length === 0 && data.notices ? null : {
       intro: label('ui.overview.consumerNotices.intro'),
       rows: notices,
-      empty: notices.length === 0 ? label(noticesEmpty) : null
+      unavailable: data.notices ? null : label('ui.overview.consumerNotices.unavailable')
     },
     log: latestEntries(teamJournal(data.entries, data.partnerDecisions)).map((line, key) =>
       line.kind === 'partner'

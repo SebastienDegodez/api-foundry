@@ -1,0 +1,65 @@
+# microcksId: Claims graph : 1.0.0
+# Its examples are in microcks/claims-graph-1.0.0.examples.yaml: a GraphQL schema holds none.
+type Query {
+  "A claim, by its number"
+  claim(number: String = "CLM-2026-0001"): Claim
+  "The claims in one status, the latest first"
+  claims(status: ClaimStatus!): [Claim!]!
+  "Everything a word is found in"
+  search(text: String!): [SearchResult!]! @deprecated(reason: "Use claims")
+}
+
+type Mutation {
+  "Declare a claim for a policy"
+  declareClaim(claim: ClaimInput!): Claim!
+}
+
+type Subscription {
+  "Each decision, as soon as it is taken"
+  claimDecided(number: String!): Decision!
+}
+
+"What an insured person asks the insurer to pay for"
+type Claim {
+  number: String!
+  status: ClaimStatus!
+  "Amount asked for, in euros"
+  amount: Float!
+  "When it happened, as year-month-day"
+  occurredOn: String!
+  policy: Policy!
+  "None while nobody decided"
+  decision: Decision
+  "Name of the adjuster in charge"
+  adjuster: String @deprecated(reason: "Read decision.by")
+}
+
+type Policy {
+  number: String!
+  holder: String!
+  "The other claims of the policy"
+  claims: [Claim!]!
+}
+
+type Decision {
+  accepted: Boolean!
+  by: String!
+  reason: String
+}
+
+union SearchResult = Claim | Policy
+
+enum ClaimStatus {
+  DECLARED
+  "An adjuster reads it"
+  UNDER_REVIEW
+  DECIDED
+}
+
+input ClaimInput {
+  policyNumber: String!
+  "Amount asked for, in euros"
+  amount: Float!
+  "When it happened, as year-month-day"
+  occurredOn: String!
+}

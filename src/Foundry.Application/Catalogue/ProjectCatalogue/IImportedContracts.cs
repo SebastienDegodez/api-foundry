@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Port of the comparison of proposed versions (FR-301): the contract Microcks holds of the version in force of an API,
 /// as Test design publishes it, read unchanged. Refused with <see cref="CatalogueContractUnavailableException"/> when
-/// Microcks holds no such API or holds no OpenAPI contract of it. Owned by the catalogue:
+/// Microcks holds no such API or holds no OpenAPI nor AsyncAPI contract of it. Owned by the catalogue:
 /// the adapter asks the published use case.
 /// </summary>
 public interface IImportedContracts

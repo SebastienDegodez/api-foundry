@@ -18,7 +18,7 @@ const viewModel = (overrides: Partial<ReviewViewModel> = {}): ReviewViewModel =>
   label: key => `[${key}]`,
   loaded: true,
   header: {
-    apiName: 'Acme Payments API', apiVersion: '1.0.0', proposalId: 'prop-0042', seed: 'acme-seed',
+    apiName: 'Acme Payments API', apiVersion: '1.0.0', protocol: null, proposalId: 'prop-0042', seed: 'acme-seed',
     autoAccept: { tone: 'off', text: 'acceptance off' }, autoMerge: { tone: 'off', text: 'merge off' }, regenerate: null
   },
   mergeLine: null,

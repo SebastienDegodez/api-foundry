@@ -497,7 +497,7 @@ public sealed class FoundryInstanceTests
                 {
                     context = listener.GetContext();
                 }
-                catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                catch (Exception ex) when (ex is HttpListenerException or InvalidOperationException)
                 {
                     return;
                 }

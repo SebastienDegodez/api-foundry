@@ -268,6 +268,37 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(PassedAt, (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Availabilities.Since(proposed));
     }
 
+    /// <summary>What a comparison of an Events API did not compare, and the other names of its channels, are read back; neither is written when there is none.</summary>
+    [Fact]
+    public async Task What_a_comparison_did_not_compare_is_read_back_and_left_out_when_there_is_none()
+    {
+        var changed = new ChangedOperation(
+            new OperationName(new OperationKey("SEND orders/created"), new OperationId("SUBSCRIBE orders/created") { Others = ["SEND onOrder"] }),
+            new OperationChanges([PaymentsProposal.Change("sends", "OrderCreated.payload.amount", "property", "", "removed", "breaking")]));
+        var place = new UncomparedPlace(new OperationKey("SEND orders/paid"), PaymentsProposal.Change("sends", "OrderPaid.payload", "format", "Avro", "removed", "").Site);
+        var whole = ChangedOperations.Of([changed]);
+
+        var (read, document) = await ComparedAsync(whole.Beside(UncomparedPlaces.Of([.. Enumerable.Repeat(place, 103)])));
+        var (bare, without) = await ComparedAsync(ChangedOperations.Of([changed with { Name = new OperationName(changed.Name.Key, new OperationId("SUBSCRIBE orders/created")) }]));
+
+        Assert.Equal((100, 3, place), (read.NotCompared.Named.Count, read.NotCompared.Others, read.NotCompared.Named[^1]));
+        Assert.Equal(changed.Name, Assert.Single(read).Name);
+        Assert.Contains("\"notCompared\"", document, StringComparison.Ordinal);
+        Assert.True(bare.NotCompared.AreNone());
+        Assert.Empty(Assert.Single(bare).Name.Identifier!.Others);
+        Assert.DoesNotContain("otCompared\"", without, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"others\"", without, StringComparison.Ordinal);
+    }
+
+    private async Task<(ChangedOperations Read, string Document)> ComparedAsync(ChangedOperations operations)
+    {
+        var proposing = Foundry.UnitTest.ReleaseCalendar.ReleaseCalendarComparisons.Proposing("2.4.1", "3.0.0");
+        var comparison = proposing with { Outcome = proposing.Outcome with { Findings = proposing.Outcome.Findings with { Operations = operations } } };
+        await Store().WriteAsync(InternalCatalogue.Of(
+            CatalogueEntries.Of([Entry("acme-payments", "2.4.1", ApiOwner.Common(), null)], []), new CataloguePass(PassedAt, VersionComparisons.Of([comparison]))), TestContext.Current.CancellationToken);
+        return (Assert.Single((await Store().ReadAsync(TestContext.Current.CancellationToken))!.Comparisons).Outcome.Findings.Operations, File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")));
+    }
+
     /// <summary>EP-003-S11: the calls of each version by calling service are read back with the date of their count; a document written before them has none.</summary>
     [Fact]
     public async Task The_calls_of_each_version_by_calling_service_are_read_back_with_their_count_date()

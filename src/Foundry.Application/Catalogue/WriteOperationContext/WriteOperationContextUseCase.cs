@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), the content of each of its responses, then its examples reviewed and delivered, each with its
 /// request and its response when an agent may read their values and while the whole stays under the length an agent reads
-/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>). It writes what the page holds and nothing else:
+/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. The channel of an Events API takes the place of the request, the responses and the examples (<see cref="ChannelMarkdown"/>); what the schema of a GraphQL API says of the operation, and its mock, take it too (<see cref="GraphQlMarkdown"/>). It writes what the page holds and nothing else:
 /// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
 /// </summary>
@@ -19,13 +19,19 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     public string Handle(WriteOperationContextQuery query)
     {
         string Say(Phrase phrase) => wording.Said(phrase, query.Language);
-        var exchanges = query.Channel is { } channel
-            ? EventMockMarkdown.ReadableOf(Say, channel)
-            : [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(Say, example.Exchange!))];
+        var exchanges = PartsOf(Say, query);
         var around = Written(Say, query, new(exchanges, 0));
         var inFull = AgentAnswerCap.InFull(around.Length(), [.. exchanges.Select(exchange => exchange.Length())]);
         return Written(Say, query, new(exchanges, inFull)).Text();
     }
+
+    /// <summary>What an answer too long leaves out: the exchanges of the examples an agent may read; none for a GraphQL API, whose page is bounded where it is written (<see cref="GraphQlRoom"/>).</summary>
+    private static IReadOnlyList<OperationContextMarkdown> PartsOf(Func<Phrase, string> say, WriteOperationContextQuery query) => query switch
+    {
+        { Channel: { } channel } => EventMockMarkdown.ReadableOf(say, channel),
+        { GraphQl: not null } => [],
+        _ => [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(say, example.Exchange!))],
+    };
 
     /// <summary>The whole page, the first <c>InFull</c> of the exchanges an agent may read written in full.</summary>
     private static OperationContextMarkdown Written(Func<Phrase, string> say, WriteOperationContextQuery query, ReadableExchanges exchanges)
@@ -61,6 +67,10 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         if (query.Channel is { } channel)
         {
             ChannelMarkdown.Write(context, say, channel, exchanges);
+        }
+        else if (query.GraphQl is { } graphQl)
+        {
+            GraphQlMarkdown.Write(context, say, page, graphQl);
         }
         else if (page.Operation is { } operation)
         {

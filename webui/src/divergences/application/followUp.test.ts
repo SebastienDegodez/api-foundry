@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FollowUp } from '../../shared/kernel/foundry';
-import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, replaced, stateText } from './followUp';
+import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, isOpen, reference, replaced, stateText } from './followUp';
 import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
@@ -32,6 +32,10 @@ describe('the follow-up of each divergence', () => {
     expect(followUpOf(followUps, operation, email)).toBe(followUps.followUps[1]);
     expect(followUpOf(followUps, { ...operation, apiVersion: '2.0' }, email)).toBeNull();
     expect(followUpOf(null, operation, email)).toBeNull();
+  });
+
+  it('follows every divergence but those whose rule is ignored', () => {
+    expect([isOpen(null), isOpen(followUp(status, {})), isOpen(followUp(status, { treatment: 'ignore' }))]).toEqual([true, true, false]);
   });
 
   it('writes each state, ignored first, then a decision awaited, then the pull request', () => {

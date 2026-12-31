@@ -154,7 +154,7 @@ internal static class Refusals
         _ => null,
     };
 
-    /// <summary>Each failed check and what it found, one line each: « OpenAPI valid — a.yaml: invalid OpenAPI (…) ».</summary>
+    /// <summary>Each failed check and what it found, one line each: « Contract valid — a.yaml: invalid contract (…) ».</summary>
     private static IEnumerable<string> Failed(DeliveryBlockedException blocked, MessageBundle messages) => blocked.Failed().Select(result =>
         CheckLine(messages.Text("check." + result.Check.Code()), result.Findings.Where(finding => finding.Reason.Fails())
             .Select(finding => messages.Text("finding." + finding.Reason.Code(), finding.Path(), finding.Detail()))));
@@ -422,6 +422,10 @@ internal static class Refusals
             [refusal.Location.Path.Value, refusal.Location.Branch.Branch.Value, refusal.Location.Branch.Repository.Value]),
         RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
         RepositoryFilesUnavailableException refusal => (503, RepositoryFilesUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        GraphQlSchemaTooLargeException refusal => (422, GraphQlSchemaTooLargeException.Reason, [refusal.Characters]),
+        GraphQlSchemaUnnamedException => (422, GraphQlSchemaUnnamedException.Reason, []),
+        TechniqueNotForGraphQlException refusal => (422, TechniqueNotForGraphQlException.Reason, [refusal.Technique]),
+        TechniqueNotForEventsException refusal => (422, TechniqueNotForEventsException.Reason, [refusal.Technique]),
         TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
         ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),
 

@@ -41,6 +41,7 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
 {
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-api-deletions-").FullName;
     private readonly Dictionary<string, ImportedApi> imported = [];
+    private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
 
     internal CatalogueOfTheModules(IUserAuthorization reader)
     {
@@ -97,6 +98,19 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     internal void Holds(string api, string version, string repository) =>
         imported[api] = new ImportedApi(ApiIdentity.Of(api, version), [new RepositoryName(Forge.GitHub, repository)], []) { ImportedAt = Clock.Now };
 
+    internal void HoldsEvents(string api, string version, string repository, ContractDocument contract) =>
+        HoldsOf(ImportedApiProtocol.Events, api, version, repository, contract);
+
+    internal void HoldsGraphQl(string api, string version, string repository, ContractDocument contract) =>
+        HoldsOf(ImportedApiProtocol.GraphQl, api, version, repository, contract);
+
+    private void HoldsOf(ImportedApiProtocol protocol, string api, string version, string repository, ContractDocument contract)
+    {
+        Holds(api, version, repository);
+        imported[api] = imported[api] with { Protocol = protocol };
+        contracts[ApiIdentity.Of(api, version)] = contract;
+    }
+
     internal void Loses(string api) => imported.Remove(api);
 
     internal async Task ReadsMicrocksAsync(int times)
@@ -108,7 +122,11 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
         }
     }
 
-    ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ImportedApisAsync(CancellationToken cancellationToken) => new([.. imported.Values]);
+    ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ImportedApisAsync(CancellationToken cancellationToken) =>
+        new([.. imported.Values.Where(api => api.Protocol == ImportedApiProtocol.Rest)]);
+
+    ValueTask<ContractDocument?> IMicrocksContractsGateway.ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        contracts.TryGetValue(api, out var contract) ? new(contract) : ((IMicrocksContractsGateway)this).ContractOfAsync(api, cancellationToken);
 
     ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ServedApisAsync(CancellationToken cancellationToken) => new([.. imported.Values]);
 

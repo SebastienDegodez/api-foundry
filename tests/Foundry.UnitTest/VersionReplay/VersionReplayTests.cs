@@ -91,6 +91,10 @@ public sealed class VersionReplayTests
     }
 
     [Fact]
+    public void A_version_of_an_Events_API_is_not_replayed_since_it_receives_no_request() =>
+        Assert.Empty(Catalogue(Comparison(ChangedOperations.Of([])), ApiProtocol.Events).ReplaysToOpen());
+
+    [Fact]
     public void A_version_proposed_again_with_other_shapes_before_its_merge_has_its_replay_rewritten_until_its_examples_are_imported()
     {
         var first = Comparison(ChangedOperations.Of([]));
@@ -381,9 +385,9 @@ public sealed class VersionReplayTests
         new(new ChangeSite(new ChangePlace(new MessagePart("request"), []), new ChangeFacet(new ChangeKind(kind), new ChangeValue(""))),
             new ChangeJudgement(new ChangeSign(sign), new ChangeVerdict("breaking")));
 
-    private static InternalCatalogue Catalogue(VersionComparison comparison) => InternalCatalogue.Of(
+    private static InternalCatalogue Catalogue(VersionComparison comparison, ApiProtocol? protocol = null) => InternalCatalogue.Of(
         CatalogueEntries.Of([
-            new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.4.1"), ApiProtocol.Rest),
+            new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.4.1"), protocol ?? ApiProtocol.Rest),
                     new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(At)))
                 .ExaminedAs(Examples(verified: [Refund, Lookup])),
         ], []),

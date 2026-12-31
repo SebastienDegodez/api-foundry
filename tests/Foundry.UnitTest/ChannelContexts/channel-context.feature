@@ -134,6 +134,12 @@ Feature: L'agent de Karim trouve un canal et le lit, comme sa page le montre à 
       | commande géante | technique  | reçoit       | ord_9  |
       | commande payée  | dictionary | ne reçoit pas | ord_1  |
 
+  @AC-02 @AC-04 @security
+  Scenario: S6b_Un exemple accepté par la règle de l'équipe est nommé sans son contenu, comme pour une opération REST
+    Given la règle de l'équipe a accepté « commande géante » de « SUBSCRIBE orders/created », dont les valeurs viennent de « technique »
+    When l'agent de Karim lit « SUBSCRIBE orders/created » d'orders-events
+    Then « commande géante » est nommé, sans « ord_9 », et l'agent lit pourquoi
+
   @AC-02 @edge
   Scenario: S7_Quand Microcks n'envoie pas, l'agent lit pourquoi et ne reçoit aucune adresse
     Given Microcks n'a pas de composant asynchrone

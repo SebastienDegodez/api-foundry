@@ -19,8 +19,14 @@ public sealed record VersionComparisonViewModel(
     bool Unavailable,
     IReadOnlyList<OperationChangesViewModel> Operations)
 {
+    /// <summary>What was not compared, in an Events contract or a GraphQL schema.</summary>
+    public UncomparedPlacesViewModel NotCompared { get; init; } = UncomparedPlacesViewModel.None;
+
     /// <summary>The replay of the version proposed (FR-302); none while no replay pull request was opened for it.</summary>
     public VersionReplayViewModel? Replay { get; init; }
+
+    /// <summary>Whether it changes the contract without changing its version.</summary>
+    internal bool KeepsItsVersion => CurrentVersion == ProposedVersion;
 
     /// <summary>The state of a comparison whose pull request is still open.</summary>
     public const string Proposed = "proposed";
@@ -83,7 +89,60 @@ public sealed record VersionComparisonViewModel(
             new ProposingPullRequestViewModel(key.Repository.Value, key.Number.Value, subject.PullRequest.Head.Address, subject.PullRequest.Head.Commit.Text),
             state.ComparedAt,
             outcome.Findings.Operations.Unavailable,
-            [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))]);
+            [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))])
+        {
+            NotCompared = UncomparedPlacesViewModel.Of(outcome.Findings.Operations.NotCompared),
+        };
+    }
+}
+
+/// <summary>
+/// What a comparison of an Events contract or of a GraphQL schema did not compare: each place as a change is placed, with its channel
+/// and why (<c>format</c> with <c>Avro</c>, <c>elsewhere</c> with the reference the contract does not hold, <c>unsaid</c> for a channel
+/// without direction); of a schema, each type it names without declaring it (<c>undeclared</c>), once; and how many others are not named.
+/// </summary>
+public sealed record UncomparedPlacesViewModel(IReadOnlyList<UncomparedPlaceOfChangesViewModel> Places, int Others)
+{
+    public static UncomparedPlacesViewModel None { get; } = new([], 0);
+
+    public static UncomparedPlacesViewModel Of(UncomparedPlaces places) => new(
+        [
+            .. places.Named.Where(place => TypeOf(place) is null).Select(place => Viewed(place, place.Site.Place.Location)),
+            .. places.Named.Where(place => TypeOf(place) is not null).DistinctBy(place => place.Operation).Select(place => Viewed(place, [TypeOf(place)!])),
+        ],
+        places.Others);
+
+    private static UncomparedPlaceOfChangesViewModel Viewed(UncomparedPlace place, IReadOnlyList<string> location) =>
+        new(ChannelSideViewModel.Of(place.Operation), location, place.Site.Facet.Kind.Text, place.Site.Facet.Value.Text);
+
+    /// <summary>The name of the type of a GraphQL schema this place is; none for another API.</summary>
+    private static string? TypeOf(UncomparedPlace place) => GraphQlElement.Of(place.Operation)?.Name;
+}
+
+/// <summary>One place that was not compared: its channel, its message and what of it, or its type, why, and the language or the reference that explains it.</summary>
+public sealed record UncomparedPlaceOfChangesViewModel(ChannelSideViewModel? Channel, IReadOnlyList<string> Location, string Kind, string Value);
+
+/// <summary>One side of a channel of an Events API: its address, and whether the API <c>sends</c> or <c>receives</c> there, or <c>unsaid</c>.</summary>
+public sealed record ChannelSideViewModel(string Address, string Direction)
+{
+    /// <summary>The side of a channel this operation is; none for the operation of a REST API.</summary>
+    public static ChannelSideViewModel? Of(OperationKey operation) => ChannelSide.Of(operation) is { } side ? new(side.Address, side.Direction) : null;
+}
+
+/// <summary>
+/// What of a GraphQL schema changes: a <c>query</c>, a <c>mutation</c>, a <c>subscription</c> or a <c>type</c>, its name; for a type, the
+/// first operations that lead to it (<c>QUERY film</c>), and how many others.
+/// </summary>
+public sealed record GraphQlElementViewModel(string Kind, string Name, IReadOnlyList<string> Calls, int OtherCalls)
+{
+    /// <summary>How many operations are named: a person reads no more of them.</summary>
+    private const int Most = 20;
+
+    /// <summary>The element of a schema this operation is; none for that of another API.</summary>
+    public static GraphQlElementViewModel? Of(OperationName operation)
+    {
+        var calls = operation.Identifier?.Others ?? [];
+        return GraphQlElement.Of(operation.Key) is { } element ? new(element.Kind, element.Name, [.. calls.Take(Most)], Math.Max(calls.Count - Most, 0)) : null;
     }
 }
 
@@ -96,6 +155,12 @@ public sealed record ProposingPullRequestViewModel(string Repository, int Number
 /// </summary>
 public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes)
 {
+    /// <summary>The side of the channel it is, of an Events API; none for the operation of a REST API.</summary>
+    public ChannelSideViewModel? Channel { get; init; }
+
+    /// <summary>What of the schema it is, of a GraphQL API; none for the operation of another API.</summary>
+    public GraphQlElementViewModel? GraphQl { get; init; }
+
     /// <summary>
     /// The services seen calling the operation in the traffic the last pass kept for the version in force, by name, names
     /// only, their order telling nothing of their calls (FR-303, NFR-02); none for an operation nobody called: « aucun
@@ -120,7 +185,11 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
         new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => ApiChangeViewModel.Of(change) with
         {
             Guide = change.IsBreaking() ? guideOf(new NamedChange(operation.Name, change)) : null,
-        })]);
+        })])
+        {
+            Channel = ChannelSideViewModel.Of(operation.Key()),
+            GraphQl = GraphQlElementViewModel.Of(operation.Name),
+        };
 }
 
 /// <summary>

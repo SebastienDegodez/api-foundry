@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf, openScreen } from './menu';
 
 // The Administration screen of the AI providers, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one
 // example, served whatever the request: the instance enables OpenAI only (Copilot CLI is « Not configured »), and the
@@ -12,14 +13,11 @@ test.describe('standalone Administration', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-
-  test('opens from its entry of the navigation, under « Administration »', async ({ page }) => {
-    await page.goto('/');
-    await expect(nav(page).getByRole('heading', { name: 'Administration' })).toBeVisible();
-    await nav(page).getByRole('button', { name: 'Instance' }).click();
+  test('opens from its entry of the menu', async ({ page }) => {
+    await page.goto('/#overview');
+    await openScreen(page, 'Administration');
     await expect(page.locator('#admin-heading')).toHaveText('Administration of the instance');
-    await expect(nav(page).getByRole('button', { name: 'Instance' })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Administration')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#waiting-title')).toHaveCount(0);
     await expect(page.locator('.crumbs')).toHaveText('Administration / Foundry · back to space payments-team');
   });
@@ -36,11 +34,11 @@ test.describe('standalone Administration', () => {
     await expect(page.locator('#administration')).toHaveCount(0);
   });
 
-  test('opens « #admin » alone, without the navigation', async ({ page }) => {
+  test('opens « #admin », its entry of the menu current', async ({ page }) => {
     await page.goto('/#admin');
     await page.reload();
     await expect(page.locator('#admin-heading')).toHaveText('Administration of the instance');
-    await expect(nav(page)).toHaveCount(0);
+    await expect(entryOf(page, 'Administration')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.crumbs a')).toHaveText('back to space payments-team');
     await expect(page.locator('#waiting-title')).toHaveCount(0);
   });

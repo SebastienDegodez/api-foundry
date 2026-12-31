@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The points of the contract of an API in the tab « Qualité » of its page, against the mock of e2e/foundry-api.yaml:
 // acme-payments is read by its owner team, acme-orders by another team, and orders-events is an API of events. The
@@ -60,7 +61,7 @@ test.describe('the points of a contract', () => {
       /^Operations described Earned .*10 \/ 10/, /^Operations with a unique identifier Earned .*5 \/ 5/, /^API presented Earned .*10 \/ 10/, /^Consistent names Earned .*2 \/ 2/
     ]);
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-dark.png', fullPage: true });
 
@@ -87,7 +88,7 @@ test.describe('the points of a contract', () => {
     await expect(examples).toBeHidden();
     await points(page).getByRole('list', { name: 'Recover after an error' }).getByText('Expected errors declared', { exact: true }).click();
     await points(page).getByRole('button', { name: 'See the audit finding' }).click();
-    await expect(page.getByRole('heading', { name: 'Audit', exact: false }).first()).toBeVisible();
+    await expect(page.getByText('acme-payments 2.3.0 is not in this audit')).toBeVisible();
 
     await page.goto('about:blank');
     await openQualityOf(page, 'acme-payments');
@@ -112,7 +113,7 @@ test.describe('the points of a contract', () => {
     await corrections.getByText('Lighten what is too large to send', { exact: true }).click();
     await expect(points(page).getByRole('list', { name: 'Lighten what is too large to send' })).toHaveText('POST /payments124 fields, 6 levels');
     await page.screenshot({ path: 'e2e-captures/contract-score-too-heavy-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contract-score-too-heavy-dark.png', fullPage: true });
 
@@ -133,7 +134,7 @@ test.describe('the points of a contract', () => {
     await moves.getByText('Contract changed').click();
     await expect(moves.getByText('Fields and parameters described: −15')).toBeVisible();
     await page.screenshot({ path: 'e2e-captures/contract-score-moves-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contract-score-moves-dark.png', fullPage: true });
 
@@ -149,7 +150,7 @@ test.describe('the points of a contract', () => {
     await expect(points(page).getByText('The grid changed: “Agent-native” is kept until 2027-01-08. 4 points are missing to keep it after that.').getByRole('img', { name: 'Agents' })).toBeVisible();
     await expect(points(page).getByRole('list', { name: 'Why the points moved', includeHidden: true })).toContainText('Grid changed');
     await page.screenshot({ path: 'e2e-captures/contract-score-grace-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contract-score-grace-dark.png', fullPage: true });
   });
@@ -185,7 +186,7 @@ test.describe('the points of a contract', () => {
     await move.getByText('Agent card changed').click();
     await expect(move.getByText('Agent card: −2')).toBeVisible();
     await page.screenshot({ path: 'e2e-captures/agent-score-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/agent-score-dark.png', fullPage: true });
   });

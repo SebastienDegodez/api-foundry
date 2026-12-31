@@ -36,6 +36,16 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(messages.Text("TechniqueNotSupported", technique.Technique) + "\n");
             return ExitCode.Usage;
         }
+        if (refusal is TechniqueNotForEventsException events)
+        {
+            errors.Write(messages.Text(TechniqueNotForEventsException.Reason, events.Technique) + "\n");
+            return ExitCode.Usage;
+        }
+        if (refusal is TechniqueNotForGraphQlException graphQl)
+        {
+            errors.Write(messages.Text(TechniqueNotForGraphQlException.Reason, graphQl.Technique) + "\n");
+            return ExitCode.Usage;
+        }
         if (refusal is ClientLanguageNotAvailableException language)
         {
             errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language, string.Join(", ", language.Delivered.Select(delivered => delivered.Value))) + "\n");
@@ -60,6 +70,8 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
     {
         ContractNotSupportedException or ImportedContractNotSupportedException => messages.Text("ContractNotSupported"),
         ContractNotSelfContainedException leaving => messages.Text(ContractNotSelfContainedException.Reason, TerminalText.Of(leaving.Reference)),
+        GraphQlSchemaTooLargeException large => messages.Text(GraphQlSchemaTooLargeException.Reason, large.Characters),
+        GraphQlSchemaUnnamedException => messages.Text(GraphQlSchemaUnnamedException.Reason),
         ContractNotReadableException unreadable => messages.Text("ContractNotReadable." + unreadable.Reason.Code()),
         AuditRulesInvalidException rules => messages.Text(AuditRulesInvalidException.Reason, rules.Entry),
         AuditRulesUnreadableException => messages.Text("AuditRulesNotReadable"),

@@ -14,7 +14,7 @@ timeline
   section Query
     ListFieldDivergences : Test design, each contract compared with its traffic, field by field
   section Read Model
-    FieldDivergenceList : Contract vs traffic zones 2 and 3, Divergence detail zones 1 to 4
+    FieldDivergenceList : Quality, type Traffic, Divergence detail zones 1 to 4
 ```
 
 ## Keep the trace of each exchange
@@ -34,7 +34,7 @@ Rules:
 
 ## Compare each contract with its traffic
 
-Context: Test design. Trigger: the person opens the Contract vs traffic screen (zones 2 and 3) or a divergence's detail.
+Context: Test design. Trigger: the person opens the Quality screen or a divergence's detail.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -76,11 +76,13 @@ Known limits of v1: a parameter is matched by its name, whatever its location (p
 
 Observed: `FieldDivergenceList` (`GET /api/traffic/divergences`), Order API 1.3, `POST /orders`, 40 calls, breaking: `request · customer.email` `required-field-absent` 37 of 40, 3 traces and 34 more; `201 · status` `value-outside-enum` `"SHIPPED"` in 12 calls of 40, error; `201 · header x-request-id` `header-not-declared` 40 of 40, info; `GET /orders/{orderId}`, never called, not listed.
 
-Contract vs traffic zones 2 and 3 (§19): the filters All, Breaking, Non-breaking with their counts; one row per divergence: the API, the operation, the finding (« customer.email absent in 37 of 40 calls », « status returns SHIPPED, not in the enum », « x-request-id present in 40 of 40 calls, not declared »), the impact (« Breaking », « Breaking for clients » on a response, « Non-breaking ») and the level; « Review » opens its operation's detail. Divergence detail zones 1 to 4: the API and the operation with its impact, the source and the calls observed; the field-level differences, contract and observed traffic side by side; what the contract declares of each field; the observed values and the evidence traces.
+Quality lists the divergences with the findings of the audit, under the type « Traffic » of their contract, each API's once, at its primary source; an API the audit does not hold has its own row, « Not audited ». A line gives the finding (« customer.email absent in 37 of 40 calls », « status returns SHIPPED, not in the enum », « x-request-id present in 40 of 40 calls, not declared »), the operation and the level; opened, it adds the field, the impact (« Breaking », « Breaking for clients » on a response, « Non-breaking »), the rule and « Examine », which opens the detail of its operation. The number of Quality in the menu counts the divergences whose rule the team does not ignore; the ignored ones are listed apart, « Ignored, not counted ». When the traffic does not answer, the audit stays and the screen says so. The two readings are joined by the screen: neither context reads the other.
+
+Divergence detail zones 1 to 4: the API and the operation with its impact, the source and the calls observed; the field-level differences, contract and observed traffic side by side; what the contract declares of each field; the observed values and the evidence traces.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Keep the trace of each exchange | #42 AC-01 (traces of evidence) |
-| Compare each contract with its traffic | #42 AC-01 (a required field absent in 37 of 40 calls, breaking, proportion and traces), AC-02 (a value outside the enumeration named with its calls and the level of its rule), AC-03 (an undeclared header non-breaking, an operation never called not reported); zones 2 and 3 of the Contract vs traffic mock-up, zones 1 to 4 of the Divergence mock-up |
+| Compare each contract with its traffic | #42 AC-01 (a required field absent in 37 of 40 calls, breaking, proportion and traces), AC-02 (a value outside the enumeration named with its calls and the level of its rule), AC-03 (an undeclared header non-breaking, an operation never called not reported); zones 2 and 3 of the Contract vs traffic mock-up, zones 1 to 4 of the Divergence mock-up; one list and one count with the audit, #1160 AC-01, AC-05 |

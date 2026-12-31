@@ -125,7 +125,7 @@ describe('the field-level differences of a proposed contract', () => {
     expect(fieldDifferences(label, null)).toEqual([]);
   });
 
-  it('marks a verdict as the Audit screen marks a level', () => {
+  it('marks a verdict as the Quality screen marks a level', () => {
     expect(['breaking', 'risky', 'compatible'].map(verdictMark)).toEqual(['✕', '!', '✓']);
   });
 });

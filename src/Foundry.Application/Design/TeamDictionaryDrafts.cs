@@ -25,7 +25,7 @@ internal static class TeamDictionaryDrafts
     internal static PromotedMemory Memory(GenerationSettings settings, IDrawSource draws) =>
         new(settings.Seed, settings.Memory.Select(file => new MemoryFile(file.Name, file.Field, file.Values)), draws);
 
-    internal static ValueList<ProposalNoteDraft> UnusedIn(TeamDictionaries dictionaries, RestContract contract) =>
+    internal static ValueList<ProposalNoteDraft> UnusedIn(TeamDictionaries dictionaries, IExampleContract contract) =>
         [.. dictionaries.UnusedIn(contract).Select(Unused)];
 
     private static ProposalNoteDraft Unused(UnusedDictionaryTarget dictionary) => new(UnusedDictionary, new ValueList<string>(new[] { dictionary.File, dictionary.Field }));

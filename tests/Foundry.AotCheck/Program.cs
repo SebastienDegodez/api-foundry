@@ -8,6 +8,7 @@ var root = args.Length > 0 ? args[0] : Repository.FindRoot();
 var checks = new (string Name, Func<Task> Run)[]
 {
     ("Microsoft.OpenApi 3.1", () => OpenApiChecks.MicrosoftOpenApi(root, "tests/Resources/openapi/hostile/F.yaml")),
+    ("GraphQL-Parser", () => GraphQlChecks.ReadAndCall(root)),
     ("Foundry design adapters", () => DesignAdapterChecks.Run(root)),
     ("Foundry proposal adapters", () => ProposalAdapterChecks.Run(root)),
     ("Foundry AI adapters", AiAdapterChecks.Run),

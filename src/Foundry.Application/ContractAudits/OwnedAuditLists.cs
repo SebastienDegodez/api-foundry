@@ -19,14 +19,16 @@ internal static class OwnedAuditLists
         IReadOnlyList<string> unreadable,
         CancellationToken cancellationToken)
     {
-        var visibility = new AuditVisibility(teamSpaceId);
-        var owners = await OwnersAsync(sources, cancellationToken);
         return AuditOverviewViewModel.Of(
-            await ShownAsync(sources, teamSpaceId, visibility, owners, cancellationToken),
+            await SeenByAsync(sources, teamSpaceId, cancellationToken),
             unreached,
             unreadable,
             await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken));
     }
+
+    /// <summary>The audits themselves the team space sees.</summary>
+    public static async ValueTask<List<ContractAudited>> SeenByAsync(OwnedAuditReads sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await ShownAsync(sources, teamSpaceId, new AuditVisibility(teamSpaceId), await OwnersAsync(sources, cancellationToken), cancellationToken);
 
     /// <summary>The audit of this contract; refused as not found when the team space may not see it.</summary>
     public static ValueTask<ContractAudited> OneAsync(
@@ -39,7 +41,7 @@ internal static class OwnedAuditLists
     {
         var visibility = new AuditVisibility(teamSpaceId);
         var audited = await OneWithAsync(sources, visibility, teamSpaceId, contract, cancellationToken);
-        var shown = await ShownAsync(sources, teamSpaceId, visibility, await OwnersAsync(sources, cancellationToken), cancellationToken);
+        var shown = await SeenByAsync(sources, teamSpaceId, cancellationToken);
         return SourceRoles.Of(shown, await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken)).Of(audited) == SourceRoles.Secondary
             ? throw new ContractIsSecondarySourceException(contract, SourceRoles.PrimaryKeyOf(audited, shown))
             : audited;

@@ -11,6 +11,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
+using Foundry.IntegrationTest.Forges;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,7 +75,7 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
         await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
         // Its contract scored, so that its points answer 200.
         await host.Services.GetRequiredService<PlanScoringsUseCase>().HandleAsync(new PlanScoringsCommand(PassId.New()), TestContext.Current.CancellationToken);
-        await host.Services.GetRequiredService<RunScoringsUseCase>().HandleAsync(new RunScoringsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await ScoreContractsAsync(host);
         await host.Services.GetRequiredService<KeepContributionsUseCase>().HandleAsync(new KeepContributionsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         // A2.2: Karim administers payments-team, so that the preview of its settings answers 200.
@@ -94,9 +95,11 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
             RunnerType = TestRunnerType.OPEN_API_SCHEMA,
             TestEndpoint = $"http://host.testcontainers.internal:{infrastructure.HostPort}",
             FilteredOperations = operations,
-            Timeout = TimeSpan.FromSeconds(30),
+            // One budget for the whole test: a second by operation, so that a loaded machine has the time to run them all.
+            Timeout = TimeSpan.FromSeconds(operations.Count),
         }, TestContext.Current.CancellationToken);
 
+        Assert.False(result.InProgress, $"Microcks has not finished testing the {operations.Count} operations within {operations.Count} s: too slow, not untrue to the contract.");
         Assert.True(result.Success, Report(result));
         Assert.Equal(operations.Order(StringComparer.Ordinal), result.TestCaseResults.Select(test => test.OperationName).Order(StringComparer.Ordinal));
     }
@@ -108,6 +111,22 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
             .Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
     private static string ApiContract(string file) => Path.Combine(AppContext.BaseDirectory, "ApiContract", file);
+
+    /// <summary>
+    /// A pass of the scores. The shared Microcks also holds GitHub's official description once a class simulates that forge: its 11 MB
+    /// are more than Foundry scores, which the pass throws once every other contract is scored, whatever the order of the classes.
+    /// </summary>
+    private static async Task ScoreContractsAsync(ApiContractHost host)
+    {
+        try
+        {
+            await host.Services.GetRequiredService<RunScoringsUseCase>().HandleAsync(new RunScoringsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        }
+        catch (AggregateException tooLarge) when (tooLarge.InnerExceptions.All(unscored =>
+            unscored is ContractNotScoredException && unscored.Message.Contains(GitHubSimulation.Service, StringComparison.Ordinal)))
+        {
+        }
+    }
 
     private static string Report(Microcks.Testcontainers.Model.TestResult result)
     {

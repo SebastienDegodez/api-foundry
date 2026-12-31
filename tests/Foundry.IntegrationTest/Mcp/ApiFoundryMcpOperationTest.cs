@@ -125,6 +125,25 @@ public sealed partial class ApiFoundryMcpTest
             told => Assert.Contains(told, text, StringComparison.Ordinal));
     }
 
+    // A query of a GraphQL API is found by a field it gives, then read with the same tool; an example Foundry never delivered is only named.
+    [Fact]
+    public async Task A_query_found_by_its_field_is_read_as_an_operation_is()
+    {
+        using var agent = await ConnectedAgentAsync();
+
+        var (found, _) = await agent.CallAsync(SearchApis, new JsonObject { ["q"] = "starCount" });
+        var query = Assert.Single(JsonNode.Parse(found)!["results"]!.AsArray())!;
+        Assert.Equal(("films-graph", FilmsGraph.Film, "starCount"), ((string)query["api"]!, (string)query["operation"]!, (string)query["field"]!));
+
+        var (text, isError) = await agent.CallAsync(GetOperation, Operation("films-graph", (string)query["operation"]!));
+
+        Assert.False(isError, text);
+        Assert.All(
+            ["https://microcks.acme.internal/graphql/films-graph/1.0.0", "Un long métrage", "id · String! · never null", "starCount · Deprecated · Int · may be null", "Deprecated: Utilisez rating", "{\"id\":\"VU-1\"}", "importe", "curl -X POST"],
+            told => Assert.Contains(told, text, StringComparison.Ordinal));
+        Assert.DoesNotContain("CACHE-2", agent.Seen, StringComparison.Ordinal);
+    }
+
     // The name of an API may hold a space, as « Claims API » does: it reaches Foundry as the agent wrote it.
     [Fact]
     public async Task The_name_of_an_API_that_holds_a_space_reaches_Foundry_as_it_is()

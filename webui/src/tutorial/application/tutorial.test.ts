@@ -19,7 +19,6 @@ describe('pageTour', () => {
 
   it('walks each page of the portal in the order of its mock-up', () => {
     expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'toValidate', 'filters', 'refine', 'apis']);
-    expect(pageTour('quality')?.steps.map(step => step.key)).toEqual(['about', 'reliability', 'apis']);
     expect(pageTour('changes')?.steps.map(step => step.key)).toEqual(['about', 'list']);
     expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
     expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin', 'token']);
@@ -36,7 +35,13 @@ describe('pageTour', () => {
     expect(steps.find(step => step.key === 'migrations')).toMatchObject({ target: 'api-calendar-migrations', reveal: 'api-tab-changes' });
     expect(steps.find(step => step.key === 'fields')?.reveal).toBe('api-tab-operations');
     expect(steps.find(step => step.key === 'menu')).toMatchObject({ target: 'api-operations-menu', action: 'click' });
-    expect(pageTour('audit')?.steps.every(step => step.reveal === null)).toBe(true);
+  });
+
+  it('walks « Quality »: its findings, what each kind of them opens, then the tab of the traffic it opens itself', () => {
+    const steps = pageTour('audit')?.steps ?? [];
+    expect(steps.map(step => step.key)).toEqual(['about', 'types', 'contracts', 'findings', 'fix', 'correction', 'differences', 'compatibility', 'declared', 'observed', 'whoIsRight',
+      'coverageTab', 'coverage', 'counts', 'secondary', 'unmatched']);
+    expect(steps.filter(step => step.reveal === 'quality-tab-coverage').map(step => step.key)).toEqual(['coverage', 'counts', 'secondary', 'unmatched']);
   });
 
   it('explains the team spaces and the assignments of the APIs of the Administration', () => {

@@ -31,5 +31,5 @@ public sealed class ContractOperations
     internal IEnumerable<string> FieldNames() => operations.SelectMany(operation => operation.Specification.FieldNames());
 
     internal ExampleDesign Design(Func<ContractOperation, ExampleDesign> techniques) =>
-        operations.Select(techniques).Aggregate(ExampleDesign.None(), (design, other) => design.Plus(other));
+        ExampleDesign.Joined(operations.Select(techniques));
 }

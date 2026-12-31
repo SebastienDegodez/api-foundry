@@ -1,0 +1,43 @@
+# microcksId: films-graph : 1.0.0
+# Le même schéma : ses types dans un autre ordre, une extension, d'autres descriptions, une autre mise en page.
+union SearchResult = | Director | Film
+
+enum Genre { DRAMA, COMEDY }
+
+input ReviewInput { comment: String = """sans commentaire""", stars: Int! }
+
+type Review { comment: String, stars: Int! }
+
+type Shop { city: String! }
+
+type Director implements Node { name: String!, id: ID! }
+
+type Film implements Node {
+  similar(first: Int = 10): [Film!]
+  director: Director
+  title: String
+}
+
+extend type Film {
+  """
+  Le genre du film
+  """
+  genre: Genre
+  rating: Float
+  id: ID!
+}
+
+interface Node { id: ID! }
+
+type Subscription { reviewAdded(filmId: String): Review }
+
+type Mutation { addReview(review: ReviewInput!, filmId: String!): Review }
+
+type Query {
+  shop: Shop
+  search(genre: Genre, text: String!): [SearchResult!]!
+}
+
+extend type Query {
+  film(id: String!): Film
+}

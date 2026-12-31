@@ -110,7 +110,7 @@ public static class DesignModule
     /// (the command line) and holds no adapter of its own.
     /// </summary>
     public static IExampleGenerationReads ExampleGenerationReadsOf(ITeamSpaceSettings settings) =>
-        new ExampleGenerationReads(new TeamGenerationSettings(settings), new OpenApiContractReader(), new YamlApiExamplesWriter(), new DigestDrawSource(),
+        new ExampleGenerationReads(new TeamGenerationSettings(settings), ContractReader(), new YamlApiExamplesWriter(), new DigestDrawSource(),
             AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
 
     /// <summary>The writer of an API's APIMetadata file, for a host that composes by hand (#626).</summary>
@@ -126,9 +126,12 @@ public static class DesignModule
     public static IApiMetadataFolderGateway ApiFolderMergedInto(string examplesFile) =>
         new YamlApiMetadataFolder(Path.GetDirectoryName(examplesFile)!) { MergedInto = examplesFile };
 
+    /// <summary>The reader of the contracts: OpenAPI ones for every use, and AsyncAPI ones for the examples of their messages (E1.11).</summary>
+    internal static IContractReaderGateway ContractReader() => new GeneratedContractReader(new OpenApiContractReader());
+
     private static void AddContracts(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
+        services.TryAddSingleton(ContractReader());
         services.TryAddSingleton<IMicrocksContractsGateway>(provider => ShownContractsOf(provider, configuration));
         services.TryAddSingleton<InspectContractUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
@@ -229,7 +232,7 @@ public static class DesignModule
         services.TryAddSingleton<IGeneratedDocumentWriterGateway, YamlGeneratedDocuments>();
         services.TryAddSingleton<IContractServers, OpenApiServerHosts>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
-        services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
+        services.TryAddSingleton<IContractShapes>(_ => ContractShapesByKind.From(configuration));
         services.TryAddSingleton<IRecordingReaderGateway>(_ =>
         {
             var limits = HarLimits.From(configuration);

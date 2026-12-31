@@ -24,4 +24,12 @@ public interface IApiContractTextsGateway
     /// when Microcks does not answer.
     /// </summary>
     ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The queries and the mutations Microcks serves for the GraphQL API, each named by its verb then its name (<c>QUERY film</c>), with its
+    /// schema, kept too when Microcks serves none of its operations; none when Microcks holds no such API, or for an adapter that reads none. Refused with
+    /// <see cref="CatalogueContractUnavailableException"/> when Microcks does not answer.
+    /// </summary>
+    ValueTask<CatalogueOperationDescription?> GraphQlOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<CatalogueOperationDescription?>(null);
 }

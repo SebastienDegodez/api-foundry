@@ -1,4 +1,5 @@
 using Foundry.Application.TeamSpace;
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
@@ -71,6 +72,75 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.All(delivered, entry => Assert.Equal($"/api/proposals/{id}/archive", entry.GetProperty("delivery").GetProperty("href").GetString()));
     }
 
+    // E1.11 — the pull request of an events API carries its whole examples file as reviewed, at the path the base may already
+    // hold: that file is replaced, not merged into, and the pull request shows the difference. No other file is touched.
+    [Fact]
+    public async Task The_pull_request_of_an_events_api_carries_its_whole_examples_file_as_reviewed()
+    {
+        const string Events = "asyncapi: 2.6.0\ninfo: {title: orders-events, version: 1.0.0}\nchannels:\n  orders/created:\n"
+            + "    subscribe: {message: {name: OrderCreated, payload: {type: object, required: [amount], properties: {amount: {type: integer, minimum: 1, maximum: 1000}}}}}\n";
+        const string Operation = "SUBSCRIBE orders/created";
+        using var form = new MultipartFormDataContent { { new StringContent(Events), "contract", "orders-events.yaml" } };
+        using var generation = Proposals.Request(HttpMethod.Post, "/api/proposals");
+        generation.Content = form;
+        using var client = host.CreateClient();
+        var (_, proposal) = await Proposals.SendAsync(client, generation);
+        var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
+        await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "OrderCreated nominal", path = "eventMessage.payload.amount", value = "250" });
+        foreach (var name in proposal.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("itemName").GetString()))
+        {
+            await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = name });
+        }
+
+        var (status, opened) = await Send(HttpMethod.Post, route + "/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        var forge = Assert.IsType<OpeningForge>(host.Services.GetRequiredService<IPullRequestForgeGateway>());
+        var delivery = Assert.Single(forge.Deliveries, delivery => delivery.Branch().Value == opened.GetProperty("branch").GetString());
+        var file = Assert.Single(delivery.Files());
+        Assert.Equal("examples/orders-events-1.0.0.examples.yaml", file.Path);
+        Assert.Contains("    OrderCreated nominal:\n      eventMessage:\n        payload:\n          amount: 250\n", file.Content, StringComparison.Ordinal);
+        Assert.Contains("    OrderCreated boundary.values amount 1000:\n", file.Content, StringComparison.Ordinal);
+        Assert.Empty(delivery.Expected());
+    }
+
+    // E1.11 — the pull request of a GraphQL API carries its examples as reviewed; a technique for calls of REST is refused before.
+    [Fact]
+    public async Task The_pull_request_of_a_graphql_api_carries_its_examples_file_as_reviewed()
+    {
+        const string Operation = "QUERY rated";
+        using var client = host.CreateClient();
+        var (refused, refusal) = await Generated(client, "state-transitions");
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotForGraphQl"), (refused, refusal.GetProperty("reason").GetString()));
+
+        var (_, proposal) = await Generated(client, "nominal");
+        Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
+        var route = "/api/proposals/" + proposal.GetProperty("proposalId").GetString();
+        await Send(HttpMethod.Post, route + "/items/correct", new { operation = Operation, itemName = "nominal", path = "request.body.variables.stars", value = "5" });
+        await Send(HttpMethod.Post, route + "/items/accept", new { operation = Operation, itemName = "nominal" });
+
+        var (status, opened) = await Send(HttpMethod.Post, route + "/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        var forge = Assert.IsType<OpeningForge>(host.Services.GetRequiredService<IPullRequestForgeGateway>());
+        var file = Assert.Single(Assert.Single(forge.Deliveries, delivery => delivery.Branch().Value == opened.GetProperty("branch").GetString()).Files());
+        Assert.Equal("examples/films-graph-1.0.0.examples.yaml", file.Path);
+        Assert.Contains("operations:\n  rated:\n    nominal:\n", file.Content, StringComparison.Ordinal);
+        Assert.Contains("          variables:\n            stars: 5\n", file.Content, StringComparison.Ordinal);
+    }
+
+    private static async Task<(HttpStatusCode Status, JsonElement Body)> Generated(HttpClient client, string technique)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("# microcksId: films-graph : 1.0.0\ntype Query { rated(stars: Int! = 3): Boolean! }"), "contract", "films-graph.graphql" },
+            { new StringContent(technique), "technique" },
+        };
+        using var generation = Proposals.Request(HttpMethod.Post, "/api/proposals");
+        generation.Content = form;
+        return await Proposals.SendAsync(client, generation);
+    }
+
     [Fact]
     public async Task A_repository_the_team_does_not_reach_is_not_found()
     {
@@ -124,8 +194,13 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
             ValueTask.FromResult<Uri?>(null);
 
-        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), null));
+        /// <summary>The deliveries the pull requests were opened with.</summary>
+        public ConcurrentQueue<PullRequestDelivery> Deliveries { get; } = [];
 
+        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
+        {
+            Deliveries.Enqueue(delivery);
+            return ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), null));
+        }
     }
 }

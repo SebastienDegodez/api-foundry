@@ -39,7 +39,7 @@ public static class ContractAuditsModule
     /// <summary>The outlines of the contracts, for a host that composes by hand (the command line) and holds no adapter of its own.</summary>
     public static IContractOutlines Outlines() => new YamlContractOutlines();
 
-    /// <summary>The ruleset the folder of a team space under <paramref name="directory"/> chooses (E1.18), for the command line: the one the Audit screen applies.</summary>
+    /// <summary>The ruleset the folder of a team space under <paramref name="directory"/> chooses (E1.18), for the command line: the one the Quality screen applies.</summary>
     public static async Task<Ruleset> RulesetOfAsync(string directory, TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
         (await new TeamAuditRuleChoices(TeamSpaceModule.AuditRulesOf(directory)).OfAsync(teamSpace, cancellationToken)).RulesetOf(teamSpace);
 
@@ -72,7 +72,7 @@ public static class ContractAuditsModule
         services.AddTeamFolder(configuration);
         services.TryAddSingleton<IContractOutlines, YamlContractOutlines>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
-        services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
+        services.TryAddSingleton<IContractShapes>(_ => ContractShapesByKind.From(configuration));
         services.TryAddSingleton<IContractCorrectionWording, MessagesContractCorrectionWording>();
 
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
@@ -104,6 +104,7 @@ public static class ContractAuditsModule
         services.TryAddSingleton<ListContractAuditsUseCase>();
         services.TryAddSingleton<RetrieveContractAuditUseCase>();
         services.TryAddSingleton<ListAuditRulesUseCase>();
+        services.TryAddSingleton<IAuditedRules, AuditedRules>();
 
         services.TryAddSingleton<IContractCorrections, ContractCorrectionAnswers>();
         services.TryAddSingleton<IContractUpdates, ContractUpdateAnswers>();

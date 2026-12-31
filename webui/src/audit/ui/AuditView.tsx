@@ -7,11 +7,11 @@ import type { AuditViewModel } from './useAuditViewModel';
 
 export type AuditViewProps = { viewModel: AuditViewModel };
 
-// The Audit screen (PRD §19, Audit des contrats): markup only, everything it shows comes ready from the ViewModel.
+// The findings of the team's contracts (PRD §19, Audit des contrats): markup only, everything it shows comes ready from the ViewModel.
 export const AuditView = ({ viewModel: vm }: AuditViewProps) => (
-  <section id="audit" className={vm.reading ? 'reading' : undefined} aria-label={vm.label('ui.tab.audit')} aria-busy={vm.status === 'loading' ? 'true' : undefined}>
-    <AuditHeading label={vm.label} lastAudit={vm.lastAudit} ruleset={vm.ruleset} disabled={vm.disabled} run={vm.run} />
-    <AuditNotices unreached={vm.unreached} unreadable={vm.unreadable} missing={vm.missing} />
+  <section id="audit" className={vm.reading ? 'reading' : undefined} aria-label={vm.label('ui.audit.findings')} aria-busy={vm.status === 'loading' ? 'true' : undefined}>
+    <AuditHeading lastAudit={vm.lastAudit} ruleset={vm.ruleset} disabled={vm.disabled} run={vm.run} />
+    <AuditNotices unreached={vm.unreached} unreadable={vm.unreadable} missing={vm.missing} notices={vm.notices} />
     <TypeFilter label={vm.label} types={vm.types} shown={vm.shown} />
     <div className="columns">
       <AuditedContracts label={vm.label} status={vm.status} contracts={vm.contracts} nodeOf={vm.nodeOf} />

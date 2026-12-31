@@ -73,12 +73,11 @@ internal sealed record FoundryBuild(string Version, string Commit, IReadOnlyList
 {
     private const string Unknown = "unknown";
 
-    /// <summary>The build of this version (<c>1.0.0+&lt;commit&gt;</c>), running these techniques, the standard ones when none is asked.</summary>
+    /// <summary>The build of this version (<c>1.0.0+&lt;commit&gt;</c>), running these techniques.</summary>
     public static FoundryBuild Of(string version, IReadOnlyList<Technique> techniques)
     {
         var plus = version.IndexOf('+', StringComparison.Ordinal);
-        var ran = techniques.Count == 0 ? Technique.Standard() : techniques;
-        return new FoundryBuild(version, plus < 0 ? Unknown : version[(plus + 1)..], [.. ran.Select(technique => technique.Text)]);
+        return new FoundryBuild(version, plus < 0 ? Unknown : version[(plus + 1)..], [.. techniques.Select(technique => technique.Text)]);
     }
 }
 

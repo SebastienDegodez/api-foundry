@@ -34,6 +34,11 @@ export function followUpOf(followUps: Pick<DivergenceFollowUps, 'followUps'> | n
   return (followUps?.followUps ?? []).find(followUp => same(followUp.divergence, wanted)) ?? null;
 }
 
+// Whether a divergence is still to follow: everyone, but the one whose rule the team ignores for this API.
+export function isOpen(followUp: FollowUp | null): boolean {
+  return followUp?.treatment !== 'ignore';
+}
+
 // Zone 2 of the detail and zone 3 of the list: « Alert · decision required », « Alert · PR on demand », « PR only »,
 // « Ignored ».
 export function stateText(label: Label, followUp: FollowUp | null): string {

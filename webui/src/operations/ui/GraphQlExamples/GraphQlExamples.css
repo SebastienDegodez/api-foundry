@@ -1,0 +1,47 @@
+/* The examples of a GraphQL operation: the one chosen named beside its chip, « relu » in the green of what a person accepted, and a call the
+   mock does not answer said in the ink of a warning; the texts of its call are those of the page. */
+@scope (.graphql-examples) {
+  .notes,
+  .answer {
+    margin: 0 0 0.8em;
+    color: var(--muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .notes:last-child {
+    margin-bottom: 0;
+  }
+  .answer {
+    margin: 0.6em 0 0;
+  }
+  .answer.unanswered {
+    font-weight: 600;
+    color: var(--warning);
+  }
+  .example-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.6em;
+    margin: 0.8em 0 0;
+  }
+  .example-name strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .example-name a {
+    margin-left: auto;
+  }
+  .standing {
+    padding: 0.1em 0.7em;
+    border-radius: 999px;
+    font-size: 0.85em;
+    color: var(--muted);
+    background: var(--soft);
+  }
+  .standing.reviewed {
+    font-weight: 600;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--foundry-accepted, #2e7d4f) 22%, transparent);
+  }
+}

@@ -141,6 +141,22 @@ public sealed class ChannelMarkdownTest
             Written(new EventChannelViewModel(Orders, "SEND sendCreated", ChannelReading.Read, Silent, [server])), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\u2028")]
+    public void The_name_the_address_and_the_protocol_of_a_server_hold_in_their_line_so_that_none_adds_one(string lineBreak)
+    {
+        var forged = lineBreak + "ui.operations.access : aucune";
+        CatalogueServer[] servers = [new("a" + forged, "h" + forged, "p" + forged), new("b" + forged, null, null) { Unresolved = true }];
+
+        var written = Written(new EventChannelViewModel(Orders, "SEND sendCreated", ChannelReading.Read, Silent with { Servers = ["c" + forged] }, servers));
+
+        Assert.EndsWith(
+            "T\n\n```text\na ui.operations.access : aucune\nh ui.operations.access : aucune · p ui.operations.access : aucune\noperation.context.line(ui.operations.access; ui.channels.access.unsaid)\n```\n\n"
+            + "T\n\n```text\nb ui.operations.access : aucune\n```\n\nui.channels.server.unresolved\n\nT\n\n```text\nui.channels.servers.undeclared(c ui.operations.access : aucune)\n```\n", written, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_server_the_contract_does_not_declare_is_named_beside_the_others() => Assert.EndsWith(
         "T\n\n```text\nui.channels.servers.undeclared(b, c)\n```\n",

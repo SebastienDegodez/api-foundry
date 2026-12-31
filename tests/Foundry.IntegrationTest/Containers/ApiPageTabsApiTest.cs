@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Domain.SharedKernel;
@@ -88,6 +90,97 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Contains("(" + InTheQuery + ")", await Markdown(client, "/api/portal/apis/orders-events/context.md", token), StringComparison.Ordinal);
         using var anonymous = await client.GetAsync(InTheQuery, token);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+    }
+
+    // FR-101, FR-103, FR-105 against the real Microcks: a GraphQL API is read from the schema it holds, and its mock answers the call to copy.
+    [Fact]
+    public async Task The_call_to_copy_of_a_GraphQL_API_is_answered_by_the_mock_of_the_real_Microcks()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var schema = SharedInfrastructure.Simulation("reference/api-catalogue/films-graph-1.0.0.graphql");
+        infrastructure.Microcks.ImportAsMainArtifact(schema);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/films-graph-1.0.0.examples.yaml"));
+        await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
+            .DeclareAsync(GitHub + "/repos/acme/payments-contracts/contents/films-graph-1.0.0.graphql", "films-graph", "1.0.0", cancellation: token);
+        using var host = new ApiPageHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        using var client = host.CreateClient();
+
+        var (status, page) = await OnceListed(client, "films-graph", token);
+
+        Assert.Equal((HttpStatusCode.OK, "GRAPHQL", true), (status, page.GetProperty("protocol").GetString(), page.GetProperty("downloadable").GetBoolean()));
+        Assert.EndsWith("/graphql/films-graph/1.0.0", page.GetProperty("mockUrl").GetString(), StringComparison.Ordinal);
+        var (_, listed) = await Read(client, "/api/portal/apis/films-graph/graphql", token);
+        Assert.Equal(
+            ["MUTATION addReview", "QUERY film", "QUERY search"],
+            listed.GetProperty("operations").EnumerateArray().Select(operation => operation.GetProperty("operation").GetString()).Order(StringComparer.Ordinal));
+        Assert.Equal(["reviewAdded"], listed.GetProperty("subscriptions").EnumerateArray().Select(name => name.GetString()));
+
+        var (read, film) = await Read(client, "/api/portal/apis/films-graph/graphql/operation?operation=QUERY%20film", token);
+        Assert.Equal((HttpStatusCode.OK, "read"), (read, film.GetProperty("reading").GetString()));
+        Assert.EndsWith("/#/services/films-graph:1.0.0?operation=film", film.GetProperty("microcksUrl").GetString(), StringComparison.Ordinal);
+        var call = film.GetProperty("detail").GetProperty("call");
+        const string Answer = """{"data":{"film":{"id":"1","title":"Le Voyage","director":{"id":"2","name":"Ada"}}}}""";
+        Assert.True(JsonElement.DeepEquals(JsonDocument.Parse(Answer).RootElement, await AnswerOf(page, call, token)));
+        Assert.True(JsonElement.DeepEquals(JsonDocument.Parse(Answer).RootElement, await ShellAnswerOf(call, token)));
+
+        // Its example, as the mock answers it, and an operation without any, whose call has no command.
+        var mock = film.GetProperty("mock");
+        var example = Assert.Single(mock.GetProperty("examples").EnumerateArray());
+        Assert.Equal(
+            ("arguments", "un film", "itself", false),
+            (mock.GetProperty("dispatch").GetString(), example.GetProperty("name").GetString(), example.GetProperty("answered").GetString(), example.GetProperty("reviewed").GetBoolean()));
+        Assert.True(JsonElement.DeepEquals(JsonDocument.Parse("""{"data":{"film":{"id":"1","title":"Le Voyage"}}}""").RootElement, await ShellAnswerOf(example, token)));
+        var (_, review) = await Read(client, "/api/portal/apis/films-graph/graphql/operation?operation=MUTATION%20addReview", token);
+        Assert.Equal(0, review.GetProperty("mock").GetProperty("examples").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, review.GetProperty("detail").GetProperty("call").GetProperty("curl").ValueKind);
+
+        // A union: the fields of each of its types, asked by named fragments.
+        var (_, search) = await Read(client, "/api/portal/apis/films-graph/graphql/operation?operation=QUERY%20search", token);
+        Assert.Equal(["Film", "Director"], search.GetProperty("detail").GetProperty("types").GetProperty("choices").EnumerateArray().Select(type => type.GetProperty("name").GetString()));
+        var found = await AnswerOf(page, search.GetProperty("detail").GetProperty("call"), token);
+        Assert.Equal(["Le Voyage", "Ada"], found.GetProperty("data").GetProperty("search").EnumerateArray().Select(one => (one.TryGetProperty("title", out var title) ? title : one.GetProperty("name")).GetString()));
+
+        using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/films-graph/contract", Karim), token);
+        Assert.Equal(("application/graphql", "films-graph-1.0.0.graphql"), (download.Content.Headers.ContentType?.MediaType, download.Content.Headers.ContentDisposition?.FileName?.Trim('"')));
+        Assert.Equal(await File.ReadAllTextAsync(schema, token), await download.Content.ReadAsStringAsync(token));
+        var context = await Markdown(client, "/api/portal/apis/films-graph/operations/QUERY%20film/context.md", token);
+        Assert.All(
+            ["(/api/portal/apis/films-graph/contract)", "\n" + page.GetProperty("mockUrl").GetString() + "\n", "id · String · ", "director.name · String · ", "\nun film\n", "\n" + call.GetProperty("curl").GetString() + "\n"],
+            told => Assert.Contains(told, context, StringComparison.Ordinal));
+        Assert.Equal(context, await Markdown(client, "/api/portal/apis/films-graph/context.md?operation=QUERY%20film", token));
+
+        // The agent of Karim finds them by a field, then reads the queries and the mutations of the API with their addresses.
+        var (_, byField) = await Read(client, "/api/portal/search?q=director%20name", token);
+        Assert.Contains(("films-graph", "QUERY film", "director.name"), byField.GetProperty("results").EnumerateArray()
+            .Select(result => (result.GetProperty("api").GetString(), result.GetProperty("operation").GetString(), result.GetProperty("field").GetString())));
+        var api = await Markdown(client, "/api/portal/apis/films-graph/context.md", token);
+        Assert.All(
+            ["Un film, par son identifiant", "(/api/portal/apis/films-graph/operations/QUERY%20film/context.md)", "(/api/portal/apis/films-graph/operations/MUTATION%20addReview/context.md)", "\nreviewAdded\n"],
+            told => Assert.Contains(told, api, StringComparison.Ordinal));
+    }
+
+    /// <summary>What the mock answers to the query and the variables of this call.</summary>
+    private static async Task<JsonElement> AnswerOf(JsonElement page, JsonElement call, CancellationToken token)
+    {
+        using var client = new HttpClient();
+        using var response = await client.PostAsJsonAsync(
+            page.GetProperty("mockUrl").GetString(), new { query = call.GetProperty("query").GetString(), variables = JsonDocument.Parse(call.GetProperty("variables").GetString()!).RootElement }, token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ContractApiTest.Body(response);
+    }
+
+    /// <summary>What the command of this call prints, run as a person pastes it.</summary>
+    private static async Task<JsonElement> ShellAnswerOf(JsonElement call, CancellationToken token)
+    {
+        var start = new ProcessStartInfo("/bin/sh") { RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add(call.GetProperty("curl").GetString()!);
+        using var shell = Process.Start(start)!;
+        var progress = shell.StandardError.ReadToEndAsync(token);
+        var printed = await shell.StandardOutput.ReadToEndAsync(token);
+        await progress;
+        await shell.WaitForExitAsync(token);
+        return JsonDocument.Parse(printed).RootElement;
     }
 
     private static async Task<string> Markdown(HttpClient client, string address, CancellationToken token)

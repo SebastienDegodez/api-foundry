@@ -12,8 +12,9 @@ namespace Foundry.Infrastructure.Microcks;
 /// <summary>
 /// Reads the APIs Microcks has imported through its REST API, with reads only (E1.1, PRD principle 5): the
 /// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
-/// a <see cref="ContractDocument"/>. Only REST services are offered: Foundry reads OpenAPI 3.x contracts only (E1.11);
-/// the catalogue alone also reads the Events (<c>EVENT</c>) and GraphQL (<c>GRAPHQL</c>) services, with their protocol
+/// a <see cref="ContractDocument"/>. The generation of examples also reads the AsyncAPI contract of an Events service and the schema of a GraphQL one
+/// (E1.11, <see cref="ExampleContractOfAsync"/>);
+/// the catalogue also reads the Events (<c>EVENT</c>) and GraphQL (<c>GRAPHQL</c>) services, with their protocol
 /// (FR-101, <see cref="ServedApisAsync"/>), never the gRPC nor SOAP ones. The
 /// repository of an API is the one the importer job of its main artifact reads (<c>GET /api/jobs</c>: its
 /// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
@@ -28,6 +29,8 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
 {
     private const int PageSize = 100;
     private const string Rest = "REST";
+    private const string Events = "EVENT";
+    private const string GraphQl = "GRAPHQL";
     private const string OpenApi = "OPEN_API_SPEC";
     private const string TestLauncher = "/tests/create?service=";
 
@@ -35,9 +38,12 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     private static readonly Dictionary<string, ImportedApiProtocol> Protocols = new(StringComparer.Ordinal)
     {
         [Rest] = ImportedApiProtocol.Rest,
-        ["EVENT"] = ImportedApiProtocol.Events,
-        ["GRAPHQL"] = ImportedApiProtocol.GraphQl,
+        [Events] = ImportedApiProtocol.Events,
+        [GraphQl] = ImportedApiProtocol.GraphQl,
     };
+
+    /// <summary>The contract examples are generated from, by service type (E1.11).</summary>
+    private static readonly Dictionary<string, string> Contracts = new(StringComparer.Ordinal) { [Rest] = OpenApi, [Events] = "ASYNC_API_SPEC", [GraphQl] = "GRAPHQL_SCHEMA" };
 
     private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
     private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
@@ -78,6 +84,11 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     public async ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ServiceOfApi(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api) is { } service
             ? await ContractAsync(service, api, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    public async ValueTask<ContractDocument?> ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ServiceOfApi(await ServicesAsync(cancellationToken).ConfigureAwait(false), api) is { } service && Contracts.TryGetValue(service.Path("type").AsText(), out var written)
+            ? DocumentOf(ResourcesOf(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false), written), api)
             : null;
 
     public async ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
@@ -145,12 +156,12 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     }
 
     private async Task<ContractDocument> ContractAsync(JsonTree service, ApiIdentity api, CancellationToken cancellationToken) =>
-        DocumentOf(OpenApiResources(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false)), api);
+        DocumentOf(ResourcesOf(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false), OpenApi), api);
 
     private static string ResourcesPath(JsonTree service) => "/api/resources/service/" + Uri.EscapeDataString(service.Path("id").AsText());
 
-    private static List<JsonTree> OpenApiResources(JsonTree answer) =>
-        [.. answer.Elements().Where(resource => resource.Path("type").AsText() == OpenApi)];
+    private static List<JsonTree> ResourcesOf(JsonTree answer, string written) =>
+        [.. answer.Elements().Where(resource => resource.Path("type").AsText() == written)];
 
     private static ContractDocument DocumentOf(List<JsonTree> resources, ApiIdentity api)
     {

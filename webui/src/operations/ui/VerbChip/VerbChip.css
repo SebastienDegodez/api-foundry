@@ -1,5 +1,5 @@
 /* The chip of a verb: muted on the soft colour, or its colour, drawn toward the ink, on a light tint of it (GET teal,
-   POST green, PUT and PATCH amber, DELETE red, PUB and SUB of an Events API in its colour, EP-001-S24): AA in Paper
+   POST green, PUT and PATCH amber, DELETE red, PUB and SUB of an Events API in its colour, EP-001-S24, QUERY and MUTATION of a GraphQL API in its own): AA in Paper
    and Deep Ink. */
 @scope (.verb) {
   :scope {
@@ -36,5 +36,10 @@
     border-radius: 999px;
     color: color-mix(in srgb, var(--event) 70%, var(--ink));
     background: color-mix(in srgb, var(--event) 8%, var(--surface));
+  }
+  :scope.query,
+  :scope.mutation {
+    color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
+    background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
   }
 }

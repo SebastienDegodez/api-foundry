@@ -9,14 +9,16 @@ namespace Foundry.Api.Catalogue;
 /// the pull request that proposes it, the date of the comparison, whether the classification was unavailable, and its
 /// changes by operation with the verdict of <c>diff.classifier v1</c>, unchanged; whether it is the first version of its
 /// name, with nothing to compare, and its import date; the date of the last pass and whether it is stale (NFR-03). Each
-/// comparison carries the replay of its version (FR-302), <c>null</c> while none was opened.
+/// comparison carries the replay of its version (FR-302), <c>null</c> while none was opened. For an Events API, <c>events</c>: each
+/// operation is one side of a channel, and each comparison names what was not compared; for a GraphQL API, <c>graphQl</c>: each
+/// operation is one of its schema, or a type they use.
 /// </summary>
-internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale, PageView Page)
+internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale, bool Events, bool GraphQl, PageView Page)
 {
     public static ApiChangesView Of(ApiChangesViewModel changes, Paging paging)
     {
         var (rows, page) = paging.Cut(changes.Comparisons);
-        return new([.. rows.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale, page);
+        return new([.. rows.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale, changes.Events, changes.GraphQl, page);
     }
 }
 
@@ -30,7 +32,8 @@ internal sealed record VersionComparisonView(
     DateTimeOffset ComparedAt,
     bool Unavailable,
     IReadOnlyList<OperationChangesView> Operations,
-    VersionReplayView? Replay)
+    VersionReplayView? Replay,
+    UncomparedPlacesViewModel NotCompared)
 {
     public static VersionComparisonView Of(VersionComparisonViewModel comparison) =>
         new(comparison.CurrentVersion, comparison.ProposedVersion, comparison.State, comparison.MergedAt,
@@ -40,10 +43,13 @@ internal sealed record VersionComparisonView(
                 [.. operation.Changes.Select(change => new ApiChangeView(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict, change.Guide))],
                 operation.Consumers,
                 operation.Samples is { } samples ? new TrafficSamplesView(samples.Samples, samples.Calls, samples.SampledAt) : null,
-                operation.Replayed))],
+                operation.Replayed,
+                operation.Channel,
+                operation.GraphQl))],
             comparison.Replay is { } replay
                 ? new VersionReplayView(replay.Address.ToString(), replay.OpenedAt, replay.Examples, replay.Withdrawn, replay.ImportedAt, replay.TestedAt)
-                : null);
+                : null,
+            comparison.NotCompared);
 }
 
 /// <summary>The replay of a version proposed (FR-302), as JSON: its pull request, its examples, and since when they are on the mock.</summary>
@@ -55,7 +61,9 @@ internal sealed record PullRequestView(string Repository, int Number, string Url
 
 /// <summary>The changes of one operation, as JSON, and the services seen calling it, names only (FR-303).</summary>
 /// <c>replayed</c>: what the last replay test found for the operation, counts only, <c>null</c> while it replayed nothing of it (EP-003-S05).
-internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes, IReadOnlyList<string> Consumers, TrafficSamplesView? Samples, ReplayedImpactViewModel? Replayed);
+/// <c>channel</c>: the side of the channel it is, <c>null</c> for the operation of a REST API.
+/// <c>graphQl</c>: what of the schema of a GraphQL API it is, <c>null</c> for that of another API.
+internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes, IReadOnlyList<string> Consumers, TrafficSamplesView? Samples, ReplayedImpactViewModel? Replayed, ChannelSideViewModel? Channel, GraphQlElementViewModel? GraphQl);
 
 /// <summary>
 /// The traffic samples the replay writes for an operation (FR-302), as JSON: how many, the calls they represent and

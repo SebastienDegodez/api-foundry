@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Yaml;
 using Microsoft.OpenApi;
 
 namespace Foundry.Infrastructure.Checks;
@@ -19,17 +20,30 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
         var (item, found) = Operation(api, operation);
         return item is null || found is null ? null : place.Kind switch
         {
-            "request.body" => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
+            "request.body" or MessagePayload.Place => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
             "response.body" => Response(found.Responses, status) is { } response ? Body(response.Content, true) : null,
             "request.parameters" => Parameter(Parameters(item, found).Where(parameter => parameter.In != ParameterLocation.Header), place.Parameter, StringComparison.Ordinal),
-            "request.headers" => Parameter(Parameters(item, found).Where(parameter => parameter.In == ParameterLocation.Header), place.Parameter, StringComparison.OrdinalIgnoreCase),
+            "request.headers" or "eventMessage.headers" => Parameter(Parameters(item, found).Where(parameter => parameter.In == ParameterLocation.Header), place.Parameter, StringComparison.OrdinalIgnoreCase),
             _ => null,
         };
     }
 
+    /// <summary>The schemas of the bodies of every operation: the one its request sends and those its responses answer, as <see cref="Root"/> gives them.</summary>
+    internal static IReadOnlyList<IOpenApiSchema> Bodies(OpenApiDocument api) =>
+        [.. (api.Paths ?? []).Values.SelectMany(item => item.Operations ?? []).Select(entry => entry.Value).SelectMany(found => (found.Responses ?? []).Values
+                .Select(response => Body(response.Content, true)).Append(Body(found.RequestBody?.Content, true)))
+            .OfType<ValueSchema>().Select(body => body.Schema).Distinct<IOpenApiSchema>(ReferenceEqualityComparer.Instance)];
+
     /// <summary>The media types of the operation's request body, none when it has no body or the contract no such operation.</summary>
     internal static IReadOnlyList<string> RequestMediaTypes(OpenApiDocument api, string operation) =>
         [.. Operation(api, operation).Found?.RequestBody?.Content?.Keys ?? []];
+
+    /// <summary>The headers a request of the operation declares, each with its schema.</summary>
+    internal static IEnumerable<(string Name, ValueSchema Value)> Headers(OpenApiDocument api, string operation) =>
+        Operation(api, operation) is ({ } item, { } found)
+            ? Parameters(item, found).Where(parameter => parameter is { In: ParameterLocation.Header, Name: not null, Schema: not null })
+                .Select(parameter => (parameter.Name!, new ValueSchema(parameter.Schema!, parameter.Required)))
+            : [];
 
     /// <summary>The path item and the operation of <c>&lt;VERB&gt; &lt;path&gt;</c>, each none when the contract does not declare it.</summary>
     private static (IOpenApiPathItem? Item, OpenApiOperation? Found) Operation(OpenApiDocument api, string operation)

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf } from './menu';
 
 // The Preview screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
 // example served whatever the request, except GET /api/proposals/{id}, dispatched on its id: prop-0042 is the proposal with
@@ -20,14 +21,12 @@ test.describe('standalone Preview', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
-
   test('opens from « Preview » of the Review, which stays the current entry, whatever was decided', async ({ page }) => {
     await page.goto(PENDING);
     await page.locator('#preview-open').click();
     await expect(page.locator('#preview-heading')).toHaveText('Preview before delivery');
     await expect(page.locator('#review-heading')).toHaveCount(0);
-    await expect(nav(page).getByRole('button', { name: /^Review/ })).toHaveAttribute('aria-current', 'page');
+    await expect(entryOf(page, 'Review')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.crumbs')).toHaveText('Review / Proposed changes');
   });
 
@@ -56,7 +55,7 @@ test.describe('standalone Preview', () => {
     await expect(page.locator('.chips .chip').first()).toHaveText('Proposed by schema.example v1 · boundary.values v1');
     await expect(page.locator('.chips .chip.decision')).toHaveText('Decision: yours');
     await expect(page.locator('#preview-checks tbody tr')).toHaveCount(4);
-    await expect(page.locator('#preview-checks tr.passed').first().locator('td').first()).toHaveText('OpenAPI valid');
+    await expect(page.locator('#preview-checks tr.passed').first().locator('td').first()).toHaveText('Contract valid');
     await expect(page.locator('#preview-checks tr.passed').nth(1).locator('.outcome')).toHaveText('Passed · 2 of 2');
     const flagged = page.locator('#preview-checks tr.flagged');
     await expect(flagged.locator('.outcome')).toHaveText('Needs review');

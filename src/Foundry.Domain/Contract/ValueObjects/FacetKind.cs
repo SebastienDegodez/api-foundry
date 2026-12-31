@@ -50,16 +50,82 @@ public sealed record FacetKind
     /// alternative a schema referenced alone stands for beside a <c>oneOf</c> or an <c>anyOf</c>.
     /// </summary>
     // Stryker disable once String : internal name, never shown: a name is never compared, so never a change
-    public static FacetKind Named => Of("named", Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible));
+    public static FacetKind Named => NeverCompared("named");
+
+    /// <summary>One side of a channel of an Events API, or a channel whose direction is not said: removed, it breaks those who listen to it or write to it.</summary>
+    public static FacetKind Channel => Of("channel", Breaking(Compatible), Breaking(Compatible));
+
+    /// <summary>
+    /// A message of a channel: one more the API sends reaches subscribers that never saw it, one more it receives obliges no
+    /// sender; one less breaks both.
+    /// </summary>
+    public static FacetKind Message => Of("message", Breaking(Compatible), Breaking(Risky));
+
+    /// <summary>What is written there in a language Foundry does not compare: <c>Avro</c>.</summary>
+    public static FacetKind Format => NeverCompared("format");
+
+    /// <summary>What is written there refers to another file, or to nothing the contract holds.</summary>
+    public static FacetKind Elsewhere => NeverCompared("elsewhere");
+
+    /// <summary>A channel whose direction the contract does not say: nothing tells what a change of it breaks, but its removal.</summary>
+    public static FacetKind Unsaid => NeverCompared("unsaid");
+
+    /// <summary>The digest of what is written whole in a language Foundry does not compare: the same one is the same content.</summary>
+    public static FacetKind Written => NeverCompared("written");
+
+    /// <summary>The major version of AsyncAPI a message is written in: never compared, it tells whether its name may be written otherwise.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind Edition => NeverCompared("edition");
+
+    /// <summary>A message gives itself its name, rather than takes that of its place: never compared, those who receive it may tell it by this very name.</summary>
+    // Stryker disable once String : internal name, never shown: it is never compared, so never a change
+    public static FacetKind OwnName => NeverCompared("own-name");
+
+    /// <summary>What a type of a GraphQL schema is: an object, an enumeration, a scalar.</summary>
+    public static FacetKind Nature => Of("nature", Breaking(Compatible), Breaking(Risky));
+
+    /// <summary>
+    /// A value that is never null, as GraphQL writes it (<c>String!</c>): a client that reads it loses that promise when it is removed,
+    /// one that sends it may no longer send null when it is added.
+    /// </summary>
+    public static FacetKind NonNull => Of("non-null", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Breaking(Compatible));
+
+    /// <summary>An object type a union or an interface may stand for: one more is a type clients never saw.</summary>
+    public static FacetKind Member => Of("member", Breaking(Compatible), Breaking(Risky));
+
+    /// <summary>An interface an object type implements: a client may read the object by it.</summary>
+    public static FacetKind Implements => Of("implements", Breaking(Compatible), Breaking(Compatible));
+
+    /// <summary>The value an argument or a field of a GraphQL API takes when the client leaves it out: another one changes what its call does.</summary>
+    public static FacetKind Default => Of("default", Removed(ChangeVerdict.Risky, ChangeVerdict.Compatible), Removed(ChangeVerdict.Risky, ChangeVerdict.Compatible));
+
+    /// <summary>What the schema says it will remove (<c>@deprecated</c>): announced, it breaks nobody yet.</summary>
+    public static FacetKind Deprecated => Of("deprecated", Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible));
+
+    /// <summary>An input type of which exactly one field is given (<c>@oneOf</c>).</summary>
+    public static FacetKind OnlyOne => Of("only-one", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking));
+
+    /// <summary>A type a GraphQL schema names without declaring it: nothing tells what it is.</summary>
+    public static FacetKind Undeclared => NeverCompared("undeclared");
 
     /// <summary>
     /// The kinds a place holds for its owner (the operation, the response, the parameter, the body, the property and
-    /// whether it is required), not for the schema at that place.
+    /// whether it is required, the channel and the message), not for the schema at that place.
     /// </summary>
-    private static readonly HashSet<FacetKind> Owned = [Operation, Response, Parameter, Body, Property, Required, Alternative];
+    private static readonly HashSet<FacetKind> Owned = [Operation, Response, Parameter, Body, Property, Required, Alternative, Channel, Message];
 
     /// <summary>The kinds that hold every fact under their place.</summary>
-    private static readonly HashSet<FacetKind> Holders = [Operation, Response, Parameter, Body, Property, Alternative];
+    private static readonly HashSet<FacetKind> Holders = [Operation, Response, Parameter, Body, Property, Alternative, Channel, Message];
+
+    /// <summary>The kinds that tell what Foundry does not compare at their place.</summary>
+    private static readonly HashSet<FacetKind> Marks = [Format, Elsewhere, Unsaid, Undeclared];
+
+    /// <summary>The kinds that help the comparison and are no change themselves.</summary>
+    private static readonly HashSet<FacetKind> Aids = [Named, Written, Edition, OwnName];
+
+    /// <summary>What a fact holds of another kind, whatever holds every fact apart: each pair changes as one.</summary>
+    private static readonly HashSet<(FacetKind Holder, FacetKind Held)> Pairs =
+        [(Enumeration, EnumValue), (Type, Typed), (Type, NonNull), (Required, NonNull), (EnumValue, Deprecated)];
 
     private readonly FlowVerdicts verdicts;
 
@@ -75,8 +141,14 @@ public sealed record FacetKind
     /// <summary>Whether the shape an unresolved reference gives once resolved is added as the reference is removed: it holds the other fact whatever its sign.</summary>
     public bool HoldsEitherSign => this == Unresolved;
 
-    /// <summary>Whether a change of a fact of this kind is classified: a name is not.</summary>
-    public bool Compared => this != Named;
+    /// <summary>Whether a change of a fact of this kind is classified: a name is not, nor what Foundry does not compare.</summary>
+    public bool Compared => !Aids.Contains(this) && !NotCompared;
+
+    /// <summary>Whether a fact of this kind tells that Foundry does not compare what is at its place.</summary>
+    public bool NotCompared => Marks.Contains(this);
+
+    /// <summary>Whether a fact of this kind holds every fact under its place.</summary>
+    public bool HoldsItsPlace => Holders.Contains(this);
 
     /// <summary>Whether a fact of this kind at a place says what the schema there is.</summary>
     public bool OfTheSchema => !Owned.Contains(this);
@@ -89,12 +161,17 @@ public sealed record FacetKind
 
     /// <summary>
     /// Whether a fact of this kind holds a fact of the other kind under its place: an operation, a response, a
-    /// parameter, a body, a property or an alternative holds every fact under it; an enumeration holds its values, a type
-    /// the fact that the value is typed at all, an unresolved reference the shape it gives.
+    /// parameter, a body, a property, an alternative, a channel or a message holds every fact under it; an enumeration holds its values, a type
+    /// the fact that the value is typed at all, an unresolved reference the shape it gives. In a GraphQL schema, a type holds whether it
+    /// and its items may be null, a required flag that its value may not, a value of an enumeration that it is deprecated.
     /// </summary>
-    public bool Holds(FacetKind other) =>
-        Holders.Contains(this) || (this == Enumeration && other == EnumValue) || (this == Type && other == Typed)
-        || this == Unresolved;
+    public bool Holds(FacetKind other) => Holders.Contains(this) || this == Unresolved || Pairs.Contains((this, other));
+
+    /// <summary>Whether a fact of this kind holds what is under its place too: a required flag says nothing of the items of its list.</summary>
+    public bool HoldsUnderItsPlace => this != Required;
+
+    /// <summary>Whether a fact of this kind holds the arguments under its place too: the type a field gives says nothing of what it asks.</summary>
+    public bool HoldsArguments => this != Type;
 
     /// <summary>
     /// Whether a fact of this kind holds a fact of the other kind at its very place: an unresolved reference holds the
@@ -116,6 +193,10 @@ public sealed record FacetKind
     private static SignVerdicts Breaking(ChangeVerdict added) => new(ChangeVerdict.Breaking, added);
 
     private static SignVerdicts Removed(ChangeVerdict removed, ChangeVerdict added) => new(removed, added);
+
+    /// <summary>A kind no change of which is ever classified: it has no verdict of its own.</summary>
+    // Stryker disable once all : a kind never compared is never a change, so its verdicts are never read
+    private static FacetKind NeverCompared(string identifier) => Of(identifier, Removed(Compatible, Compatible), Removed(Compatible, Compatible));
 
     private static FacetKind Of(string identifier, SignVerdicts request, SignVerdicts response) =>
         new(identifier, new FlowVerdicts(request, response));

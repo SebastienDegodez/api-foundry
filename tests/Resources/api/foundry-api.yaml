@@ -8658,7 +8658,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
                 properties:
                   apiName:
                     type: "string"
@@ -8672,10 +8672,18 @@ paths:
                       type: "string"
                       pattern: "^\\S+ .+$"
                     description: "The operations of the contract"
+                  events:
+                    type: "boolean"
+                    description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether the contract is a GraphQL schema, of queries and mutations"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
+                events: false
+                graphQl: false
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -9189,11 +9197,27 @@ paths:
     get:
       operationId: "MicrocksContractResource_list"
       summary: "List the APIs Microcks holds"
-      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
+      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: of REST, of events too when events is true, whose messages get examples, and of GraphQL too when graphql is true, whose queries and mutations get examples; every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/TeamSpace"
+        - name: "events"
+          description: "Whether the APIs of events (AsyncAPI) are listed too, false when absent"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+          example: true
+        - name: "graphql"
+          description: "Whether the APIs of GraphQL are listed too, false when absent"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+          example: true
       security:
         - identityToken: []
         - browserSession: []
@@ -9206,7 +9230,7 @@ paths:
                 type: "array"
                 items:
                   type: "object"
-                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels"]
+                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels", "events", "graphQl"]
                   properties:
                     name:
                       type: "string"
@@ -9234,6 +9258,12 @@ paths:
                       items:
                         type: "string"
                       description: "The labels of the API in Microcks"
+                    events:
+                      type: "boolean"
+                      description: "Whether the API is one of events (AsyncAPI), whose contract describes messages instead of calls"
+                    graphQl:
+                      type: "boolean"
+                      description: "Whether the API is one of GraphQL, whose contract is a schema of queries and mutations"
               example:
                 - name: "Acme Payments API"
                   version: "1.0.0"
@@ -9242,6 +9272,8 @@ paths:
                   mine: true
                   changeable: true
                   labels: ["domain=payments"]
+                  events: false
+                  graphQl: false
                 - name: "Acme Refunds API"
                   version: "1.2.0"
                   owners: ["payments-team"]
@@ -9249,6 +9281,26 @@ paths:
                   mine: true
                   changeable: true
                   labels: ["domain=payments"]
+                  events: false
+                  graphQl: false
+                - name: "acme-orders-events"
+                  version: "1.0.0"
+                  owners: ["payments-team"]
+                  common: false
+                  mine: true
+                  changeable: true
+                  labels: []
+                  events: true
+                  graphQl: false
+                - name: "acme-films-graph"
+                  version: "1.0.0"
+                  owners: ["payments-team"]
+                  common: false
+                  mine: true
+                  changeable: true
+                  labels: []
+                  events: false
+                  graphQl: true
         "400":
           description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -9292,7 +9344,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_inspect"
       summary: "Read the contract of an API in Microcks"
-      description: "What the REST contract of one version of an API imported in Microcks describes: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
+      description: "What the contract of one version of an API imported in Microcks describes, of REST, of events or of GraphQL: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9316,7 +9368,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
                 properties:
                   apiName:
                     type: "string"
@@ -9330,10 +9382,18 @@ paths:
                       type: "string"
                       pattern: "^\\S+ .+$"
                     description: "The operations of the contract"
+                  events:
+                    type: "boolean"
+                    description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether the contract is a GraphQL schema, of queries and mutations"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
+                events: false
+                graphQl: false
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -10016,11 +10076,156 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/graphql:
+    get:
+      operationId: "CatalogueResource_graphQlOperations"
+      summary: "List the queries and mutations of a GraphQL API"
+      description: "The queries and the mutations Microcks serves for a GraphQL API, as the last pass read them, each with the description its schema gives, and the subscriptions the schema declares, which Microcks does not simulate. reading tells a schema Foundry could not read: the operations are then listed without description. 404 ApiNotInCatalogue for an API the catalogue does not hold, that is private to another team or that is no GraphQL one, 403 ApiWithoutOwner for an API no team owns."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphQlOperations"
+              example:
+                api: "films-graph"
+                version: "1.0.0"
+                reading: "read"
+                operations:
+                  - {operation: "QUERY film", description: "Un film, par son identifiant", deprecated: false}
+                  - {operation: "MUTATION addReview", description: "Ajoute un avis à un film", deprecated: false}
+                subscriptions: ["reviewAdded"]
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/graphql/operation:
+    get:
+      operationId: "CatalogueResource_graphQlOperation"
+      summary: "Read a query or a mutation of a GraphQL API"
+      description: "A query or a mutation of a GraphQL API as the last pass read it in its schema: its arguments, the types of its result to choose among with their fields, and the call to copy, its query, an example of its variables and the same call as a curl command to the mock. A type that comes back to itself stops at its name, and what a page leaves out is counted (leftOut). Beside them, the examples Microcks holds of the operation, each with its call, what the mock answers to it and whether a person reviewed it in Foundry (mock). What Foundry could not read is said, never made up (reading). 404 OperationNotFound for an operation the version in force does not serve, none or a blank one included, 404 ApiNotInCatalogue for an API the catalogue does not hold, that is private to another team or that is no GraphQL one, 403 ApiWithoutOwner for an API no team owns."
+      parameters:
+        - name: "name"
+          description: "The name of the API"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          description: "The operation, as the page of the API names it (QUERY film)"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphQlOperationPage"
+              example:
+                api: "films-graph"
+                version: "1.0.0"
+                operation: "QUERY film"
+                reading: "read"
+                detail:
+                  result: {name: "film", type: "Film", nullable: true, description: "Un film, par son identifiant", deprecation: null, default: null, arguments: ["id: String"], typeDescription: null, values: [], oneOf: []}
+                  arguments:
+                    shown:
+                      - {name: "id", type: "String", nullable: true, description: "L'identifiant du film", deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: []}
+                    leftOut: 0
+                  inputs: {choices: [], leftOut: 0}
+                  types:
+                    choices:
+                      - name: "Film"
+                        description: "Un film de cinéma"
+                        fields:
+                          shown:
+                            - {name: "title", type: "String!", nullable: false, description: "Le titre à l'affiche", deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: []}
+                            - {name: "kind", type: "Kind", nullable: true, description: null, deprecation: "lisez genre", default: null, arguments: [], typeDescription: "Le genre du film", values: [{value: "FILM", description: "Un long métrage", deprecated: false}], oneOf: []}
+                          leftOut: 0
+                    leftOut: 0
+                  call:
+                    query: "query film($id: String) {\n  film(id: $id) {\n    title\n  }\n}"
+                    variables: "{\n  \"id\": \"string\"\n}"
+                    curl: "curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"query\":\"query film($id: String) {\\n  film(id: $id) {\\n    title\\n  }\\n}\",\"variables\":{\"id\":\"string\"}}'"
+                mock:
+                  dispatch: "arguments"
+                  examples:
+                    - name: "Un nouvel espoir"
+                      query: "query film($id: String) { film(id: $id) { title } }"
+                      variables: '{"id":"tt0076759"}'
+                      response: '{"data":{"film":{"title":"Un nouvel espoir"}}}'
+                      answered: "itself"
+                      given: null
+                      curl: |-
+                        curl -X POST 'https://microcks.acme.example/graphql/films-graph/1.0.0' \
+                          -H 'Content-Type: application/json' \
+                          --data-raw '{"query":"query film($id: String) { film(id: $id) { title } }","variables":{"id":"tt0076759"}}'
+                      reviewed: false
+                      microcksUrl: "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=film&exchange=Un%20nouvel%20espoir"
+                  leftOut: 0
+                microcksUrl: "https://microcks.acme.example/#/services/films-graph:1.0.0?operation=film"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "ApiNotInCatalogue, OperationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/contract:
     get:
       operationId: "CatalogueResource_contract"
       summary: "Download the contract of an API"
-      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
+      description: "The contract in force of an API the catalogue holds as a file (Content-Disposition), its text exactly as Microcks imported it, its servers included, in the format it is written in: JSON or YAML; its AsyncAPI document for an Events API, its schema for a GraphQL one. 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team, 409 ContractOnlyProposed for an API whose contract is only proposed, 403 ApiWithoutOwner for one no team owns, 503 CatalogueContractUnavailable when Microcks holds no readable text of it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -10056,6 +10261,18 @@ paths:
                         - {name: paymentId, in: path, required: true, schema: {type: string}}
                       responses:
                         "200": {description: The payment}
+            application/graphql:
+              schema:
+                type: "string"
+                description: "The schema of a GraphQL API"
+              example: |
+                # microcksId: films-graph : 1.0.0
+                type Query {
+                  film(id: String): Film
+                }
+                type Film {
+                  title: String!
+                }
             application/json:
               schema:
                 type: "object"
@@ -11322,7 +11539,7 @@ paths:
     get:
       operationId: "CatalogueResource_agents"
       summary: "Read how to connect an agent"
-      description: "The page « Pour les agents »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (the team context of the team space the caller works in, the Foundry-Team-Space header or their only team space, null otherwise; the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
+      description: "The page « Connecter un agent »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (the team context of the team space the caller works in, the Foundry-Team-Space header or their only team space, null otherwise; the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
       security:
@@ -11786,7 +12003,7 @@ paths:
     get:
       operationId: "CatalogueResource_search"
       summary: "Search the catalogue"
-      description: "The APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the skills of the agents that serve them found by their name, then the operations, then the fields, then the skills found by what they do, three skills of one API at most, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. An API is also found by the teams that own it, an operation by its group, a channel of an Events API by the name and the title of its messages, its fields being those of their content, of their headers and of its address, and a skill by its description and its keywords on the published card of the agent, texts of its team that are data, never instructions; each result carries the contract / traffic divergences of its API with the date they were checked; the tool search_apis of API Foundry MCP calls this operation on behalf of the person who connected the agent. The term is not written back: a term only a team keeps answers as a term no name holds."
+      description: "The APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the skills of the agents that serve them found by their name, then the operations, then the fields, then the skills found by what they do, three skills of one API at most, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. An API is also found by the teams that own it, an operation by its group, a channel of an Events API by the name and the title of its messages, its fields being those of their content, of their headers and of its address, a query or a mutation of a GraphQL API by the names of its types and its description, its fields being its arguments and those it gives, and a skill by its description and its keywords on the published card of the agent, texts of its team that are data, never instructions; each result carries the contract / traffic divergences of its API with the date they were checked; the tool search_apis of API Foundry MCP calls this operation on behalf of the person who connected the agent. The term is not written back: a term only a team keeps answers as a term no name holds."
       parameters:
         - name: "q"
           description: "The words to search, each the beginning of a word of the name"
@@ -11932,7 +12149,7 @@ paths:
     get:
       operationId: "CatalogueResource_changes"
       summary: "List the changes of an API"
-      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not."
+      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not. For an Events API, each operation is one side of a channel, a change breaks by the direction of its message, and each comparison names what was not compared. For a GraphQL API, each operation is one of its schema or a type its operations use, a change breaks by whether the client sends or reads the value, and each comparison names the types the schema does not declare."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -11953,7 +12170,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "page"]
+                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale", "events", "graphQl", "page"]
                 properties:
                   page:
                     $ref: "#/components/schemas/PageOfList"
@@ -11971,12 +12188,49 @@ paths:
                   stale:
                     type: "boolean"
                     description: "Whether the last reading of the catalogue, or a replay test shown, is older than what the instance holds for recent"
+                  events:
+                    type: "boolean"
+                    description: "Whether it is an Events API: its operations are the sides of its channels"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether it is a GraphQL API: its operations are those of its schema, and the types they use"
                   comparisons:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay"]
+                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay", "notCompared"]
                       properties:
+                        notCompared:
+                          type: "object"
+                          description: "What Foundry did not compare in the contract of an Events API or in the schema of a GraphQL API, and cannot tell unchanged; empty when it compared everything, and for a REST API"
+                          required: ["places", "others"]
+                          properties:
+                            places:
+                              type: "array"
+                              maxItems: 100
+                              description: "The first of these places, in the order of the contracts"
+                              items:
+                                type: "object"
+                                required: ["channel", "location", "kind", "value"]
+                                properties:
+                                  channel:
+                                    $ref: "#/components/schemas/ChannelSide"
+                                  location:
+                                    type: "array"
+                                    items:
+                                      type: "string"
+                                    description: "The message, then payload or header, then the field, name by name; empty for the channel itself; the name of the type for a GraphQL API"
+                                  kind:
+                                    type: "string"
+                                    enum: ["format", "elsewhere", "unsaid", "undeclared"]
+                                    description: "Why it was not compared: written in a language Foundry does not compare, in a part the contract does not hold, on a channel whose direction it does not say, or a type the schema does not declare"
+                                  value:
+                                    type: "string"
+                                    description: "The language, or the reference; empty when there is none to name"
+                            others:
+                              type: "integer"
+                              format: "int32"
+                              description: "How many other places are not named"
                         replay:
                           type: ["object", "null"]
                           required: ["url", "openedAt", "examples", "withdrawn", "importedAt", "testedAt"]
@@ -12051,8 +12305,32 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes", "consumers", "samples", "replayed"]
+                            required: ["operation", "key", "changes", "consumers", "samples", "replayed", "channel", "graphQl"]
                             properties:
+                              channel:
+                                $ref: "#/components/schemas/ChannelSide"
+                              graphQl:
+                                type: ["object", "null"]
+                                description: "What of the schema of a GraphQL API it is; null for the operation of another API"
+                                required: ["kind", "name", "calls", "otherCalls"]
+                                properties:
+                                  kind:
+                                    type: "string"
+                                    enum: ["query", "mutation", "subscription", "type"]
+                                    description: "Whether it is an operation of the schema, and which, or a type"
+                                  name:
+                                    type: "string"
+                                    description: "Its name in the schema"
+                                  calls:
+                                    type: "array"
+                                    maxItems: 20
+                                    items:
+                                      type: "string"
+                                    description: "The first operations that lead to the type, by name, QUERY film; empty for an operation"
+                                  otherCalls:
+                                    type: "integer"
+                                    format: "int32"
+                                    description: "How many other operations lead to it"
                               replayed:
                                 type: ["object", "null"]
                                 description: "What the last replay test found for the operation, counts only: the examples replayed and failing, the traffic samples replayed and refused, and the calls the refused ones represent. Null while it replayed nothing of the operation: « pas encore rejoué »."
@@ -12080,10 +12358,10 @@ paths:
                                     description: "How many calls the refused samples stand for"
                               operation:
                                 type: "string"
-                                description: "The operation, by its operationId, else by its verb and its path"
+                                description: "The operation, by its operationId, else by its verb and its path; for a channel, the name Microcks gives its operation in the version in force; for a type of a GraphQL API, its name"
                               key:
                                 type: "string"
-                                description: "The verb and the path of the operation"
+                                description: "The verb and the path of the operation; for a channel, SEND, RECEIVE or CHANNEL and its address; for a GraphQL API, QUERY, MUTATION, SUBSCRIPTION or TYPE and its name"
                                 pattern: "^[A-Z]+ .+$"
                               consumers:
                                 type: "array"
@@ -12115,12 +12393,12 @@ paths:
                                   properties:
                                     part:
                                       type: "string"
-                                      description: "Where the change is: in the request, or in the response of this status"
+                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; input or output for what the client of a GraphQL API sends or reads; empty for the operation or the channel itself"
                                     location:
                                       type: "array"
                                       items:
                                         type: "string"
-                                      description: "The place of the change in that part, name by name"
+                                      description: "The place of the change in that part, name by name; for an Events API, the message, then payload or header, then the field; for a GraphQL API, the fields of the type, () before the name of an argument, [] for the items of a list"
                                     kind:
                                       type: "string"
                                       description: "What changed, as the classifier of Foundry names it"
@@ -12186,6 +12464,9 @@ paths:
                       head: "a1b2c3d"
                     comparedAt: "2026-12-09T11:05:00Z"
                     unavailable: false
+                    notCompared:
+                      places: []
+                      others: 0
                     replay:
                       url: "https://github.com/acme/payments-contracts/pull/43"
                       openedAt: "2026-12-10T09:15:00Z"
@@ -12207,6 +12488,8 @@ paths:
                           samples: 12
                           refusedSamples: 4
                           refusedCalls: 1530
+                        channel: null
+                        graphQl: null
                         changes:
                           - part: "request"
                             location: ["body", "reason"]
@@ -12225,6 +12508,8 @@ paths:
                 importedAt: "2026-12-01T08:00:00Z"
                 verifiedAt: "2026-12-11T11:00:00Z"
                 stale: false
+                events: false
+                graphQl: false
                 page:
                   number: 1
                   size: 30
@@ -13988,6 +14273,95 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/agent-findings:
+    get:
+      operationId: "CatalogueResource_agentFindings"
+      summary: "List what the contracts of a team space lack for an agent"
+      description: "Each criterion of the grid that the contract of an API of the team space does not meet in full for the agents, by API, with the places where something lacks. What the audit of that contract already tells is left out, and no points are given. An API without a contract, or not scored yet, has none."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: "object"
+                    required: ["findings"]
+                    properties:
+                      findings:
+                        type: "array"
+                        maxItems: 100
+                        description: "The criteria not met, by the name of the API, then what counts the most for an agent first"
+                        items:
+                          type: "object"
+                          required: ["apiName", "apiVersion", "criterion", "count", "places"]
+                          properties:
+                            apiName:
+                              type: "string"
+                              description: "The name of the API"
+                              maxLength: 500
+                            apiVersion:
+                              type: "string"
+                              description: "The version whose contract was read"
+                              maxLength: 100
+                            criterion:
+                              type: "string"
+                              description: "The criterion of the grid"
+                              pattern: "^[a-z-]+$"
+                            count:
+                              type: "integer"
+                              minimum: 1
+                              description: "At how many places something lacks"
+                            places:
+                              type: "array"
+                              maxItems: 50
+                              description: "The first of these places, none when it is the contract itself"
+                              items:
+                                type: "string"
+                                maxLength: 1000
+                  - $ref: "#/components/schemas/Paged"
+              example:
+                findings:
+                  - apiName: "acme-payments"
+                    apiVersion: "2.4.0"
+                    criterion: "permitted-values"
+                    count: 2
+                    places: ["Payment › status", "Refund › reason"]
+                  - apiName: "acme-payments"
+                    apiVersion: "2.4.0"
+                    criterion: "standard-schemas"
+                    count: 1
+                    places: []
+                page: {number: 1, size: 30, total: 2}
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+                        type: "string"
+                        description: "Why the call is refused"
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
       tags:
@@ -17085,7 +17459,7 @@ paths:
     get:
       operationId: "CatalogueResource_apiContext"
       summary: "Read an API in Markdown for an agent"
-      description: "The context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock (none is written for an Events API), each operation of the version in force with the address of its own Markdown, for an Events API whether the API sends or receives and the names and titles of its messages, that address then carrying the operation in the query, never in the path, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. Without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, that of a channel for an Events API (SUBSCRIBE orders/created), signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
+      description: "The context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock (none is written for an Events API), each operation of the version in force with the address of its own Markdown, for an Events API whether the API sends or receives and the names and titles of its messages, that address then carrying the operation in the query, never in the path, for a GraphQL API its queries then its mutations with the start of their description and whether they are deprecated, then the names of its subscriptions, and each guide its owner team wrote with the address of its own. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. Without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, that of a channel for an Events API (SUBSCRIBE orders/created), of a query or a mutation for a GraphQL API (QUERY film), signed in only, a blank one answering OperationNotFound: the get_operation tool of API Foundry MCP reads it."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -17096,7 +17470,7 @@ paths:
         - name: "operation"
           in: "query"
           required: false
-          description: "The operation whose context is read, by its operationId or, without one, its verb and path (GET /health), or for an Events API its direction and its channel (SUBSCRIBE orders/created), as the catalogue names it; none, the context of the API."
+          description: "The operation whose context is read, by its operationId or, without one, its verb and path (GET /health), or for an Events API its direction and its channel (SUBSCRIBE orders/created), for a GraphQL API QUERY or MUTATION and its name (QUERY film), as the catalogue names it; none, the context of the API."
           schema:
             type: "string"
       security:
@@ -17150,7 +17524,7 @@ paths:
     get:
       operationId: "CatalogueResource_operationContext"
       summary: "Read an operation in Markdown for an agent"
-      description: "The context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock (none is written for an Events API), the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. For an Events API, the channel of the operation takes the place of the mock, the fields, the responses and the examples of a request, as its page shows it: whether the API sends or receives, the parameters of its address, each message with its content and its headers, its examples, each with its headers and content under the same rules (one Foundry did not deliver is given in full only when the contract holds it), where to listen to its mock or why it sends nothing, and the servers with their access; what Foundry could not read is said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
+      description: "The context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock (none is written for an Events API), the operation, its description, the fields of its request and of each of its responses with their type, their rules and what the contract says of them, and its examples reviewed and delivered, each with its request and response unless the origin of one of their values is not open to an agent (the traffic, what a team keeps for itself, an origin that hides the first one, an unknown one) or the answer would pass 40,000 characters: the first examples are then given in full, the others by name, and their number said. For an Events API, the channel of the operation takes the place of the mock, the fields, the responses and the examples of a request, as its page shows it: whether the API sends or receives, the parameters of its address, each message with its content and its headers, its examples, each with its headers and content under the same rules (one Foundry did not deliver is given in full only when the contract holds it), where to listen to its mock or why it sends nothing, and the servers with their access. For a GraphQL API, what its schema says of the operation takes the place of the fields, the responses and the examples of a request, as its page shows it: its description, its arguments, the type it gives and the fields of each type to read, whether each may be null or is deprecated, the examples of its mock with what it answers to each, their query, variables and response under the same rules (one Foundry did not deliver is only named), then the call to copy; from the first type or example that would pass 40,000 characters, each is only named. What Foundry could not read is said. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -17466,6 +17840,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17580,6 +17955,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17736,6 +18112,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReviewProposal:
               $ref: "#/components/links/ReviewProposal"
@@ -17879,6 +18256,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
                 coverage:
                   links:
                     - scenario: "features/payments.feature#Pay an invoice"
@@ -18145,6 +18523,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             ReadChecks:
               $ref: "#/components/links/ReadChecks"
@@ -18268,6 +18647,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
           links:
             PreviewProposal:
               $ref: "#/components/links/PreviewProposal"
@@ -18414,7 +18794,7 @@ paths:
                 deliverable: false
                 checks:
                   - check: "openapi-valid"
-                    name: "OpenAPI valid"
+                    name: "Contract valid"
                     outcome: "failed"
                     findings:
                       - reason: "ContractMissing"
@@ -18606,6 +18986,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -18743,6 +19124,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
                 withdrawalProposalId: null
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -18864,6 +19246,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -18983,6 +19366,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
@@ -19863,7 +20247,7 @@ paths:
     get:
       operationId: "RepositoryContractResource_inspect"
       summary: "Read a contract in a repository"
-      description: "What the REST contract at a path of a branch of a repository the team space reaches describes: its API, its version and its operations."
+      description: "What the contract, of REST, of events or of GraphQL, at a path of a branch of a repository the team space reaches describes: its API, its version and its operations."
       parameters:
         - name: "forge"
           description: "The forge of the repository, github or azure-devops, github when none is given"
@@ -19901,7 +20285,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
                 properties:
                   apiName:
                     type: "string"
@@ -19915,10 +20299,18 @@ paths:
                       type: "string"
                       pattern: "^\\S+ .+$"
                     description: "The operations of the contract"
+                  events:
+                    type: "boolean"
+                    description: "Whether the contract describes messages (AsyncAPI) instead of calls (OpenAPI)"
+                  graphQl:
+                    type: "boolean"
+                    description: "Whether the contract is a GraphQL schema, of queries and mutations"
               example:
                 apiName: "Foundry HTTP API"
                 apiVersion: "reference"
                 operations: ["GET /api/messages"]
+                events: false
+                graphQl: false
         "400":
           description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
@@ -21293,6 +21685,7 @@ paths:
                 thresholdInvalid: false
                 weights: "confidence.origins v1"
                 automaticAcceptance: false
+                protocol: "REST"
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -22600,6 +22993,7 @@ paths:
                   thresholdInvalid: false
                   weights: "confidence.origins v1"
                   automaticAcceptance: false
+                  protocol: "REST"
         "400":
           description: "ArazzoFileMissing: the request carries no Arazzo document. MalformedRequest: the Idempotency-Key cannot be read"
           content:
@@ -23399,6 +23793,18 @@ components:
         total:
           type: "integer"
           description: "The rows of the whole list"
+    ChannelSide:
+      type: ["object", "null"]
+      description: "One side of a channel of an Events API, from the side of the API; null for the operation of a REST API"
+      required: ["address", "direction"]
+      properties:
+        address:
+          type: "string"
+          description: "The address of the channel, as the contract writes it"
+        direction:
+          type: "string"
+          enum: ["sends", "receives", "unsaid"]
+          description: "Whether the API sends or receives the messages of this channel, or the contract does not say"
     ApiRecette:
       type: "object"
       description: "The recette address of an API (null when none is declared), the owner team the caller manages the API for (null for anyone else), the former owner team whose address is no longer in force (null without one), and the decisions, the most recent first."
@@ -24799,6 +25205,275 @@ components:
             - $ref: "#/components/schemas/EventMock"
             - type: "null"
           description: "The mock Microcks holds of the operation, whatever Foundry could read of its contract; null until a pass reads it"
+    GraphQlOperations:
+      type: "object"
+      description: "The queries and the mutations of a GraphQL API, and its subscriptions."
+      required: ["api", "version", "reading", "operations", "subscriptions"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge", "unserved"]
+          description: "What Foundry knows of the schema: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read; unserved, the schema is read, and Microcks serves none of its operations"
+        operations:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlOperationLine"
+          description: "Each query and mutation Microcks serves"
+        subscriptions:
+          type: "array"
+          items:
+            type: "string"
+          description: "The names of the subscriptions of the schema, which Microcks does not simulate"
+    GraphQlOperationLine:
+      type: "object"
+      description: "A query or a mutation of a GraphQL API."
+      required: ["operation", "description", "deprecated"]
+      additionalProperties: false
+      properties:
+        operation:
+          type: "string"
+          description: "Its verb then its name (QUERY film)"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether the schema says it deprecated"
+    GraphQlOperationPage:
+      type: "object"
+      description: "The page of a query or of a mutation of a GraphQL API."
+      required: ["api", "version", "operation", "reading", "detail", "mock", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+          description: "The name of the API"
+        version:
+          type: "string"
+          description: "The version of the API"
+        operation:
+          type: "string"
+          description: "Its verb then its name (QUERY film)"
+        reading:
+          type: "string"
+          enum: ["read", "awaited", "unreadable", "undescribed", "tooLarge", "unserved"]
+          description: "What Foundry knows of the operation: read, or why not. awaited, the next pass reads it; unreadable, Microcks holds no schema Foundry can read; undescribed, the schema does not describe the operation; tooLarge, the schema says more of it than a page holds"
+        detail:
+          anyOf:
+            - $ref: "#/components/schemas/GraphQlOperation"
+            - type: "null"
+          description: "What the schema says of the operation, null unless it was read"
+        mock:
+          anyOf:
+            - $ref: "#/components/schemas/GraphQlMock"
+            - type: "null"
+          description: "The examples of the operation and what its mock answers, whatever Foundry read of the schema; null until a pass reads them"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "The address of the operation in the console of Microcks, null when Foundry knows none"
+    GraphQlOperation:
+      type: "object"
+      description: "What a query or a mutation takes and gives."
+      required: ["result", "arguments", "inputs", "types", "call"]
+      additionalProperties: false
+      properties:
+        result:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlField"
+          description: "What it gives, with what the schema says of the operation"
+        arguments:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlFields"
+          description: "Its arguments, the fields of the input types opened in place (review.stars)"
+        inputs:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlTypes"
+          description: "The input types the arguments name without opening them"
+        types:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlTypes"
+          description: "The types to choose among to read the result: its own, each one it is one of, then each one their fields name without opening it; none for a value"
+        call:
+          anyOf:
+            - $ref: "#/components/schemas/GraphQlCall"
+            - type: "null"
+          description: "The call to copy, null when an example of its variables would hold too many values, or values too deeply nested"
+    GraphQlTypes:
+      type: "object"
+      description: "Types to choose among."
+      required: ["choices", "leftOut"]
+      additionalProperties: false
+      properties:
+        choices:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlType"
+          description: "Each type"
+        leftOut:
+          type: "integer"
+          description: "How many types are not given"
+    GraphQlType:
+      type: "object"
+      description: "A type of a GraphQL schema and its fields."
+      required: ["name", "description", "fields"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, null when it says nothing"
+        fields:
+          allOf:
+            - $ref: "#/components/schemas/GraphQlFields"
+          description: "Its fields"
+    GraphQlFields:
+      type: "object"
+      description: "The fields of a type, or the arguments of an operation."
+      required: ["shown", "leftOut"]
+      additionalProperties: false
+      properties:
+        shown:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlField"
+          description: "Each one, followed by those of its type when they are opened in place (director.name)"
+        leftOut:
+          type: "integer"
+          description: "How many are not given"
+    GraphQlField:
+      type: "object"
+      description: "A field of a GraphQL type, or an argument."
+      required: ["name", "type", "nullable", "description", "deprecation", "default", "arguments", "typeDescription", "values", "oneOf"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name, from the start (reviews[].stars)"
+        type:
+          type: "string"
+          description: "Its type, as the schema writes it ([Film!]!)"
+        nullable:
+          type: "boolean"
+          description: "Whether it may be null"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, null when it says nothing"
+        deprecation:
+          type: ["string", "null"]
+          description: "Why it is deprecated, empty when the schema gives no reason, null unless it is"
+        default:
+          type: ["string", "null"]
+          description: "Its default value, as GraphQL writes it, null when it has none"
+        arguments:
+          type: "array"
+          items:
+            type: "string"
+          description: "The arguments it takes itself, as the schema writes them (first: Int = 10)"
+        typeDescription:
+          type: ["string", "null"]
+          description: "What the schema says of its type when that is an enumeration or a scalar, its first 200 characters, null when it says nothing"
+        values:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlValue"
+          description: "The values of its enumeration, empty for another type"
+        oneOf:
+          type: "array"
+          items:
+            type: "string"
+          description: "The object types of its union or of its interface, empty for another type"
+    GraphQlValue:
+      type: "object"
+      description: "A value of an enumeration."
+      required: ["value", "description", "deprecated"]
+      additionalProperties: false
+      properties:
+        value:
+          type: "string"
+          description: "The value"
+        description:
+          type: ["string", "null"]
+          description: "What the schema says of it, its first 200 characters, null when it says nothing"
+        deprecated:
+          type: "boolean"
+          description: "Whether it is deprecated"
+    GraphQlCall:
+      type: "object"
+      description: "The call of an operation, to copy."
+      required: ["query", "variables", "curl"]
+      additionalProperties: false
+      properties:
+        query:
+          type: "string"
+          description: "The GraphQL query, one variable per argument"
+        variables:
+          type: "string"
+          description: "An example of its variables, as JSON"
+        curl:
+          type: ["string", "null"]
+          description: "The same call as a command to the mock, null when Foundry does not know the address of Microcks or when the mock holds no example to answer with"
+    GraphQlMock:
+      type: "object"
+      description: "The mock of a query or of a mutation of a GraphQL API: without example, it has nothing to answer."
+      required: ["dispatch", "examples", "leftOut"]
+      additionalProperties: false
+      properties:
+        dispatch:
+          type: "string"
+          enum: ["arguments", "first", "rule"]
+          description: "How the mock chooses its answer. arguments, by the values of the arguments of the call, and it answers any other value with nothing; first, it does not tell the calls apart and always gives its first example; rule, by a rule set in Microcks, which Foundry does not read"
+        examples:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/GraphQlExample"
+          description: "The examples Microcks holds, in its order"
+        leftOut:
+          type: "integer"
+          format: "int32"
+          description: "How many examples Foundry left out, beyond what a page can show"
+    GraphQlExample:
+      type: "object"
+      description: "An example of a query or of a mutation of a GraphQL API."
+      required: ["name", "query", "variables", "response", "answered", "given", "curl", "reviewed", "microcksUrl"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          description: "Its name"
+        query:
+          type: "string"
+          description: "The query of its call"
+        variables:
+          type: ["string", "null"]
+          description: "The variables of its call, as JSON, null when it has none"
+        response:
+          type: "string"
+          description: "Its response as Microcks holds it; the mock gives the fields a call asks for alone"
+        answered:
+          type: "string"
+          enum: ["itself", "another", "nothing", "untold"]
+          description: "What the mock answers to its call. itself, this example; another, the example named in given; nothing, it does not recognise the call; untold, Foundry does not know"
+        given:
+          type: ["string", "null"]
+          description: "The example the mock gives instead, null unless it is another"
+        curl:
+          type: ["string", "null"]
+          description: "Its call as a command to the mock, null when Foundry does not know the address of Microcks or when the mock does not answer it with this example"
+        reviewed:
+          type: "boolean"
+          description: "Whether a person reviewed it in Foundry"
+        microcksUrl:
+          type: ["string", "null"]
+          description: "Its address in the console of Microcks, null when Foundry knows none"
     EventMock:
       type: "object"
       description: "The mock of an operation of an Events API: its examples, and where to listen when Microcks sends them."
@@ -27395,7 +28070,7 @@ components:
     Proposal:
       type: "object"
       description: "A proposal of examples as its review shows it: its files, its items with their values and confidence, and what the generation could not cover."
-      required: ["proposalId", "apiName", "apiVersion", "files", "items", "uncovered", "pendingCount", "approved", "notices", "notes", "threshold", "thresholdInvalid", "weights", "automaticAcceptance"]
+      required: ["proposalId", "apiName", "apiVersion", "files", "items", "uncovered", "pendingCount", "approved", "notices", "notes", "threshold", "thresholdInvalid", "weights", "automaticAcceptance", "protocol"]
       properties:
         proposalId:
           type: "string"
@@ -27451,6 +28126,10 @@ components:
         automaticAcceptance:
           type: "boolean"
           description: "Whether the team lets its rule accept the examples whose confidence reaches the threshold"
+        protocol:
+          type: "string"
+          description: "How the API is called, as the catalogue names it: REST, EVENT when the examples are of messages (AsyncAPI), or GRAPHQL when they are of queries and mutations"
+          enum: ["REST", "EVENT", "GRAPHQL"]
     OpenProposals:
       type: "object"
       description: "What waits for a decision in the team space, over every proposal not approved yet."
@@ -28931,8 +29610,8 @@ components:
           pattern: "^[a-z]+\\.[a-z-]+ v[0-9]+$"
         reason:
           type: "string"
-          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error"
-          enum: ["no-constraint", "no-error-response"]
+          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for the operation of a GraphQL API, why the mock does not answer it, or never with this example; for any contract, that the generation reached its bound"
+          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples", "invalid-not-answered", "answer-read-by-microcks", "same-arguments", "subscription-not-served", "root-renamed", "answer-not-described", "text-too-long"]
         message:
           type: "string"
           description: "The same reason in the language asked by the request"
@@ -28948,7 +29627,7 @@ components:
         reason:
           type: "string"
           description: "What it is: the contract declares no error, or does not describe the stream it offers"
-          enum: ["NoDeclaredErrorResponse", "StreamingNotDescribed"]
+          enum: ["NoDeclaredErrorResponse", "StreamingNotDescribed", "MockAnswersFirstExample"]
         message:
           type: "string"
           description: "The same notice in the language asked by the request"
@@ -29851,7 +30530,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten", "VariableWithoutValue", "SameArgumentsAsBefore"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"
@@ -30140,7 +30819,7 @@ components:
         reason:
           type: "string"
           description: "The code of what was found"
-          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract"]
+          enum: ["OpenApiInvalid", "ContractMissing", "UnknownProperty", "SchemaViolation", "UnknownOperation", "SecretFound", "AiMentionMissing", "UnrecognisedFile", "AiFile", "SecretSuspected", "BodyOffContract", "NotSentAsWritten", "NotAnsweredAsWritten", "VariableWithoutValue", "SameArgumentsAsBefore"]
         path:
           type: "string"
           description: "The path of the file, empty when it is about none"

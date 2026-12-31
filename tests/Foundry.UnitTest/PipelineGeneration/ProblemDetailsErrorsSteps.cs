@@ -113,7 +113,7 @@ public sealed class ProblemDetailsErrorsSteps
     {
         var key = new OperationKey(operation);
         var examples = new OperationExamples(
-            generated!.Contract.Operation(key)!, [.. written.Examples!.WithoutAi().Stream().Where(found => found.Operation() == key)]);
+            Assert.IsType<RestContract>(generated!.Contract).Operation(key)!, [.. written.Examples!.WithoutAi().Stream().Where(found => found.Operation() == key)]);
         var dispatch = DispatchDeduction.Of(examples)!;
         var request = new UnknownIdentifierWithoutAccept(examples.Replay(examples.Nominal()!), identifier);
         Assert.Equal(example, dispatch.Reached(request).Value);

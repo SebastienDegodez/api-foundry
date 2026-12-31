@@ -107,7 +107,8 @@ internal static partial class ContractGuard
         return (measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root, measured.Repeats || measured.QuotesNeeded);
     }
 
-    private static string Written(YamlMappingNode plain)
+    /// <summary>The text of a document, as the readers of YAML read it.</summary>
+    internal static string Written(YamlMappingNode plain)
     {
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(plain)).Save(new Emitter(writer, EmitterSettings.Default.WithBestWidth(int.MaxValue)), false);

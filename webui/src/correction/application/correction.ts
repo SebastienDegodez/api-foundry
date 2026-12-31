@@ -87,7 +87,7 @@ export function suggestedVersion(
 
 const SEVERITY = ['compatible', 'risky', 'breaking'];
 
-// The mark of a verdict, as the Audit screen marks a level: ✕ breaking, ! risky for clients, ✓ compatible.
+// The mark of a verdict, as the Quality screen marks a level: ✕ breaking, ! risky for clients, ✓ compatible.
 export function verdictMark(verdict: string): string {
   return ({ breaking: '✕', risky: '!' } as Record<string, string>)[verdict] ?? '✓';
 }

@@ -4,6 +4,8 @@ using System.Net;
 using System.Text;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
 using Foundry.UnitTest.Forges;
@@ -241,6 +243,66 @@ public sealed class MicrocksReadsTests
         Assert.Equal(expected is null ? null : "a", contract?.Content);
     }
 
+    // The contract the examples are generated from (E1.11): the one of the protocol of the API, the main artifact first.
+    [Theory]
+    [InlineData("EVENT", """[{"type":"ASYNC_API_SPEC","name":"extra","content":"b"},{"type":"ASYNC_API_SPEC","name":"main","content":"a","mainArtifact":true}]""", "main")]
+    [InlineData("REST", """[{"type":"ASYNC_API_SPEC","name":"events","content":"b","mainArtifact":true},{"type":"OPEN_API_SPEC","name":"calls","content":"a"}]""", "calls")]
+    [InlineData("GRAPHQL", """[{"type":"OPEN_API_SPEC","name":"calls","content":"b","mainArtifact":true},{"type":"GRAPHQL_SCHEMA","name":"schema","content":"a"}]""", "schema")]
+    [InlineData("SOAP_HTTP", """[{"type":"OPEN_API_SPEC","name":"calls","content":"a","mainArtifact":true}]""", null)]
+    public async Task The_contract_of_the_examples_is_the_one_of_the_protocol(string type, string resources, string? expected)
+    {
+        using var microcks = new Answers((path, _) => Json(path == "/api/resources/service/7" ? resources
+            : path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"" + type + "\"}]" : "[]"));
+
+        var contract = await Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, contract?.Name);
+        Assert.Null(await Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "2.0"), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_events_API_without_its_contract_is_refused()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"EVENT\"}]" : "[]"));
+
+        await Assert.ThrowsAsync<ContractNotSupportedException>(() => Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken).AsTask());
+    }
+
+    // The examples Foundry delivered are found again in Microcks, of REST or of events (E1.11), by operation and name.
+    [Theory]
+    [InlineData("EVENT", """{"type":"unidirEvent","eventMessage":{"name":"OrderCreated nominal"}}""", true)]
+    [InlineData("REST", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", true)]
+    [InlineData("EVENT", """{"type":"unidirEvent","eventMessage":{}}""", false)]
+    [InlineData("SOAP_HTTP", """{"type":"reqRespPair","request":{"name":"OrderCreated nominal"}}""", false)]
+    public async Task The_examples_delivered_are_found_again(string type, string held, bool found)
+    {
+        var service = "{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"" + type + "\"}";
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/tests", StringComparison.Ordinal) ? "[]"
+            : path.StartsWith("/api/services/", StringComparison.Ordinal) ? "{\"service\":" + service + ",\"messagesMap\":{\"SUBSCRIBE orders\":[" + held + "]}}" : "[" + service + "]"));
+        var reader = new MicrocksRestExamples(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        var examples = await reader.ExamplesOfAsync(ApiIdentity.Of("orders-events", "1.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(found, examples.Holds(new ReviewItemKey(new OperationKey("SUBSCRIBE orders"), new ItemName("OrderCreated nominal"))));
+        Assert.Equal(type == "SOAP_HTTP" ? 0 : 1, (await reader.VersionsOfAsync(new ApiName("orders-events"), TestContext.Current.CancellationToken)).Count);
+    }
+
+    // Microcks files the examples and the tests of a GraphQL operation under the name of its field (E1.11): they read under its verb and
+    // its name, as reviewed, under both verbs when a query and a mutation share it.
+    [Fact]
+    public async Task The_examples_of_a_GraphQL_API_are_found_again_with_their_test()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/tests", StringComparison.Ordinal)
+            ? """[{"testDate":1700000000000,"testCaseResults":[{"operationName":"film","testStepResults":[{"requestName":"film nominal","success":true}]}]}]"""
+            : """{"service":{"id":"7","type":"GRAPHQL","operations":[{"name":"film","method":"QUERY"},{"name":"review","method":"QUERY"},{"name":"review","method":"MUTATION"},{"name":"watched","method":"SUBSCRIPTION"}]},"messagesMap":{"film":[{"request":{"name":"film nominal"}}],"review":[{"request":{"name":"review nominal"}}],"watched":[{"request":{"name":"watched nominal"}}]}}"""));
+
+        var examples = await new MicrocksRestExamples(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous())
+            .ExamplesOfAsync(ApiIdentity.Of("films-graph", "1.0.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["QUERY film", "QUERY review", "MUTATION review", "watched"], examples.Imported.Select(example => example.Operation.Value));
+        Assert.NotNull(examples.LastTestOf(new ReviewItemKey(new OperationKey("QUERY film"), new ItemName("film nominal"))));
+    }
+
     [Fact]
     public async Task The_async_read_answers_the_object_and_none_on_404()
     {
@@ -472,7 +534,7 @@ public sealed class MicrocksReadsTests
                     var context = await listener.GetContextAsync();
                     Respond(context);
                 }
-                catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                catch (Exception ex) when (ex is HttpListenerException or InvalidOperationException)
                 {
                     return;
                 }

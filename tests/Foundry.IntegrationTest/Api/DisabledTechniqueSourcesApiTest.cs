@@ -48,6 +48,7 @@ public sealed class DisabledTechniqueSourcesApiTest : IClassFixture<StartedConta
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         var proposal = await ContractApiTest.Body(response);
         Assert.Equal(
             [("DisabledTechnique", "boundary-values")],

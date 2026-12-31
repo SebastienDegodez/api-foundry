@@ -14,4 +14,7 @@ public sealed record WriteApiContextQuery(CatalogueViewModel Catalogue, ApiOpera
 
     /// <summary>The channel of each operation of an Events API, as <see cref="ListEventChannelsUseCase"/> answered them; none for another protocol.</summary>
     public IReadOnlyList<EventChannelViewModel> Channels { get; init; } = [];
+
+    /// <summary>The queries and the mutations of a GraphQL API, as <see cref="ListGraphQlOperationsUseCase"/> answered them; none for another protocol.</summary>
+    public GraphQlOperationsViewModel? GraphQl { get; init; }
 }

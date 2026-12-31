@@ -81,6 +81,7 @@ public sealed class DisabledTechniqueWalkingSkeletonTest(SharedInfrastructure in
             using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
             var proposal = await ContractApiTest.Body(response);
             Assert.Equal(JsonValueKind.Array, proposal.GetProperty("items").ValueKind);
             Assert.Equal(

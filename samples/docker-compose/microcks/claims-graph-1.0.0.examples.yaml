@@ -1,0 +1,63 @@
+# The examples of contracts/claims-graph-1.0.0.graphql: Microcks answers with them, and with the fields a query asks for alone:
+# each query asks for those its answer shows.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Claims graph
+  version: 1.0.0
+operations:
+  claim:
+    a claim under review:
+      request:
+        body:
+          query: "query claim($number: String) { claim(number: $number) { number status amount occurredOn policy { number holder } } }"
+          variables: { number: CLM-2026-0001 }
+      response:
+        mediaType: application/json
+        body:
+          data:
+            claim:
+              number: CLM-2026-0001
+              status: UNDER_REVIEW
+              amount: 1840.5
+              occurredOn: "2026-11-03"
+              policy: { number: POL-7781, holder: Ines Morel, claims: [] }
+              decision: null
+              adjuster: Karim
+  claims:
+    declared claims:
+      request:
+        body:
+          query: "query claims($status: ClaimStatus!) { claims(status: $status) { number status amount occurredOn policy { number holder } } }"
+          variables: { status: DECLARED }
+      response:
+        mediaType: application/json
+        body:
+          data:
+            claims:
+              - number: CLM-2026-0002
+                status: DECLARED
+                amount: 320
+                occurredOn: "2026-11-12"
+                policy: { number: POL-4410, holder: Paul Renard, claims: [] }
+                decision: null
+                adjuster: null
+  declareClaim:
+    a claim declared:
+      request:
+        body:
+          query: "mutation declareClaim($claim: ClaimInput!) { declareClaim(claim: $claim) { number status amount occurredOn policy { number holder } } }"
+          variables:
+            claim: { policyNumber: POL-4410, amount: 320, occurredOn: "2026-11-12" }
+      response:
+        mediaType: application/json
+        body:
+          data:
+            declareClaim:
+              number: CLM-2026-0003
+              status: DECLARED
+              amount: 320
+              occurredOn: "2026-11-12"
+              policy: { number: POL-4410, holder: Paul Renard, claims: [] }
+              decision: null
+              adjuster: null

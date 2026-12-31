@@ -1,0 +1,79 @@
+/* A query or a modification of a GraphQL API, in the cards of the page of an operation: its result beside its facts, the type chosen,
+   then the texts of its call in the blocks of the examples of a REST operation, the button of each on its title. */
+@scope (.graphql-operation) {
+  h5 {
+    margin: 0 0 0.4em;
+    font-size: 1em;
+    overflow-wrap: anywhere;
+  }
+  .deprecated {
+    margin: 0 0 1.4em;
+    font-weight: 600;
+    color: var(--warning);
+    overflow-wrap: anywhere;
+  }
+  .type {
+    overflow-wrap: anywhere;
+  }
+  .result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0.8em;
+    margin: 0 0 1.2em;
+  }
+  .result:last-child {
+    margin-bottom: 0;
+  }
+  .result code {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .result span,
+  .type-text,
+  .call-text,
+  .left-out {
+    color: var(--muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .type-text {
+    margin: 0 0 0.6em;
+    white-space: pre-line;
+  }
+  .call-text {
+    margin: 0;
+  }
+  .left-out {
+    margin: 0.8em 0;
+  }
+  figure {
+    margin: 1.2em 0 0;
+    min-width: 0;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 0.5em;
+    font-weight: 600;
+  }
+  .copied {
+    flex: 1;
+    font-weight: normal;
+    text-align: right;
+  }
+  pre {
+    margin: 0;
+    padding: 1em 1.2em;
+    border-radius: 10px;
+    font-size: 0.9em;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--surface);
+    background: var(--ink);
+  }
+}

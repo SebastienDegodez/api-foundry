@@ -281,7 +281,7 @@ public sealed class AutomaticAcceptanceSteps
     }
 
     private async Task<ProposalReviewViewModel> Review(ProposalId id) =>
-        await RetrieveProposalUseCase.WithAcceptance(proposals, rules, Contributor.OfTheTeam).HandleAsync(new RetrieveProposalQuery(id, team!), TestContext.Current.CancellationToken);
+        await RetrieveProposalUseCase.WithAcceptance(proposals, rules, Contributor.OfTheTeam, IContractProtocols.CallsOnly).HandleAsync(new RetrieveProposalQuery(id, team!), TestContext.Current.CancellationToken);
 
     private async Task<ProposalReviewViewModel.Item> Item(string example) =>
         (await Review(proposal!)).Items.First(item => item.Key == Key(example));

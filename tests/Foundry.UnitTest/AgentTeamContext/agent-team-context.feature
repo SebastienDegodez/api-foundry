@@ -6,7 +6,7 @@ Feature: L'agent de Karim lit le contexte de sa propre équipe, jamais celui d'u
   les conventions de son équipe sans jamais lire le contexte privé d'une autre (FR-203, FR-205, NFR-02). Un seul outil
   d'API Foundry MCP, get_team_context, renvoie tout le contexte en un appel (Q1) ; il n'existe qu'au serveur MCP (Q2).
   Les espaces checkout-team, loyalty et payments-team sont ceux de tests/Resources/team-context. L'espace consenti est
-  porté par le jeton de l'agent ; le serveur MCP, la page « Pour les agents » (AC-03) et la lecture de chaque outil,
+  porté par le jeton de l'agent ; le serveur MCP, la page « Connecter un agent » (AC-03) et la lecture de chaque outil,
   Markdown et page du portail (AC-05) sont prouvés aussi par le test d'intégration d'API Foundry MCP, le test de l'API et
   le parcours Playwright.
 

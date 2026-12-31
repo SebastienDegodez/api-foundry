@@ -29,6 +29,8 @@ const ABOUT: Zone = { key: 'about', target: null };
 
 // A zone of a tab of the page of an API: the tutorial opens the tab when another one is shown.
 const inTab = (tab: string, key: string, target: string): Zone => ({ key, target, reveal: `api-tab-${tab}` });
+// A zone of the tab « Traffic coverage » of « Quality ».
+const inCoverage = (key: string, target: string): Zone => ({ key, target, reveal: 'quality-tab-coverage' });
 // The step that asks the person to open a tab of the page of an API.
 const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name}`, action: 'click' });
 
@@ -37,14 +39,13 @@ const ZONES: Record<string, Zone[]> = {
   admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'identity', target: 'identity-provider-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
     { key: 'forges', target: 'trusted-forges-title' }, { key: 'pipelines', target: 'instance-pipelines-title' },
     { key: 'tokens', target: 'instance-tokens-title' }, { key: 'agents', target: 'instance-agents-title' }],
-  overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },
+  overview: [ABOUT, { key: 'waiting', target: 'waiting-title' }, { key: 'proposedContracts', target: 'proposed-contracts-title' },
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
-    { key: 'contractTraffic', target: 'contract-traffic-title' }, { key: 'deliveries', target: 'deliveries-title' },
+    { key: 'deliveries', target: 'deliveries-title' },
     { key: 'log', target: 'log-title' }],
   catalogue: [ABOUT, { key: 'search', target: 'search' }, { key: 'toValidate', target: 'claims-to-validate-title' },
     { key: 'filters', target: 'catalogue-filters' }, { key: 'refine', target: 'catalogue-refine' }, { key: 'apis', target: 'catalogue-apis' }],
   changes: [ABOUT, { key: 'list', target: 'recent-changes-title' }],
-  quality: [ABOUT, { key: 'reliability', target: 'quality-reliability' }, { key: 'apis', target: 'quality-apis' }],
   agents: [ABOUT, { key: 'server', target: 'agents-server' }, { key: 'connect', target: 'agents-connect' },
     { key: 'access', target: 'agents-access' }, { key: 'also', target: 'agents-also' }, { key: 'tools', target: 'agents-tools' },
     { key: 'cli', target: 'agents-cli' }],
@@ -89,16 +90,15 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'detail', target: 'workflow-detail-title' }, { key: 'variants', target: 'workflow-variants-title' },
     { key: 'correlation', target: 'workflow-correlation-title' }, { key: 'links', target: 'contract-links-title' },
     { key: 'arazzo', target: 'review-arazzo-examples', action: 'click' }],
-  divergences: [ABOUT, { key: 'filters', target: 'divergence-filters' },
-    { key: 'list', target: 'divergence-list', action: 'click' }, { key: 'detail', target: 'divergence-detail-title' },
-    { key: 'declared', target: 'declared-contract-title' }, { key: 'observed', target: 'observed-traffic-title' },
-    { key: 'whoIsRight', target: 'who-is-right-title' }, { key: 'fields', target: 'field-divergences-title' },
-    { key: 'coverage', target: 'contract-coverage-title' }, { key: 'counts', target: 'traffic-counts-title' },
-    { key: 'secondary', target: 'secondary-sources-title' }, { key: 'unmatched', target: 'unmatched-traffic-title' }],
-  audit: [ABOUT, { key: 'contracts', target: 'audited-contracts', action: 'click' },
+  // « Quality »: its findings, what each kind of them opens, then the tab of the traffic.
+  audit: [ABOUT, { key: 'types', target: 'finding-types' }, { key: 'contracts', target: 'audited-contracts', action: 'click' },
     { key: 'findings', target: 'findings-title' }, { key: 'fix', target: 'audit-fix' },
     { key: 'correction', target: 'correction-heading' }, { key: 'differences', target: 'differences-heading' },
-    { key: 'compatibility', target: 'compatibility-heading' }],
+    { key: 'compatibility', target: 'compatibility-heading' },
+    { key: 'declared', target: 'declared-contract-title' }, { key: 'observed', target: 'observed-traffic-title' },
+    { key: 'whoIsRight', target: 'who-is-right-title' }, { key: 'coverageTab', target: 'quality-tab-coverage', action: 'click' },
+    inCoverage('coverage', 'contract-coverage-title'), inCoverage('counts', 'traffic-counts-title'),
+    inCoverage('secondary', 'secondary-sources-title'), inCoverage('unmatched', 'unmatched-traffic-title')],
   sources: [ABOUT, { key: 'listener', target: 'traffic-listener-title' },
     { key: 'reception', target: 'reception-status' }, { key: 'collector', target: 'collector-title' },
     { key: 'har', target: 'har-import' }, { key: 'patterns', target: 'path-patterns-title' },
@@ -121,8 +121,8 @@ const ZONES: Record<string, Zone[]> = {
 // The main journeys: what a person comes to do, across the screens it takes, down to the controls. A step names a zone
 // « screen.key ».
 const JOURNEYS: Record<string, string[]> = {
-  discover: ['overview.about', 'catalogue.about', 'generate.about', 'review.about', 'workflows.about', 'divergences.about',
-    'audit.about', 'sources.about', 'context.about', 'settings.about'],
+  discover: ['catalogue.about', 'overview.about', 'audit.about', 'audit.coverageTab', 'generate.about', 'review.about', 'workflows.about',
+    'settings.about', 'sources.about', 'context.about'],
   portal: ['catalogue.about', 'catalogue.search', 'catalogue.filters', 'catalogue.apis', 'api.about', 'api.header', 'api.tabs',
     'api.menu', 'api.fields', 'api.mock', 'api.agent', 'api.changesTab', 'api.comparison', 'api.impact', 'api.calendar',
     'api.migrations', 'api.guides', 'agents.about', 'agents.connect', 'agents.tools', 'cli.about', 'cli.terminal', 'cli.token'],
@@ -130,8 +130,7 @@ const JOURNEYS: Record<string, string[]> = {
     'generate.run', 'review.items', 'review.why', 'review.confidence', 'review.notices', 'review.pending', 'review.previewOpen',
     'preview.files', 'preview.diff', 'preview.checks', 'preview.title', 'preview.target', 'preview.open'],
   traffic: ['sources.listener', 'sources.collector', 'sources.har', 'sources.reception', 'sources.patterns', 'sources.contracts',
-    'divergences.unmatched', 'divergences.filters', 'divergences.list', 'divergences.declared', 'divergences.observed',
-    'divergences.whoIsRight', 'divergences.coverage'],
+    'audit.unmatched', 'audit.coverage', 'audit.types', 'audit.findings', 'audit.declared', 'audit.observed', 'audit.whoIsRight'],
   fromTraffic: ['sources.patterns', 'generate.trafficContract', 'generate.flow', 'generate.trafficPreview', 'overview.proposedContracts'],
   audit: ['audit.contracts', 'audit.findings', 'audit.fix', 'audit.differences', 'audit.compatibility', 'audit.correction'],
   workflows: ['workflows.documents', 'workflows.correlation', 'workflows.detail', 'workflows.variants', 'workflows.links', 'workflows.arazzo'],
@@ -141,7 +140,7 @@ const JOURNEYS: Record<string, string[]> = {
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
 // The pages of the portal are pages of standalone Foundry only.
-const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'quality', 'agents', 'cli', 'api', 'my-agents', 'tokens']);
+const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'agents', 'cli', 'api', 'my-agents', 'tokens']);
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
 // Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.

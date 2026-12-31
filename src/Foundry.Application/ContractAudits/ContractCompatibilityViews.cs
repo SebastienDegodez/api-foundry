@@ -36,7 +36,14 @@ internal static class ContractCompatibilityViews
             report.Compatibility.Identifier,
             report.Current.Text,
             report.Suggested?.Text ?? string.Empty,
-            [.. report.Changes.Values.Select(Viewed)]);
+            [.. report.Changes.Values.Select(Viewed)])
+        {
+            NotCompared = [.. report.Changes.NotCompared.Values.Select(Uncompared)],
+            Reached = [.. report.Reached.Select(type => new ReachedTypeViewModel(type.Type, type.Operations))],
+        };
+
+    private static UncomparedPlaceViewModel Uncompared(ShapeFact fact) =>
+        new(fact.Place.Operation, fact.Place.Part, fact.Place.Location, fact.Facet.Kind.Identifier, fact.Facet.Value);
 
     private static ContractCompatibilityViewModel Unavailable() =>
         new(CompatibilityClassifier.Algorithm.Text(), ContractCompatibilityViewModel.Unavailable, string.Empty, string.Empty, []);
@@ -47,7 +54,7 @@ internal static class ContractCompatibilityViews
             classified.Change.Fact.Place.Part,
             classified.Change.Fact.Place.Location,
             classified.Change.Fact.Facet.Kind.Identifier,
-            classified.Change.Fact.Facet.Value,
+            classified.Change.Fact.Facet.Shown(),
             classified.Change.Sign.Identifier(),
             classified.Verdict.Identifier());
 }

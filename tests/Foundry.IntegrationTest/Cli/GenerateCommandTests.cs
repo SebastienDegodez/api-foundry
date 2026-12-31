@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.Json;
 
 namespace Foundry.IntegrationTest.Cli;
 
@@ -61,6 +62,113 @@ public sealed class GenerateCommandTests : IDisposable
             lines);
         var examples = File.ReadAllText(Path.Combine(Output, "examples", "customer-accounts-1.0.examples.yaml"));
         Assert.DoesNotContain("404", examples, StringComparison.Ordinal);
+    }
+
+    // E1.11: the messages of an events API, with the report of what the mock would not send
+    [Fact]
+    public async Task The_messages_of_an_AsyncAPI_contract_get_their_examples_and_the_report_says_why_one_has_none()
+    {
+        var contract = OrdersEvents();
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("SUBSCRIBE orders/created : nominal, boundary-values", lines);
+        Assert.Contains("SUBSCRIBE orders/{region}/closed : aucun exemple", lines);
+        Assert.Contains("1/2 opérations avec un exemple de message nominal", lines);
+        Assert.Contains("SUBSCRIBE orders/{region}/closed OrderClosed : message non généré : l'adresse du canal porte des paramètres, le mock de Microcks ne l'envoie pas", lines);
+        Assert.Contains("Contrat valide : réussi", lines);
+        Assert.Contains("eventMessage:", File.ReadAllText(Path.Combine(Output, "examples", "orders-events-1.0.0.examples.yaml")), StringComparison.Ordinal);
+        Assert.DoesNotContain(lines, line => line.Contains("no-constraint", StringComparison.Ordinal) || line.Contains("avec une erreur", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_technique_without_meaning_for_a_message_is_a_usage_error_that_names_those_that_have_one()
+    {
+        var run = await CliRun.Of("generate", "--contract", OrdersEvents(), "--team-space", TeamSpace, "--output-directory", Output, "--technique", "declared-error");
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains("declared-error does not apply to the messages of an events API: choose nominal, boundary-values or equivalence-partitions", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
+    // E1.11: the queries and the mutations of a GraphQL API, with the report of what the mock would never give
+    [Fact]
+    public async Task The_operations_of_a_GraphQL_schema_get_their_examples_and_the_report_says_how_the_mock_answers()
+    {
+        var report = Path.Combine(workspace, "report.json");
+
+        var run = await CliRun.Of("generate", "--contract", FilmsGraph(), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr", "--report-json", report);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("QUERY film : nominal", lines);
+        Assert.Contains("QUERY films : nominal, equivalence-partitions", lines);
+        Assert.Contains("SUBSCRIPTION added : aucun exemple", lines);
+        Assert.Contains("2/3 opérations GraphQL avec un exemple nominal", lines);
+        Assert.Contains("SUBSCRIPTION added : souscription sans exemple : le mock de Microcks ne la sert pas", lines);
+        Assert.Contains(lines, line => line.StartsWith("QUERY films : quels que soient les arguments, le mock de Microcks donne toujours le premier exemple", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, line => line.StartsWith("QUERY film : quels", StringComparison.Ordinal) || line.Contains("avec une erreur", StringComparison.Ordinal) || line.Contains("attendue, non déclarée", StringComparison.Ordinal));
+        Assert.Contains("Contrat valide : réussi", lines);
+        var examples = await File.ReadAllTextAsync(Path.Combine(Output, "examples", "films-graph-1.0.0.examples.yaml"), TestContext.Current.CancellationToken);
+        Assert.Contains("\noperations:\n  film:\n    nominal:\n", examples, StringComparison.Ordinal);
+        Assert.DoesNotContain("QUERY", examples, StringComparison.Ordinal);
+        using var written = JsonDocument.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken));
+        Assert.Equal(["nominal", "equivalence-partitions"], written.RootElement.GetProperty("foundry").GetProperty("techniques").EnumerateArray().Select(technique => technique.GetString()));
+        Assert.Equal(["QUERY film", "QUERY films", "SUBSCRIPTION added"], written.RootElement.GetProperty("operations").EnumerateArray().Select(operation => operation.GetProperty("key").GetString()));
+    }
+
+    [Fact]
+    public async Task A_technique_without_meaning_for_a_GraphQL_operation_is_a_usage_error_that_names_those_that_have_one()
+    {
+        var run = await CliRun.Of("generate", "--contract", FilmsGraph(), "--team-space", TeamSpace, "--output-directory", Output, "--technique", "declared-error");
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains("declared-error does not apply to the operations of a GraphQL API: choose nominal, boundary-values or equivalence-partitions", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
+    [Fact]
+    public async Task A_GraphQL_schema_that_does_not_name_its_api_is_refused_with_the_line_to_add()
+    {
+        var run = await CliRun.Of("generate", "--contract", FilmsGraph("type Query { film: Int }"), "--team-space", TeamSpace, "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("add it the line \"# microcksId: name : version\"", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_GraphQL_schema_too_large_for_its_examples_to_be_checked_is_refused_with_the_limit()
+    {
+        var queries = string.Join(' ', Enumerable.Range(0, 11_000).Select(rank => "q" + rank + ": Int"));
+
+        var run = await CliRun.Of("generate", "--contract", FilmsGraph("# microcksId: films-graph : 1.0.0\ntype Query { " + queries + " }"), "--team-space", TeamSpace, "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("3145728", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
+    // For the calls as for GraphQL: a length no text has stopped the generation on an error.
+    [Fact]
+    public async Task A_length_no_example_holds_is_told_by_the_report()
+    {
+        var contract = Path.Combine(workspace, "codes.yaml");
+        await File.WriteAllTextAsync(contract, """
+            openapi: 3.0.3
+            info: {title: codes, version: 1.0.0}
+            paths:
+              /codes:
+                post:
+                  requestBody: {content: {application/json: {schema: {type: object, properties: {code: {type: string, minLength: 2000000000}, short: {type: string, minLength: -1}}}}}}
+                  responses: {'204': {description: Kept}}
+            """, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output, "--technique", "boundary-values", "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("POST /codes code : valeur limite non générée : le contrat demande un texte de plus de 100 000 caractères", run.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -288,4 +396,33 @@ public sealed class GenerateCommandTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(workspace, recursive: true);
+
+    private string FilmsGraph(string? schema = null)
+    {
+        var file = Path.Combine(workspace, "films-graph.graphql");
+        File.WriteAllText(file, schema ?? """
+            # microcksId: films-graph : 1.0.0
+            type Query { film(id: ID!): Film films(genre: Genre!): [Film!]! }
+            type Subscription { added: Film }
+            type Film { id: ID! genre: Genre }
+            enum Genre { DRAMA COMEDY }
+            """);
+        return file;
+    }
+
+    private string OrdersEvents()
+    {
+        var file = Path.Combine(workspace, "orders-events.yaml");
+        File.WriteAllText(file, """
+            asyncapi: 2.6.0
+            info: {title: orders-events, version: 1.0.0}
+            channels:
+              orders/created:
+                subscribe: {message: {name: OrderCreated, payload: {type: object, required: [amount], properties: {amount: {type: integer, minimum: 1, maximum: 1000}}}}}
+              orders/{region}/closed:
+                parameters: {region: {schema: {type: string}}}
+                subscribe: {message: {name: OrderClosed, payload: {type: object, properties: {id: {type: integer}}}}}
+            """);
+        return file;
+    }
 }

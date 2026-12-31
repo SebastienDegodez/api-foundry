@@ -12,6 +12,8 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record DeclaredErrorDesigner : IExampleTechnique
 {
+    public ExampleLabel Label => ExampleLabel.Of(Technique.DeclaredError);
+
     public ExampleDesign Design(ContractOperation operation, ValueResolution resolution) =>
         operation.ErrorDesign(resolution).Plus(new ExampleDesign(new ExampleSet([]), [], [.. new[] { operation.Notice() }.OfType<DesignNotice>()]));
 }

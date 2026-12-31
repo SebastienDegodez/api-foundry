@@ -103,10 +103,9 @@ describe('useAuditCorrectionViewModel', () => {
     expect(setup(aCorrection({ target: { forge: '', repository: '', base: '' }, branch: '', deliverable: false })).result.current.chips.target).toBeNull();
   });
 
-  it('leaves out the branch before there is one, names a crumb of another screen and the forge of the repository', () => {
-    const vm = setup(aCorrection({ branch: '', target: { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' } }), {}, { crumb: 'Traffic' }).result.current;
+  it('leaves out the branch before there is one, and names the forge of the repository', () => {
+    const vm = setup(aCorrection({ branch: '', target: { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' } })).result.current;
     expect(vm.chips.target).toEqual({ repository: 'contoso/Payments/order-api', base: 'develop', branch: null });
-    expect(vm.crumb).toBe('Traffic');
     expect(vm.pullRequest?.text).toBe('Open PR on Azure DevOps');
   });
 

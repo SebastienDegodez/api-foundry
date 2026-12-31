@@ -468,7 +468,8 @@ internal sealed record StoredRepository(string Forge, string Name)
 /// A comparison of a version proposed before its merge (FR-301): the API, the pull request that proposes it (its
 /// repository with its forge, number, address and head commit), the two versions and the prints of their shapes, the date
 /// of the comparison and of the merge (absent while proposed), whether the classification was unavailable, and the changes
-/// by operation as <c>diff.classifier v1</c> gave them.
+/// by operation as <c>diff.classifier v1</c> gave them; what it did not compare, and how many such places are not named, absent when it
+/// compared everything.
 /// </summary>
 internal sealed record StoredComparison(
     string Api,
@@ -484,7 +485,9 @@ internal sealed record StoredComparison(
     string ComparedAt,
     bool Unavailable,
     List<StoredOperationChanges> Operations,
-    string? MergedAt = null)
+    string? MergedAt = null,
+    List<StoredUncomparedPlace>? NotCompared = null,
+    int? OthersNotCompared = null)
 {
     internal static StoredComparison Of(VersionComparison comparison)
     {
@@ -496,7 +499,9 @@ internal sealed record StoredComparison(
             outcome.Basis.Versions.Current.Value, outcome.Basis.Versions.Proposed.Value, outcome.Basis.Print.Current.Digest, outcome.Basis.Print.Proposed.Digest,
             StoreFiles.InstantText(state.ComparedAt), outcome.Findings.Operations.Unavailable,
             [.. outcome.Findings.Operations.Select(StoredOperationChanges.Of)],
-            state.MergedAt is { } mergedAt ? StoreFiles.InstantText(mergedAt) : null);
+            state.MergedAt is { } mergedAt ? StoreFiles.InstantText(mergedAt) : null,
+            outcome.Findings.Operations.NotCompared.AreNone() ? null : [.. outcome.Findings.Operations.NotCompared.Named.Select(StoredUncomparedPlace.Of)],
+            outcome.Findings.Operations.NotCompared.Others is > 0 and var others ? others : null);
     }
 
     internal VersionComparison Comparison() => new(
@@ -507,17 +512,32 @@ internal sealed record StoredComparison(
             new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
             new ComparisonFindings(
                 new ComparisonState(StoreFiles.Instant(ComparedAt), MergedAt is { } mergedAt ? StoreFiles.Instant(mergedAt) : null),
-                Unavailable ? ChangedOperations.Unclassified : ChangedOperations.Of(Operations.Select(operation => operation.Operation())))));
+                Unavailable ? ChangedOperations.Unclassified : ChangedOperations.Of(Operations.Select(operation => operation.Operation()))
+                    .Beside(new UncomparedPlaces([.. (NotCompared ?? []).Select(place => place.Place())], OthersNotCompared ?? 0)))));
 }
 
-/// <summary>The changes of one operation: its verb and path, its <c>operationId</c> when a contract gives one, and each change.</summary>
-internal sealed record StoredOperationChanges(string Key, List<StoredChange> Changes, string? Identifier = null)
+/// <summary>A place a comparison did not compare: its operation, its part, its location, why, and the language or the reference that explains it.</summary>
+internal sealed record StoredUncomparedPlace(string Key, string Part, List<string> Location, string Kind, string Value)
+{
+    internal static StoredUncomparedPlace Of(UncomparedPlace place) => new(
+        place.Operation.Value, place.Site.Place.Part.Text, [.. place.Site.Place.Location], place.Site.Facet.Kind.Text, place.Site.Facet.Value.Text);
+
+    internal UncomparedPlace Place() => new(new OperationKey(Key), new ChangeSite(
+        new ChangePlace(new MessagePart(Part), [.. Location]), new ChangeFacet(new ChangeKind(Kind), new ChangeValue(Value))));
+}
+
+/// <summary>
+/// The changes of one operation: its verb and path, its <c>operationId</c> when a contract gives one, and each change; the other names of
+/// the same side of a channel, absent when it has none.
+/// </summary>
+internal sealed record StoredOperationChanges(string Key, List<StoredChange> Changes, string? Identifier = null, List<string>? Others = null)
 {
     internal static StoredOperationChanges Of(ChangedOperation operation) =>
-        new(operation.Name.Key.Value, [.. operation.Changes.Select(StoredChange.Of)], operation.Name.Identifier?.Text);
+        new(operation.Name.Key.Value, [.. operation.Changes.Select(StoredChange.Of)], operation.Name.Identifier?.Text,
+            operation.Name.Identifier is { Others.Count: > 0 } identifier ? [.. identifier.Others] : null);
 
     internal ChangedOperation Operation() =>
-        new(new OperationName(new OperationKey(Key), Identifier is null ? null : new OperationId(Identifier)), new OperationChanges(Changes.Select(change => change.Change())));
+        new(new OperationName(new OperationKey(Key), Identifier is null ? null : new OperationId(Identifier) { Others = [.. Others ?? []] }), new OperationChanges(Changes.Select(change => change.Change())));
 }
 
 /// <summary>One change as <c>diff.classifier v1</c> gave it.</summary>

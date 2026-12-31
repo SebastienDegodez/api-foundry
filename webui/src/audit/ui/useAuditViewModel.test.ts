@@ -89,7 +89,7 @@ describe('useAuditViewModel', () => {
         levels: [{ kind: 'error', text: '1 error' }, { kind: 'warning', text: '2 warnings' }] },
       { key: refunds, selected: false, api: 'Refunds API 2.0.0', source: null, types: '', levels: [] }]);
     expect(vm.contract).toMatchObject({
-      title: 'Payments API 1.0.0', sarif: `http://foundry/api/audits/sarif?contract=${encodeURIComponent(payments)}`, clean: null, uncorrectable: null,
+      title: 'Payments API 1.0.0', sarif: { address: `http://foundry/api/audits/sarif?contract=${encodeURIComponent(payments)}`, note: null }, clean: null, uncorrectable: null,
       levels: [{ text: '1 error' }, { text: '2 warnings' }], fix: { text: 'Fix 1 finding', disabled: false },
       groups: [{ key: 'design', title: 'Design', count: 1, findings: [{
         key: '0', why: 'The schema does not exist.', rule: 'Rule audit.references v1', where: { text: 'POST /payments', code: true }, places: [],
@@ -415,5 +415,17 @@ describe('useAuditViewModel', () => {
     expect(other.result.current.contracts.some(contract => contract.selected)).toBe(false);
     expect(other.result.current.contract).toBeNull();
     expect(other.result.current.reading).toBe(false);
+  });
+
+  it('opens on the type of finding another screen leads here for, and on every type when it has none (#1165 AC-02)', async () => {
+    const hook = setup({}, { openingType: 'security' });
+    await ready(hook);
+    expect(hook.result.current.types.map(type => type.chosen)).toEqual([false, true, false]);
+    expect(hook.result.current.contracts.map(contract => contract.api)).toEqual(['Payments API 1.0.0']);
+    hook.unmount();
+    const gone = setup({}, { openingType: 'traffic' });
+    await ready(gone);
+    expect(gone.result.current.types.map(type => type.chosen)).toEqual([true, false, false]);
+    expect(gone.result.current.contracts).toHaveLength(2);
   });
 });

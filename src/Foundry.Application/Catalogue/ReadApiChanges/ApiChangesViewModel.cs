@@ -13,6 +13,12 @@ public sealed record ApiChangesViewModel
 
     public IReadOnlyList<VersionComparisonViewModel> Comparisons { get; }
 
+    /// <summary>Whether it is an Events API: its operations are the sides of its channels, and its changes those of its messages.</summary>
+    public bool Events { get; init; }
+
+    /// <summary>Whether it is a GraphQL API: its operations are its queries, its mutations, its subscriptions and the types they use.</summary>
+    public bool GraphQl { get; init; }
+
     /// <summary>The API has no comparison and Microcks holds no other version of its name: « première version, rien à comparer ».</summary>
     public bool FirstVersion { get; init; }
 

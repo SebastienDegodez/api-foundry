@@ -35,8 +35,11 @@ public sealed class InternalCatalogue
     /// <summary>The versions the passes saw in force (FR-405).</summary>
     public VersionsInForce InForce => pass.InForce;
 
-    /// <summary>The most recent comparison of this API; none while no pull request proposes a version of it (FR-301).</summary>
-    public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).FirstOrDefault();
+    /// <summary>
+    /// The most recent comparison of this API with another version; none while no pull request proposes one (FR-301): a change that keeps
+    /// the version, as a GraphQL API often makes, has no old version to leave.
+    /// </summary>
+    public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).Latest().FirstOrDefault();
 
     /// <summary>Since when the version this comparison proposes is available on the mock; none while Microcks does not hold it (FR-305).</summary>
     public DateTimeOffset? AvailableSince(VersionComparison comparison) => Availabilities.Since(comparison.Replayed());
@@ -152,13 +155,14 @@ public sealed class InternalCatalogue
 
     /// <summary>
     /// What the replays write from: the most recent comparison of each version proposed, its pull request still open, of an
-    /// API this catalogue holds, whose version in force has a verified example of an operation the new version keeps.
+    /// REST API this catalogue holds, whose version in force has a verified example of an operation the new version keeps: a
+    /// replay sends requests, which an Events API does not receive.
     /// </summary>
     private IEnumerable<ReplaySource> Sources() =>
         Comparisons
             .Where(comparison => !comparison.IsMerged())
             .DistinctBy(comparison => comparison.Replayed())
-            .Select(comparison => Entries.Named(comparison.Api()) is { } entry ? new ReplaySource(comparison, entry) : null)
+            .Select(comparison => Entries.Named(comparison.Api()) is { } entry && entry.Api.HasOpenApiContract() ? new ReplaySource(comparison, entry) : null)
             .OfType<ReplaySource>()
             .Where(source => !source.Selection().IsEmpty());
 

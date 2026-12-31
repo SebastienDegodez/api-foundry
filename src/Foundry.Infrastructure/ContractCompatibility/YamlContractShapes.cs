@@ -20,11 +20,11 @@ internal sealed class YamlContractShapes(long factLimit) : IContractShapes
     /// <summary>The most facts a shape holds whatever the length of its text, so a contract padded with text cannot buy itself a shape larger than the heap.</summary>
     public const long FactLimit = 250_000;
 
+    /// <summary>The setting that changes <see cref="FactLimit"/>.</summary>
+    internal const string FactLimitSetting = "foundry.compatibility.max-facts";
+
     /// <summary>The largest text compared, in code points: no YAML beyond 3 MiB is read, so a larger contract is too large, never unreadable.</summary>
     private const int CodePointLimit = 3 * 1024 * 1024;
-
-    private const int FactsPerCharacter = 4;
-    private const int FactAllowance = 10_000;
 
     public YamlContractShapes()
         : this(FactLimit)
@@ -33,15 +33,14 @@ internal sealed class YamlContractShapes(long factLimit) : IContractShapes
 
     /// <summary>The reader of the host: its fact limit is <c>foundry.compatibility.max-facts</c>, <see cref="FactLimit"/> by default.</summary>
     internal static YamlContractShapes From(IConfiguration configuration) =>
-        new(FoundrySettings.LargeNumber(configuration, "foundry.compatibility.max-facts", FactLimit));
+        new(FoundrySettings.LargeNumber(configuration, FactLimitSetting, FactLimit));
 
     public ContractShape Shape(string content)
     {
         var nodes = new ShapeNodes();
         var root = Bounded(content, nodes);
-        var budget = Math.Min((long)FactsPerCharacter * content.Length + FactAllowance, factLimit);
         var version = nodes.Text(nodes.Child(root, "info"), "version") ?? string.Empty;
-        return new ContractShape(new ContractVersion(version), new ShapeFacts(new ShapeWalk(root, budget, nodes).Facts()));
+        return new ContractShape(new ContractVersion(version), new ShapeFacts(new ShapeWalk(root, ShapeBudget.FactsOf(content, factLimit), nodes).Facts()));
     }
 
     /// <summary>

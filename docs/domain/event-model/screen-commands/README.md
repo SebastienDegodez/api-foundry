@@ -3,7 +3,7 @@
 Everything a screen does, the CLI does too (E5.4, « L'IHM ne fait rien que la CLI ne sache faire »). Beyond `foundry generate`, `foundry audit` and `foundry review`, a pipeline runs the actions of these screens on the shared Foundry instance:
 
 - Sources: the HAR import.
-- Contract vs traffic: the divergences.
+- Quality: the divergences (type Traffic).
 - Workflows: from traffic, and completing an Arazzo document.
 - Audit: the correction.
 - Delivery preview: the pull request.
@@ -28,7 +28,7 @@ Trigger: a pipeline step running one of the commands below.
 | Command | Screen and endpoint | Use case | Exit code |
 | --- | --- | --- | --- |
 | `foundry traffic --har <file>` | Sources, zone 3; `POST /api/traffic/har` | `ImportHarFile` ([HAR import](../har-import/README.md)) | 0 imported; 1 refused (a credential in the file, too large) |
-| `foundry divergences [--api <name>:<version>]` | Contract vs traffic; `GET /api/traffic/divergences` | `ListFieldDivergences` ([field divergences](../field-divergences/README.md)) | 2 when a divergence is listed; 1 when none is but a contract was not reached; 0 otherwise, an API not observed included |
+| `foundry divergences [--api <name>:<version>]` | Quality, type Traffic; `GET /api/traffic/divergences` | `ListFieldDivergences` ([field divergences](../field-divergences/README.md)) | 2 when a divergence is listed; 1 when none is but a contract was not reached; 0 otherwise, an API not observed included |
 | `foundry workflows --from-traffic --contract <file> [--header <name>]` | Workflows, « Build from traffic »; `POST /api/workflows/traffic`, then `/file` with the preview's digest | `PreviewTrafficWorkflows`, `DownloadTrafficWorkflow` ([traffic workflows](../traffic-workflows/README.md)) | 0 every workflow written; 2 when its checks fail, and that file is not written |
 | `foundry workflows --arazzo <file> --contract <file>` | Workflows, « Complete the examples »; `POST /api/workflows/arazzo-examples` | `GenerateArazzoExamples` ([Arazzo examples](../arazzo-examples/README.md)) | 0, with the proposal submitted when an example is new |
 | `foundry correction --contract <key> [--open]` | Audit, zone 4; `GET /api/audits/correction`, then `POST …/pull-request` with the preview's digest | `PreviewContractCorrection`, `OpenContractCorrectionPullRequest` ([contract correction](../contract-correction/README.md)) | 0; 2 when its checks fail; 1 refused (a secondary source, a correction changed since) |

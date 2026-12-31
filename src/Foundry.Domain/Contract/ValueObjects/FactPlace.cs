@@ -5,19 +5,37 @@ namespace Foundry.Domain.Contract;
 /// <summary>
 /// Where a fact of a contract's shape sits (E1.14): the operation (<c>POST /orders</c>), then <c>request</c> or the
 /// response status (<c>201</c>), then the place and name of a parameter (<c>query</c>, <c>limit</c>) or <c>body</c> and
-/// the names of the properties, <c>[]</c> for the items of an array.
+/// the names of the properties, <c>[]</c> for the items of an array. For an Events API: the side of a channel
+/// (<c>SEND orders/created</c>, <c>RECEIVE orders/cancel</c>), then <c>sends</c> or <c>receives</c>, the message, and
+/// <c>payload</c> or <c>header</c> with the names of the fields. For a GraphQL API: an operation (<c>QUERY film</c>) or a type
+/// (<c>TYPE Film</c>), then <c>input</c> for what the client sends or <c>output</c> for what it reads, then the names of the fields,
+/// <c>()</c> before that of an argument.
 /// </summary>
 public sealed record FactPlace
 {
     private const string RequestSegment = "request";
+    private const string SendsSegment = "sends";
+    private const string ReceivesSegment = "receives";
+    private const string SendsKey = "SEND ";
+    private const string ReceivesKey = "RECEIVE ";
+    private const string UnsaidKey = "CHANNEL ";
+    private const string SentSegment = "input";
+    private const string ReadSegment = "output";
+    private const string ArgumentsSegment = "()";
+    private const string TypeKey = "TYPE ";
     private const char Between = '\u0000';
 
     public FactPlace(IEnumerable<string> segments) => Segments = [.. segments];
 
     public IReadOnlyList<string> Segments { get; }
 
-    /// <summary>A response from its status on; a request otherwise, the operation itself included.</summary>
-    public MessageFlow Flow => Segments.Count < 2 || Segments[1] == RequestSegment ? MessageFlow.Request : MessageFlow.Response;
+    /// <summary>
+    /// A response from its status on, and a message the API sends; a request otherwise, a message the API receives and the
+    /// operation itself included. In a GraphQL schema, what the client sends is a request, the argument of a field it reads included.
+    /// </summary>
+    public MessageFlow Flow => Segments is [_] or [_, RequestSegment or ReceivesSegment or SentSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..]
+        ? MessageFlow.Request
+        : MessageFlow.Response;
 
     /// <summary>The operation, written <c>VERB /path</c>.</summary>
     public string Operation => Segments[0];
@@ -33,6 +51,45 @@ public sealed record FactPlace
 
     /// <summary>The place of an operation.</summary>
     public static FactPlace Of(OperationKey operation) => new([operation.Value]);
+
+    /// <summary>The place of a channel on the side the API sends on.</summary>
+    public static FactPlace OfSent(string address) => new([SendsKey + address]);
+
+    /// <summary>The place of a channel on the side the API receives on.</summary>
+    public static FactPlace OfReceived(string address) => new([ReceivesKey + address]);
+
+    /// <summary>The place of a channel whose direction the contract does not say.</summary>
+    public static FactPlace OfUnsaid(string address) => new([UnsaidKey + address]);
+
+    /// <summary>The two sides a channel whose direction the contract does not say may be; none for any other place.</summary>
+    public IReadOnlyList<FactPlace> Sides() => Operation.StartsWith(UnsaidKey, StringComparison.Ordinal)
+        ? [OfSent(Operation[UnsaidKey.Length..]), OfReceived(Operation[UnsaidKey.Length..])]
+        : [];
+
+    /// <summary>The place of a message of this side of a channel.</summary>
+    public FactPlace Message(string name) =>
+        Then(Operation.StartsWith(ReceivesKey, StringComparison.Ordinal) ? ReceivesSegment : SendsSegment).Then(name);
+
+    /// <summary>The place of a type of a GraphQL schema.</summary>
+    public static FactPlace OfType(string name) => new([TypeKey + name]);
+
+    /// <summary>Whether it is in a type of a GraphQL schema, rather than in an operation.</summary>
+    public bool IsOfAType() => Operation.StartsWith(TypeKey, StringComparison.Ordinal);
+
+    /// <summary>The place of the operation or of the type it is in.</summary>
+    public FactPlace Whole() => new([Operation]);
+
+    /// <summary>What the client sends to this operation, or as this type.</summary>
+    public FactPlace Sent() => Then(SentSegment);
+
+    /// <summary>What the client reads from this operation, or of this type.</summary>
+    public FactPlace Read() => Then(ReadSegment);
+
+    /// <summary>The argument of this name, of the operation or of the field at this place.</summary>
+    public FactPlace Argument(string name) => Then(ArgumentsSegment).Then(name);
+
+    /// <summary>Whether this other place, under this one, is that of an argument of what is here, or in it.</summary>
+    internal bool HasAsArgument(FactPlace other) => other.Segments.Skip(Segments.Count).Contains(ArgumentsSegment);
 
     /// <summary>The request of this operation's place.</summary>
     public FactPlace Request() => Then(RequestSegment);

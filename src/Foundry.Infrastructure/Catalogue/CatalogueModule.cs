@@ -160,7 +160,8 @@ public static class CatalogueModule
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
-        services.TryAddSingleton<IImportedContracts>(provider => new TestDesignImportedContracts(WholeTextsOf(provider)));
+        services.TryAddSingleton<IImportedContracts>(provider => new ImportedContractsOfEveryKind(
+            new TestDesignImportedContracts(WholeTextsOf(provider)), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IDesignGraphQl>()));
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
@@ -397,9 +398,20 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => new ReadEventChannelUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<IKeptEventChannelsGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ListEventChannelsUseCase>();
+        // The queries and the mutations Microcks serves for a GraphQL API, read by Test design, and its schema, described by Contract governance.
+        services.TryAddSingleton(_ => MicrocksGraphQlOf(configuration));
+        services.TryAddSingleton<IDesignGraphQl, GraphQlOfDesign>();
+        services.TryAddSingleton<IGraphQlDescriptions, GraphQlSchemaDescriptions>();
+        services.TryAddSingleton<IContractGraphQl, ContractGraphQlDescriptions>();
+        services.TryAddSingleton(provider => (IKeptGraphQlGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.TryAddSingleton<ListGraphQlOperationsUseCase>();
+        services.TryAddSingleton(provider => new ReadGraphQlOperationUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            provider.GetRequiredService<IKeptGraphQlGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         // The contract a person downloads is read as them (PRD-access A1.5), as that of a REST API.
         services.TryAddSingleton<IEventContractTextsGateway>(provider => new EventContractTexts(
             new EventContractsOfDesign(MicrocksEventContractsOf(configuration, provider.GetService<PersonMicrocksToken>()))));
+        services.TryAddSingleton<IGraphQlSchemaTextsGateway>(provider => new GraphQlSchemaTexts(
+            new GraphQlOfDesign(MicrocksGraphQlOf(configuration, provider.GetService<PersonMicrocksToken>()))));
         // The contract a person asks for is read as them (PRD-access A1.5); the pass that describes the operations reads what Microcks holds of every API.
         services.TryAddSingleton<IApiContractTextsGateway>(provider => TextsReadIn(provider.GetRequiredService<IMicrocksContractsGateway>(), provider));
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
@@ -442,7 +454,7 @@ public static class CatalogueModule
             provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new DownloadContractUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
-            provider.GetRequiredService<IEventContractTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IEventContractTextsGateway>(), provider.GetRequiredService<IGraphQlSchemaTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         // EP-006-S10: the contract open to a partner company, for the client its people generate, at the address they reach.
         var partnerMocks = PartnerMockSettings.AddressOf(configuration);
         services.TryAddSingleton<IPartnerClientContractSources, PartnerClientContractSources>();
@@ -528,10 +540,10 @@ public static class CatalogueModule
 
     private static ImportedContractTextsOfDesign WholeTextsOf(IServiceProvider provider) => new(WholeMicrocksOf(provider));
 
-    private static TextsWithEventMocks TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
-        new(new TextsWithEventContracts(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
+    private static TextsWithGraphQl TextsReadIn(IMicrocksContractsGateway microcks, IServiceProvider provider) =>
+        new(new TextsWithEventMocks(new TextsWithEventContracts(new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), provider.GetRequiredService<IContractOperations>(),
             provider.GetRequiredService<IDesignEventOperations>()), provider.GetRequiredService<IDesignEventContracts>(), provider.GetRequiredService<IContractChannels>()),
-            provider.GetRequiredService<IDesignEventMocks>());
+            provider.GetRequiredService<IDesignEventMocks>()), provider.GetRequiredService<IDesignGraphQl>(), provider.GetRequiredService<IContractGraphQl>());
 
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
@@ -562,18 +574,22 @@ public static class CatalogueModule
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var guides = provider.GetRequiredService<KeepApiGuidesUseCase>();
         var cards = provider.GetRequiredService<KeepAgentCardsUseCase>();
+        // The calls are counted whatever failed for the operations of one API.
+        var ofEachApi = StepsOf(
+            async (pass, stopping) => await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping),
+            async (pass, stopping) => await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping));
         var steps = StepsOf(
         [
             async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
-            async (pass, stopping) =>
-            {
-                await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
-                await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
-                await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
-                await replayTests.HandleAsync(new ProjectReplayTestsCommand(pass), stopping);
-                await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
-                await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping);
-            },
+            ThenWhateverIsUncompared(
+                (pass, stopping) => project.HandleAsync(new ProjectCatalogueCommand(pass), stopping),
+                async (pass, stopping) =>
+                {
+                    await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
+                    await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
+                    await replayTests.HandleAsync(new ProjectReplayTestsCommand(pass), stopping);
+                    await ofEachApi(pass, stopping);
+                }),
             async (pass, stopping) => await published.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping),
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
@@ -589,6 +605,25 @@ public static class CatalogueModule
             }
         }, stopping);
     }
+
+    /// <summary>
+    /// The projection, then what reads the catalogue it wrote, even when some proposed versions could not be compared, told after
+    /// (<see cref="VersionsNotComparedException"/>); any other failure wrote nothing, and nothing follows.
+    /// </summary>
+    internal static Func<PassId, CancellationToken, Task> ThenWhateverIsUncompared(Func<PassId, CancellationToken, Task> projection, Func<PassId, CancellationToken, Task> following) => async (pass, stopping) =>
+    {
+        var told = Task.CompletedTask;
+        try
+        {
+            await projection(pass, stopping);
+        }
+        catch (VersionsNotComparedException uncompared)
+        {
+            told = Task.FromException(uncompared);
+        }
+
+        await StepsOf(following, (_, _) => told)(pass, stopping);
+    };
 
     /// <summary>
     /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
@@ -653,6 +688,10 @@ public static class CatalogueModule
     /// <summary>The AsyncAPI contract Microcks holds for an Events API, read as its operations are.</summary>
     private static IMicrocksEventContractsGateway MicrocksEventContractsOf(IConfiguration configuration, PersonMicrocksToken? asking = null) =>
         MicrocksReadsOf(configuration, asking) is { } reads ? new MicrocksRestEventOperations(reads) : new NoMicrocks();
+
+    /// <summary>The operations Microcks serves for a GraphQL API and its schema, read as the operations of an Events API are.</summary>
+    private static IMicrocksGraphQlGateway MicrocksGraphQlOf(IConfiguration configuration, PersonMicrocksToken? asking = null) =>
+        MicrocksReadsOf(configuration, asking) is { } reads ? new MicrocksRestGraphQl(reads) : new NoMicrocks();
 
     /// <summary>The examples Microcks holds of the messages of an Events API and how it sends them, read as its operations are.</summary>
     private static IMicrocksEventMocksGateway MicrocksEventMocksOf(IConfiguration configuration) =>

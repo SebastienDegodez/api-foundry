@@ -180,6 +180,12 @@
     <!-- EP-003-S02: the versions of acme-payments and geo-referential its pull requests propose, and what diff.classifier v1 gives. -->
     <None Include="../Resources/reference/api-changes/*"
           Link="ApiChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The versions of orders-events its pull requests propose. -->
+    <None Include="../Resources/reference/event-changes/*"
+          Link="EventChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The schema of films-graph its pull requests change, and the same schema written otherwise. -->
+    <None Include="../Resources/reference/graphql-changes/*"
+          Link="GraphQlChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- #624: the contracts of the POC, Foundry's proposals and the files merge-examples.py of the toolkit gives. -->
   <ItemGroup>

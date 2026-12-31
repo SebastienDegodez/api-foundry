@@ -46,7 +46,9 @@
             "checkout-service"
           ],
           "samples": null,
-          "replayed": null
+          "replayed": null,
+          "channel": null,
+          "graphQl": null
         },
         {
           "operation": "createOrder",
@@ -74,7 +76,9 @@
           ],
           "consumers": [],
           "samples": null,
-          "replayed": null
+          "replayed": null,
+          "channel": null,
+          "graphQl": null
         },
         {
           "operation": "getOrderTracking",
@@ -92,16 +96,24 @@
           ],
           "consumers": [],
           "samples": null,
-          "replayed": null
+          "replayed": null,
+          "channel": null,
+          "graphQl": null
         }
       ],
-      "replay": null
+      "replay": null,
+      "notCompared": {
+        "places": [],
+        "others": 0
+      }
     }
   ],
   "firstVersion": false,
   "importedAt": "2026-12-01T08:00:00+00:00",
   "verifiedAt": "2026-12-09T08:00:00+00:00",
   "stale": false,
+  "events": false,
+  "graphQl": false,
   "page": {
     "number": 1,
     "size": 30,

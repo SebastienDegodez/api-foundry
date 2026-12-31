@@ -50,7 +50,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
 
     /// <summary>
     /// The comparisons a pass keeps: each merged one only until a more recent comparison of the same API, which replaces it as
-    /// others were in <paramref name="previous"/>.
+    /// others were in <paramref name="previous"/>; one that keeps the version in force replaces no change of version.
     /// </summary>
     public static VersionComparisons KeptOf(IEnumerable<VersionComparison> compared, VersionComparisons previous)
     {
@@ -66,8 +66,8 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     public VersionComparisons ToldOf(ApiName api, ServiceEndAnnouncements ends, DateOnly today) =>
         new(comparisons.Concat(Replaced.Where(comparison => comparison.Breaks())).Where(comparison => comparison.Api() == api && comparison.IsTold(ends.Until(comparison.Versions().Current), today)));
 
-    /// <summary>The most recent comparison of each API, the one the « Changements » page and the calendar read first (FR-305).</summary>
-    public VersionComparisons Latest() => new(comparisons.DistinctBy(comparison => comparison.Api()));
+    /// <summary>The most recent comparison of each API with another version, the one its calendar reads (FR-305).</summary>
+    public VersionComparisons Latest() => new(comparisons.Where(comparison => !comparison.KeepsItsVersion()).DistinctBy(comparison => comparison.Api()));
 
     /// <summary>
     /// Whether a comparison kept of this API breaks a consumer (EP-001-S21, Q2): a version proposed still open, or merged
@@ -136,10 +136,10 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
 
     /// <summary>
     /// Whether this version of the API is only proposed (FR-405): a pull request proposes it and none of those that proposed
-    /// it was merged.
+    /// it was merged. One that keeps the version it compares with changes the version in force, it proposes none.
     /// </summary>
     public bool OnlyPropose(ApiIdentity version) =>
-        comparisons.Any(comparison => comparison.Replayed() == version) && !Merge(version);
+        comparisons.Any(comparison => comparison.Replayed() == version && !comparison.KeepsItsVersion()) && !Merge(version);
 
     /// <summary>Whether a merged pull request proposed this version of the API (FR-405).</summary>
     public bool Merge(ApiIdentity version) => comparisons.Any(comparison => comparison.Replayed() == version && comparison.IsMerged());

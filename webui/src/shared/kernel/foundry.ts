@@ -167,7 +167,7 @@ export type SetupChoices = {
 };
 
 // GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it has no owner (<common>), the caller's team's
-// own, whether that team may change it (API ownership rule), and its Microcks labels.
+// own, whether that team may change it (API ownership rule), its Microcks labels, and whether it is an API of events (AsyncAPI) or of GraphQL (E1.11).
 export type ImportedApi = {
   name: string;
   version: string;
@@ -176,10 +176,13 @@ export type ImportedApi = {
   mine: boolean;
   changeable: boolean;
   labels: string[];
+  events?: boolean;
+  graphQl?: boolean;
 };
 
-// POST /api/contracts, GET /api/microcks/apis/{name}/{version}: a contract read, with its operation keys.
-export type ContractOverview = { apiName: string; apiVersion: string; operations: string[] };
+// POST /api/contracts, GET /api/microcks/apis/{name}/{version}: a contract read, with its operation keys, and whether
+// it describes messages (AsyncAPI, E1.11) instead of calls.
+export type ContractOverview = { apiName: string; apiVersion: string; operations: string[]; events?: boolean; graphQl?: boolean };
 
 // The contract a generation reads: an API Microcks imported, else a file.
 export type ContractSource = { kind: 'imported'; name: string; version: string } | { kind: 'file'; file: File };
@@ -238,6 +241,8 @@ export type ReviewedProposal = {
   thresholdInvalid: boolean;
   weights: string;
   automaticAcceptance: boolean;
+  // As the catalogue names it: EVENT when the examples are of messages (AsyncAPI), GRAPHQL of queries and mutations (E1.11).
+  protocol: 'REST' | 'EVENT' | 'GRAPHQL';
 };
 
 // GET /api/proposals/{id}/automatic-merge (E4.3): whether the team allows it and where the merge of the pull request
@@ -534,18 +539,11 @@ export type Catalogue = {
   recentChanges: RecentChange[];
   // What Foundry counts under the filters chosen (EP-001-S19): none from a Foundry that does not count yet.
   counts?: CatalogueCounts | null;
-  // The « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20); none before the first pass.
-  reliability?: CatalogueReliability | null;
   // The divergences no team accepted, the most recently seen first, ten at most (EP-001-S21).
   recentDivergences?: RecentDivergence[];
   // The team spaces of the person who asks, whose APIs « Mes API » lists (FR-501); none from a Foundry that does not say it yet.
   myTeams?: string[];
 };
-// A count among a total: « 21 / 24 ».
-export type CatalogueShare = { count: number; of: number };
-// The REST contracts confronted with the recette traffic of the window among those with a contract, the examples verified in
-// Microcks, the APIs with an owner among every API (EP-001-S20, FR-102, FR-104): Foundry's counts.
-export type CatalogueReliability = { trafficConfronted: CatalogueShare; replayedExamples: number; owned: CatalogueShare };
 // The APIs listed and the teams that own them, and how many APIs each scope keeps under the other filters chosen
 // (EP-001-S19, FR-101): Foundry's counts, the page counts nothing again.
 export type CatalogueCounts = { apis: number; teams: number; scopes: Record<CatalogueScope, number> };
@@ -592,6 +590,16 @@ export type TrafficSamples = { samples: number; calls: number; sampledAt: string
 // failing, the traffic samples replayed and refused, and the calls the refused ones represent; counts only (NFR-02). Null
 // while no test replayed anything of it.
 export type ReplayedImpact = { examples: number; failedExamples: number; samples: number; refusedSamples: number; refusedCalls: number };
+// One side of a channel of an Events API: its address, and whether the API sends or receives there, as far as the contract says.
+export type ChannelSide = { address: string; direction: string };
+// What was not compared of an Events contract, and why: a content in a language Foundry does not read (« format », « Avro »), a
+// part the contract does not hold (« elsewhere », its reference), a channel without direction (« unsaid »); of a GraphQL schema, a
+// type it names without declaring it (« undeclared »).
+export type UncomparedPlace = { channel: ChannelSide | null; location: string[]; kind: string; value: string };
+export type UncomparedPlaces = { places: UncomparedPlace[]; others: number };
+// What of a GraphQL schema changes: a « query », a « mutation », a « subscription » or a « type », its name; for a type, the first
+// operations that lead to it (« QUERY film »), and how many others.
+export type GraphQlElement = { kind: string; name: string; calls: string[]; otherCalls: number };
 export type OperationChanges = {
   operation: string;
   key: string;
@@ -599,6 +607,10 @@ export type OperationChanges = {
   consumers: string[];
   samples?: TrafficSamples | null;
   replayed?: ReplayedImpact | null;
+  // The side of the channel the operation is, of an Events API.
+  channel?: ChannelSide | null;
+  // What of the schema it is, of a GraphQL API.
+  graphQl?: GraphQlElement | null;
 };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
@@ -613,6 +625,8 @@ export type VersionComparison = {
   // The replay of the version proposed (FR-302): its pull request, when it was opened, how many verified examples it writes,
   // how many it leaves out because their operation is removed, and since when they are on the mock; null while none.
   replay: VersionReplay | null;
+  // The first places that were not compared, and how many others.
+  notCompared?: UncomparedPlaces;
 };
 // testedAt: when the last replay test the team's CI launched in Microcks was launched; null while none was read.
 export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null; testedAt?: string | null };
@@ -623,6 +637,10 @@ export type ApiChanges = {
   importedAt: string | null;
   verifiedAt: string | null;
   stale: boolean;
+  // Whether it is an Events API, whose operations are the sides of its channels.
+  events?: boolean;
+  // Whether it is a GraphQL API, whose operations are those of its schema and the types they use.
+  graphQl?: boolean;
 };
 // GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull
 // request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each
@@ -729,11 +747,9 @@ export type ScoreMove = { at: string; version: string; cause: 'contract' | 'grid
 // GET /api/portal/apis/{name}/scoring: whether the score is the one of the last contract, whose version it tells. To do or failed, it is not;
 // failed, its owner team alone may have it tried again (POST .../scoring/restart).
 export type Scoring = { version: string; state: 'to-do' | 'done' | 'verified' | 'failed'; canRestart: boolean };
-// GET /api/portal/scores: the status of every API whose points the person may read, by name, for « Qualité » of the
-// catalogue; an API without points is not among them.
-// The status is to confirm while it is only kept until a date, since the grid changed.
-export type AudienceStatus = Pick<AudienceScore, 'percent' | 'status'> & { keptUntil?: string | null };
-export type ApiScore = { api: string; agents: AudienceStatus; humans: AudienceStatus; contribution?: Pick<FamilyPoints, 'earned' | 'possible'> | null };
+// GET /api/agent-findings: each criterion the contract of an API of the team space does not meet in full for the agents, that its audit does
+// not tell; the first places where something lacks, none when it is the contract itself. Never its points.
+export type AgentFinding = { apiName: string; apiVersion: string; criterion: string; count: number; places: string[] };
 // GET /api/portal/apis/{name}/guides: the guides the owner team wrote for its API in its repository, in its order, never verified; what
 // was left out of them, and both limits, for that team only (null for anyone else, and when nothing was);
 // for it only too, whether a private API of the same folder keeps them from the other teams.
@@ -835,6 +851,76 @@ export type EventChannelPage = {
   microcksUrl: string | null;
   // Null until a pass reads the mock of the operation.
   mock: EventMock | null;
+};
+// The queries and mutations of a GraphQL API (FR-101), each named by its verb then its name (« QUERY film »), and the subscriptions its
+// schema declares, which Microcks does not simulate.
+export type GraphQlReading = 'read' | 'awaited' | 'unreadable' | 'undescribed' | 'tooLarge' | 'unserved';
+export type GraphQlOperations = {
+  api: string;
+  version: string;
+  reading: GraphQlReading;
+  operations: { operation: string; description: string | null; deprecated: boolean }[];
+  subscriptions: string[];
+};
+// A field of a type, or an argument: its name from the start (« director.name »), its type as the schema writes it (« [Film!]! »).
+export type GraphQlField = {
+  name: string;
+  type: string;
+  nullable: boolean;
+  description: string | null;
+  // Empty when it is deprecated without a reason; null when it is not.
+  deprecation: string | null;
+  default: string | null;
+  // The arguments it takes itself (« first: Int = 10 »).
+  arguments: string[];
+  // What the schema says of its type, when that is an enumeration or a scalar.
+  typeDescription: string | null;
+  // Those of its enumeration, and the types of its union or of its interface.
+  values: { value: string; description: string | null; deprecated: boolean }[];
+  oneOf: string[];
+};
+// Those left out are counted.
+export type GraphQlFields = { shown: GraphQlField[]; leftOut: number };
+export type GraphQlTypes = { choices: { name: string; description: string | null; fields: GraphQlFields }[]; leftOut: number };
+// An example Microcks holds of an operation (FR-104, FR-105): its call, its response, and what the mock answers to this very call.
+export type GraphQlExample = {
+  name: string;
+  query: string;
+  // As JSON; null when the call has none.
+  variables: string | null;
+  response: string;
+  answered: 'itself' | 'another' | 'nothing' | 'untold';
+  // The example the mock gives instead; null unless it is another.
+  given: string | null;
+  // Null when the mock does not answer the call with this example, or when Foundry does not know the address of Microcks.
+  curl: string | null;
+  reviewed: boolean;
+  microcksUrl: string | null;
+};
+export type GraphQlMock = {
+  // The mock chooses by the values of the arguments, always gives its first example, or follows a rule set in Microcks.
+  dispatch: 'arguments' | 'first' | 'rule';
+  examples: GraphQlExample[];
+  leftOut: number;
+};
+// One of them (FR-101, FR-103, FR-105); its detail is null unless Foundry read it, and its call when an example would be too large or too deep.
+export type GraphQlOperationPage = {
+  api: string;
+  version: string;
+  operation: string;
+  reading: GraphQlReading;
+  detail: {
+    result: GraphQlField;
+    arguments: GraphQlFields;
+    // The input types the arguments name without opening them.
+    inputs: GraphQlTypes;
+    types: GraphQlTypes;
+    // The command is null when Foundry does not know the address of Microcks, or when the mock holds no example.
+    call: { query: string; variables: string; curl: string | null } | null;
+  } | null;
+  // Null until a pass reads the examples of the operation.
+  mock: GraphQlMock | null;
+  microcksUrl: string | null;
 };
 // The mock of the operation (FR-104, FR-105): whether Microcks sends its messages by itself, else why not; the interval and where to
 // listen, not given when it does not; its examples as Microcks holds them, and how many of them are not given. « unconfirmed »: Microcks
@@ -1352,7 +1438,7 @@ export class FoundryRefusal extends Error {
   }
 }
 
-// The page « Pour les agents » (EP-002-S03, FR-206, NFR-04), GET /api/portal/agents: the address of API Foundry MCP the
+// The page « Connecter un agent » (EP-002-S03, FR-206, NFR-04), GET /api/portal/agents: the address of API Foundry MCP the
 // instance publishes (null while it publishes none), the accesses an agent the person connects receives (the team context of
 // the team space they work in, the permissions Foundry grants it), the tools the server exposes with their use, and what else an agent reads of the
 // portal. Never a token nor a secret.

@@ -93,6 +93,52 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
         Assert.Equal(("EVENT", "propriétaire inconnu", "0.9.0"), Card(catalogue, "stock-events"));
     }
 
+    // The adapters the host registers: the AsyncAPI contract the real Microcks holds, compared with a version proposed.
+    [Fact]
+    public async Task The_AsyncAPI_contract_the_real_Microcks_holds_is_compared_with_a_proposed_version()
+    {
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.Microcks.ImportAsMainArtifact(Contract("orders-events-1.2.0.yaml"));
+        using var host = new CatalogueHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+
+        var held = await host.Services.GetRequiredService<IImportedContracts>().InForceAsync(ApiIdentity.Of("orders-events", "1.2.0"), token);
+        var proposed = held.Content.Replace("version: 1.2.0", "version: 2.0.0", StringComparison.Ordinal).Replace("orderId:", "orderNumber:", StringComparison.Ordinal);
+        var identified = host.Services.GetRequiredService<IContractVersions>().Identify(proposed);
+        var compared = await host.Services.GetRequiredService<IContractCompatibility>().ClassifyAsync(held.Content, proposed, token);
+
+        Assert.Equal(("orders-events", "2.0.0", true), (identified?.Name, identified?.Version, identified?.OfEvents));
+        Assert.Equal("breaking", compared.Compatibility);
+        Assert.Equal(
+            [("SEND orders/created", "orderId", "removed", "breaking"), ("SEND orders/created", "orderNumber", "added", "compatible")],
+            compared.Changes.Select(change => (change.Operation, change.Location[^1], change.Sign, change.Verdict)));
+        Assert.Empty(compared.NotCompared);
+    }
+
+    // The adapters the host registers: the schema the real Microcks holds, compared with the same version proposed otherwise.
+    [Fact]
+    public async Task The_GraphQL_schema_the_real_Microcks_holds_is_compared_with_the_one_proposed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.Microcks.ImportAsMainArtifact(Contract("films-graph-1.0.0.graphql"));
+        using var host = new CatalogueHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+
+        var held = await host.Services.GetRequiredService<IImportedContracts>().InForceAsync(ApiIdentity.Of("films-graph", "1.0.0"), token);
+        var proposed = held.Content.Replace("stars: Int!", "score: Int!", StringComparison.Ordinal);
+        var identified = host.Services.GetRequiredService<IContractVersions>().Identify(proposed);
+        var compared = await host.Services.GetRequiredService<IContractCompatibility>().ClassifyAsync(held.Content, proposed, token);
+
+        Assert.Equal(("films-graph", "1.0.0", true, false), (identified?.Name, identified?.Version, identified?.OfGraphQl, identified?.OfEvents));
+        Assert.Equal("breaking", compared.Compatibility);
+        Assert.Equal(
+            [
+                ("TYPE Review", "output", "score", "added", "compatible"), ("TYPE Review", "output", "stars", "removed", "breaking"),
+                ("TYPE ReviewInput", "input", "score", "added", "breaking"), ("TYPE ReviewInput", "input", "stars", "removed", "breaking"),
+            ],
+            compared.Changes.Select(change => (change.Operation, change.Part, change.Location[^1], change.Sign, change.Verdict)).Order());
+        Assert.Equal([("TYPE Review", "MUTATION addReview, SUBSCRIPTION reviewAdded"), ("TYPE ReviewInput", "MUTATION addReview")],
+            compared.Reached.Select(type => (type.Type, string.Join(", ", type.Operations))).Order());
+    }
+
     private static string Contract(string file) => SharedInfrastructure.Simulation("reference/api-catalogue/" + file);
 
     /// <summary>

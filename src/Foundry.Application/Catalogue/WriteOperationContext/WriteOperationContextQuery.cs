@@ -12,4 +12,10 @@ public sealed record WriteOperationContextQuery(ApiOperationViewModel Page, Lang
 {
     /// <summary>The channel of an operation of an Events API, written in place of a request and its responses; none for another protocol.</summary>
     public EventChannelViewModel? Channel { get; init; }
+
+    /// <summary>
+    /// What the schema of a GraphQL API says of the operation, and its mock, as <see cref="ReadGraphQlOperationUseCase"/> answered them, written in
+    /// place of a request and its responses; none for another protocol.
+    /// </summary>
+    public GraphQlOperationViewModel? GraphQl { get; init; }
 }

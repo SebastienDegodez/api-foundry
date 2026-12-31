@@ -15,4 +15,10 @@ public sealed record ContractCompatibilityViewModel(
 {
     /// <summary>The compatibility of a contract whose shape cannot be read, or would be too large to compare: never a guess, never a refusal of what shows it.</summary>
     public const string Unavailable = "unavailable";
+
+    /// <summary>What was not compared, in an Events contract or a GraphQL schema: the compatibility says nothing of it.</summary>
+    public IReadOnlyList<UncomparedPlaceViewModel> NotCompared { get; init; } = [];
+
+    /// <summary>Each type of a GraphQL schema that changes, with the operations that lead to it: a change of it is a change of theirs.</summary>
+    public IReadOnlyList<ReachedTypeViewModel> Reached { get; init; } = [];
 }

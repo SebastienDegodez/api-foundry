@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/demo.gif" alt="Démo d'API Foundry : des exemples générés depuis un contrat, relus puis approuvés ; l'aperçu avant livraison ; l'audit d'un contrat et sa correction en pull request" width="720">
+  <img src="docs/readme/demo.gif" alt="Démo d'API Foundry : le catalogue des API ; les constats d'un audit, rangés par type, et la correction proposée ; des exemples générés depuis un contrat, relus, puis contrôlés avant livraison" width="720">
 </p>
 
 Écrire à la main les exemples d'une API pour Microcks, c'est long, rarement exhaustif, et ils vieillissent dès que le
@@ -68,8 +68,8 @@ Tout cela se lit dans [le portail de vos API](#le-portail-de-vos-api), par les �
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/audit.png" alt="Audit d'un contrat : constat expliqué, règle et version, correction proposée"></td>
-    <td width="50%"><img src="docs/readme/traffic.png" alt="Contrat face au trafic : opérations non documentées et non observées, impact de chaque écart"></td>
+    <td width="50%"><img src="docs/readme/audit.png" alt="Qualité : les constats de chaque contrat, par type (sécurité, conception, agents, trafic), avec la correction proposée"></td>
+    <td width="50%"><img src="docs/readme/traffic.png" alt="Couverture du trafic : opérations non documentées et non observées, impact de chaque écart"></td>
   </tr>
   <tr>
     <td><img src="docs/readme/workflows.png" alt="Workflows Arazzo construits depuis des scénarios Gherkin : étapes, liens et critères de succès"></td>
@@ -79,7 +79,7 @@ Tout cela se lit dans [le portail de vos API](#le-portail-de-vos-api), par les �
 
 ## Comment ça marche
 
-<img src="docs/readme/overview.png" alt="Vue d'ensemble d'une équipe : propositions en attente, contrats, écarts entre contrat et trafic, journal des décisions" width="880">
+<img src="docs/readme/overview.png" alt="Vue d'ensemble d'une équipe : les constats à traiter par type, les contrats proposés, les livraisons et le journal des décisions" width="880">
 
 ```mermaid
 flowchart LR
@@ -205,8 +205,9 @@ ce qu'il faut pour ne plus deviner.
 
 <img src="docs/readme/portal-agents.png" alt="Page « Connecter un agent IA » : adresse du serveur MCP, connexion dans le navigateur, accès donnés et outils exposés" width="880">
 
-Les API REST sont couvertes de bout en bout. Les API d'événements et GraphQL sont au catalogue ; les lire et les vérifier
-comme les API REST est la prochaine étape, avec gRPC.
+Les API REST sont couvertes de bout en bout. Les API d'événements et GraphQL se lisent au catalogue : canaux et
+messages pour les premières, requêtes et modifications pour les secondes, avec les exemples du mock. Les vérifier comme les API REST est la prochaine
+étape, avec gRPC.
 
 ## Démarrer
 

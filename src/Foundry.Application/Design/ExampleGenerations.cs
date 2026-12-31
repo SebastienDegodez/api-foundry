@@ -21,8 +21,8 @@ internal static class ExampleGenerations
 {
     private const string DisabledTechnique = "DisabledTechnique";
 
-    internal static ExampleDesigner DesignerOf(GenerateExamplesQuery command, AlgorithmCatalog catalog, GenerationSettings settings) =>
-        catalog.DesignerFor(command.Techniques, settings.Disabled);
+    internal static ExampleDesigner DesignerOf(GenerateExamplesQuery command, IExampleContract contract, AlgorithmCatalog catalog, GenerationSettings settings) =>
+        catalog.DesignerFor(contract.Selected(command.Techniques), settings.Disabled);
 
     internal static ValueResolution ResolutionOf(GenerationSettings settings, TeamDictionaries dictionaries, IDrawSource draws) =>
         ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
@@ -30,7 +30,7 @@ internal static class ExampleGenerations
             .With(TeamDictionaryDrafts.Memory(settings, draws));
 
     internal static ProposedExamples Submission(
-        GenerateExamplesQuery command, RestContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, DisabledAlgorithms disabled,
+        GenerateExamplesQuery command, IExampleContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, DisabledAlgorithms disabled,
         ValueList<SubmittedFile> files) =>
         new(
             command.ProposalId,
@@ -42,7 +42,7 @@ internal static class ExampleGenerations
             [.. design.Examples.Stream().Select(ExampleDrafts.Draft)],
             [.. design.Gaps().Select(Draft)],
             [.. design.Notices().Select(Notice)],
-            [.. TeamDictionaryDrafts.UnusedIn(dictionaries, contract), .. LeftOut(command.Techniques, disabled)],
+            [.. TeamDictionaryDrafts.UnusedIn(dictionaries, contract), .. LeftOut(contract.Selected(command.Techniques), disabled)],
             new SubmittedFile(command.Contract.Name, command.Contract.Content));
 
     private static IEnumerable<ProposalNoteDraft> LeftOut(IReadOnlyList<Technique> selected, DisabledAlgorithms disabled) =>

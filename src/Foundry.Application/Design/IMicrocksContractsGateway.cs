@@ -18,4 +18,10 @@ public interface IMicrocksContractsGateway
 
     /// <summary>The contract of this API; none when Microcks holds none; refused when it is not an OpenAPI contract.</summary>
     ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The contract examples are generated from (E1.11): the OpenAPI one of a REST API or the AsyncAPI one of an Events API; none when
+    /// Microcks holds none; refused when the API has another protocol's contract.
+    /// </summary>
+    ValueTask<ContractDocument?> ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ContractOfAsync(api, cancellationToken);
 }

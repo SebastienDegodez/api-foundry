@@ -18,6 +18,10 @@ public enum FindingReason
     AiFile,
     SecretSuspected,
     BodyOffContract,
+    NotSentAsWritten,
+    NotAnsweredAsWritten,
+    VariableWithoutValue,
+    SameArgumentsAsBefore,
 }
 
 /// <summary>The written form and the weight of a <see cref="FindingReason"/>.</summary>

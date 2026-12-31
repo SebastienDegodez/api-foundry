@@ -161,7 +161,7 @@ public sealed class ContractDownloadSteps : IKeptCatalogueGateway, IKeptApiOpera
     }
 
     private async Task DownloadAsync(string api, IUserAuthorization person) => refusal = await Record.ExceptionAsync(async () =>
-        file = await new DownloadContractUseCase(this, this, this, person).HandleAsync(new DownloadContractQuery(new ApiName(api)), Token));
+        file = await new DownloadContractUseCase(this, this, this, new NoOtherContractTexts(), person).HandleAsync(new DownloadContractQuery(new ApiName(api)), Token));
 
     private Task<ApiOperationViewModel> PageOf(string api) =>
         new ReadApiOperationUseCase(this, this, Freshness, null, Karim).HandleAsync(new ReadApiOperationQuery(new ApiName(api), null), Token);

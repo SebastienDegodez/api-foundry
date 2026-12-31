@@ -36,8 +36,8 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
             .Aggregate(ExampleDesign.None(), (designed, other) => designed.Plus(other));
     }
 
-    /// <summary>Whether its request offers a stream that none of its responses describes (E1.4).</summary>
-    internal bool StreamNotDescribed() => Request.OffersStream() && !Responses.DescribeStream();
+    /// <summary>Whether its request offers a stream that none of its responses describes (E1.4); never for a message, which nothing answers, nor for a query of GraphQL.</summary>
+    internal bool StreamNotDescribed() => Request.OffersStream() && !Responses.DescribeStream() && !Responses.AreOneWay() && !Responses.AreOfGraphQl();
 
     /// <summary>Whether it declares an error response.</summary>
     internal bool DeclaresError() => Responses.Errors().Any();

@@ -1,4 +1,4 @@
-import type { EventChannelPage, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, GraphQlExample, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, AuditSummary, TypeTally, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -40,6 +40,46 @@ export function anEventChannel(overrides: Partial<EventChannelPage> = {}): Event
   };
 }
 
+// A field of a GraphQL schema, of which the schema says nothing but its type.
+export function aGraphQlField(name: string, type: string, overrides: Partial<GraphQlField> = {}): GraphQlField {
+  return { name, type, nullable: !type.endsWith('!'), description: null, deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: [], ...overrides };
+}
+
+export function someGraphQlOperations(overrides: Partial<GraphQlOperations> = {}): GraphQlOperations {
+  return {
+    api: 'films-graph', version: '1.0.0', reading: 'read',
+    operations: [
+      { operation: 'QUERY film', description: 'Un film, par son identifiant', deprecated: false }, { operation: 'MUTATION addReview', description: null, deprecated: true }
+    ],
+    subscriptions: ['reviewAdded'],
+    ...overrides
+  };
+}
+
+// An example of film the mock answers its own call with; each part replaceable by a test.
+export function aGraphQlExample(overrides: Partial<GraphQlExample> = {}): GraphQlExample {
+  return {
+    name: 'un film', query: 'query film($id: String) { film(id: $id) { title } }', variables: '{"id":"a"}', response: '{"data":{"film":{"title":"Un nouvel espoir"}}}',
+    answered: 'itself', given: null, curl: "curl -X POST 'https://microcks.acme.internal/graphql/films-graph/1.0.0'", reviewed: false, microcksUrl: null, ...overrides
+  };
+}
+
+export function aGraphQlOperation(overrides: Partial<GraphQlOperationPage> = {}): GraphQlOperationPage {
+  return {
+    api: 'films-graph', version: '1.0.0', operation: 'QUERY film', reading: 'read',
+    detail: {
+      result: aGraphQlField('film', 'Film', { description: 'Un film, par son identifiant' }),
+      arguments: { shown: [aGraphQlField('id', 'String')], leftOut: 0 },
+      inputs: { choices: [], leftOut: 0 },
+      types: { choices: [{ name: 'Film', description: 'Un film de cinéma', fields: { shown: [aGraphQlField('title', 'String!')], leftOut: 0 } }], leftOut: 0 },
+      call: { query: 'query film {\n  film\n}', variables: '{}', curl: "curl -X POST 'https://microcks.acme.internal/graphql/films-graph/1.0.0'" }
+    },
+    mock: null,
+    microcksUrl: null,
+    ...overrides
+  };
+}
+
 // The trial of refunds.create on the mock of acme-payments (EP-001-S08): its target and « remboursement-nominal », reviewed,
 // with its request; each part replaceable by a test.
 export function anOperationTrial(overrides: Partial<OperationTrial> = {}): OperationTrial {
@@ -63,7 +103,7 @@ export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedPr
   return {
     proposalId: 'prop-1', apiName: 'Acme Payments API', apiVersion: '1.0.0', files: [], items: [], uncovered: [],
     pendingCount: 0, approved: false, notices: [], notes: [], threshold: '0.80', thresholdInvalid: false,
-    weights: 'confidence.origins v1', automaticAcceptance: false, ...overrides
+    weights: 'confidence.origins v1', automaticAcceptance: false, protocol: 'REST', ...overrides
   };
 }
 
@@ -178,16 +218,23 @@ export function aListener(overrides: Partial<TrafficListener> = {}): TrafficList
 
 // The audits of Acme Payments: two contracts, the first read in Microcks (primary) with one error and two warnings.
 export function anAuditOverview(overrides: Partial<AuditOverview> = {}): AuditOverview {
-  return {
-    ruleset: 'acme-payments v2', disabledRules: [],
-    contracts: [
-      { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
-        ruleset: 'acme-payments v2', errors: 1, warnings: 2, types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
-      { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
-        ruleset: 'acme-payments v2', errors: 0, warnings: 0, types: [], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }],
-    types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], unreached: [], unreadable: [], ...overrides
-  };
+  const contracts: AuditSummary[] = overrides.contracts ?? [
+    { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
+      ruleset: 'acme-payments v2', errors: 1, warnings: 2, types: [{ type: 'security', errors: 0, warnings: 1 }, { type: 'design', errors: 1, warnings: 1 }], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
+    { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
+      ruleset: 'acme-payments v2', errors: 0, warnings: 0, types: [], auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }];
+  return { ruleset: 'acme-payments v2', disabledRules: [], contracts, types: talliesOf(contracts), unreached: [], unreadable: [], ...overrides };
 }
+
+// The findings of every contract by type, as Foundry counts them.
+function talliesOf(contracts: AuditSummary[]): TypeTally[] {
+  const tallies = contracts.flatMap(contract => contract.types);
+  return ['security', 'design'].map(type => ({ type, errors: sumOf(tallies, type, 'errors'), warnings: sumOf(tallies, type, 'warnings') }))
+    .filter(tally => tally.errors + tally.warnings > 0);
+}
+
+const sumOf = (tallies: TypeTally[], type: string, level: 'errors' | 'warnings') =>
+  tallies.filter(tally => tally.type === type).reduce((sum, tally) => sum + tally[level], 0);
 
 // The audit of the first contract: an unresolved reference (error) on one operation.
 export function aContractAudit(overrides: Partial<ContractAudit> = {}): ContractAudit {
@@ -362,7 +409,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiGuides: async () => ({ owner: { kind: 'team', teams: ['payments-team'] }, guides: [], leftOut: null, sharedWithPrivate: false }),
     apiGuide: async (_name, guide) => ({ owner: { kind: 'team', teams: ['payments-team'] }, name: guide, title: guide, changedAt: null, text: '' }),
     apiAgentCard: async () => ({ owner: { kind: 'team', teams: ['payments-team'] }, card: null, refused: null }),
-    contractScores: async () => [],
+    agentFindings: async () => [],
     apiVisibility: async () => ({ visibility: 'internal', team: null, missingRightIn: null, decisions: [] }),
     chooseVisibility: async (_name, visibility) => ({ visibility, team: null, missingRightIn: null, decisions: [] }),
     apiRecette: async () => ({ address: null, team: null, missingRightIn: null, lapsed: null, decisions: [] }),
@@ -396,6 +443,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     eventChannel: async (api, operation) => anEventChannel({ api, operation }),
+    graphQlOperations: async api => someGraphQlOperations({ api }),
+    graphQlOperation: async (api, operation) => aGraphQlOperation({ api, operation }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,
     tryExample: async () => aMockAnswer(),
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),

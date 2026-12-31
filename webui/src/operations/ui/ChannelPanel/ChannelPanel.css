@@ -1,5 +1,5 @@
-/* The channel of an Events API, in the cards of the page of an operation: its facts, the choice of a message in chips, the one
-   chosen in the selected colour of the theme, and its servers, a line between two. */
+/* The channel of an Events API, in the cards of the page of an operation: its facts, its messages, and its servers, a line
+   between two. */
 @scope (.channel) {
   .facts {
     display: grid;
@@ -28,47 +28,6 @@
     margin: 0 0 0.6em;
     color: var(--muted);
   }
-  .choice {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em;
-    margin: 0 0 1.2em;
-    padding: 0;
-    border: none;
-  }
-  .choice legend {
-    margin-bottom: 0.5em;
-    padding: 0;
-    color: var(--muted);
-    font-size: 0.9em;
-  }
-  .choice label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-    max-width: 100%;
-    padding: 0.35em 0.9em;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .choice label:hover {
-    background: var(--soft);
-  }
-  .choice label:has(:checked) {
-    font-weight: 600;
-    background: var(--selected);
-  }
-  .choice label:has(:focus-visible) {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
-  .choice input {
-    flex: none;
-    margin: 0;
-    accent-color: var(--primary);
-  }
-  .choice span,
   .message-name code {
     min-width: 0;
     overflow-wrap: anywhere;

@@ -7,9 +7,9 @@ namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
 /// Reads, through Microcks' REST API and with reads only (FR-104, PRD §12), the examples Microcks imported for an API
-/// version and the finished tests that replayed them: the Anti-Corruption Layer that turns the versions of a REST API
-/// (<c>GET /api/services</c>, listed once for each API name), a REST service and its messages, read by name and version
-/// (<c>GET /api/services/{name}:{version}?messages=true</c>: the name of each request and response pair, by operation;
+/// version and the finished tests that replayed them: the Anti-Corruption Layer that turns the versions of an API of REST, of events or of GraphQL
+/// (<c>GET /api/services</c>, listed once for each API name), its service and its messages, read by name and version
+/// (<c>GET /api/services/{name}:{version}?messages=true</c>: the name of each request and response pair, or of each message sent (<c>eventMessage</c>), by operation;
 /// <c>404 Not Found</c> when Microcks does not hold it) and its test results (<c>GET /api/tests/service/{id}</c>, the most recent first: the
 /// instant each test was launched, <c>testDate</c>, and, per operation, whether each request it replayed succeeded) into
 /// <see cref="MicrocksExamples"/>. It keeps the names of the examples, never their content (NFR-02), and launches no test.
@@ -21,7 +21,9 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
 {
     private const int PageSize = 100;
     private const int MostTestPages = 20;
-    private const string Rest = "REST";
+
+    /// <summary>The types of the services Foundry delivers examples to.</summary>
+    private static readonly HashSet<string> Delivered = new(StringComparer.Ordinal) { "REST", "EVENT", MicrocksOperationKeys.GraphQl };
 
     private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
     private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
@@ -34,7 +36,7 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
     }
 
     public async ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) =>
-        VersionsIn(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api);
+        VersionsIn(await DeliveredServicesAsync(cancellationToken).ConfigureAwait(false), api);
 
     private static IReadOnlyList<ApiVersion> VersionsIn(List<JsonTree> services, ApiName api) =>
         [.. services.Where(service => service.Path("name").AsText() == api.Value).Select(service => new ApiVersion(service.Path("version").AsText())).Distinct()];
@@ -48,38 +50,42 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         }
 
         List<ReviewItemKey> imported = [.. Imported(held!)];
-        return new MicrocksExamples([.. imported], [.. await TestsOfAsync(identifier, imported, cancellationToken).ConfigureAwait(false)]);
+        return new MicrocksExamples([.. imported], [.. await TestsOfAsync(new Tested(identifier, MicrocksOperationKeys.Of(held!.Path("service"))), imported, cancellationToken).ConfigureAwait(false)]);
     }
 
     private static string ServicePath(ApiIdentity api) =>
         "/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=true";
 
-    /// <summary>The escaped identifier of the REST service Microcks holds; none when it holds no REST service of this name.</summary>
+    /// <summary>The escaped identifier of the service Microcks holds; none when it holds no service Foundry delivers examples to of this name.</summary>
     private static string? ServiceIdentifier(JsonTree? held) =>
-        held is not null && held.Path("service").Path("type").AsText() == Rest && held.Path("service").Path("id").AsText() is { Length: > 0 } identifier
+        held is not null && Delivered.Contains(held.Path("service").Path("type").AsText()) && held.Path("service").Path("id").AsText() is { Length: > 0 } identifier
             ? Uri.EscapeDataString(identifier)
             : null;
 
     /// <summary>The examples of a service's messages, by operation and name: the name of each request and response pair.</summary>
-    private static IEnumerable<ReviewItemKey> Imported(JsonTree service) =>
-        service.Path("messagesMap").Properties()
+    private static IEnumerable<ReviewItemKey> Imported(JsonTree held)
+    {
+        var keys = MicrocksOperationKeys.Of(held.Path("service"));
+        return held.Path("messagesMap").Properties()
             .SelectMany(operation => operation.Value.Elements().Select(pair => NameOf(pair)).Where(name => name.Length > 0)
-                .Select(name => Key(operation.Key, name)))
+                .SelectMany(name => Keys(keys, operation.Key, name)))
             .Distinct();
+    }
 
-    /// <summary>The name of a request and response pair: its own, else its request's.</summary>
+    /// <summary>The name of a request and response pair: its own, else its request's; the one of the message for an event.</summary>
     private static string NameOf(JsonTree pair) =>
-        pair.Path("name").AsText(string.Empty) is { Length: > 0 } name ? name : pair.Path("request").Path("name").AsText(string.Empty);
+        pair.Path("name").AsText(string.Empty) is { Length: > 0 } name ? name
+            : pair.Path("request").Path("name").AsText(pair.Path("eventMessage").Path("name").AsText(string.Empty));
 
     /// <summary>The finished tests of a service, the most recent first, until each imported example has one or the pages end.</summary>
-    private async Task<List<MicrocksTestRun>> TestsOfAsync(string id, List<ReviewItemKey> imported, CancellationToken cancellationToken)
+    private async Task<List<MicrocksTestRun>> TestsOfAsync(Tested service, List<ReviewItemKey> imported, CancellationToken cancellationToken)
     {
         var runs = new List<MicrocksTestRun>();
         var waiting = imported.ToHashSet();
         for (var number = 0; number < MostTestPages; number++)
         {
-            var page = (await reads.GetAsync(TestsPath(id, number), cancellationToken).ConfigureAwait(false)).Elements().ToList();
-            if (Last(runs, waiting, page))
+            var page = (await reads.GetAsync(TestsPath(service.Identifier, number), cancellationToken).ConfigureAwait(false)).Elements().ToList();
+            if (Last(runs, waiting, [.. page.Where(test => !test.Path("inProgress").AsBoolean(false)).Select(test => Run(test, service.Keys)).OfType<MicrocksTestRun>()]) || page.Count < PageSize)
             {
                 break;
             }
@@ -90,16 +96,16 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
 
     private static string TestsPath(string id, int number) => $"/api/tests/service/{id}?page={number}&size={PageSize}";
 
-    /// <summary>Keeps the finished tests of this page; whether it was the last one needed.</summary>
-    private static bool Last(List<MicrocksTestRun> runs, HashSet<ReviewItemKey> waiting, List<JsonTree> page)
+    /// <summary>Keeps the finished tests of a page; whether no imported example waits for its test any more.</summary>
+    private static bool Last(List<MicrocksTestRun> runs, HashSet<ReviewItemKey> waiting, List<MicrocksTestRun> page)
     {
-        runs.AddRange(page.Where(test => !test.Path("inProgress").AsBoolean(false)).Select(Run).OfType<MicrocksTestRun>());
+        runs.AddRange(page);
         waiting.ExceptWith(runs.SelectMany(run => run.Replays).Select(replay => replay.Example));
-        return page.Count < PageSize || waiting.Count == 0;
+        return waiting.Count == 0;
     }
 
     /// <summary>A finished test: when it was launched and each request it replayed, by operation; none without a readable date.</summary>
-    private static MicrocksTestRun? Run(JsonTree test)
+    private static MicrocksTestRun? Run(JsonTree test, MicrocksOperationKeys keys)
     {
         var milliseconds = test.Path("testDate").AsLong(long.MinValue);
         if (milliseconds < EarliestMilliseconds || milliseconds > LatestMilliseconds)
@@ -111,12 +117,12 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         [
             .. test.Path("testCaseResults").Elements().SelectMany(operation => operation.Path("testStepResults").Elements()
                 .Where(step => step.Path("requestName").AsText(string.Empty).Length > 0)
-                .Select(step => new ExampleReplay(Key(operation.Path("operationName").AsText(), step.Path("requestName").AsText()),
-                    TestOutcomes.Of(step.Path("success").AsBoolean(false))))),
+                .SelectMany(step => Keys(keys, operation.Path("operationName").AsText(), step.Path("requestName").AsText())
+                    .Select(key => new ExampleReplay(key, TestOutcomes.Of(step.Path("success").AsBoolean(false)))))),
         ]);
     }
 
-    private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken)
+    private async Task<List<JsonTree>> DeliveredServicesAsync(CancellationToken cancellationToken)
     {
         var all = new List<JsonTree>();
         var page = (await reads.GetAsync(ServicesPath(0), cancellationToken).ConfigureAwait(false)).Elements().ToList();
@@ -129,10 +135,14 @@ internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         }
 
         all.AddRange(page);
-        return [.. all.Where(service => service.Path("type").AsText() == Rest)];
+        return [.. all.Where(service => Delivered.Contains(service.Path("type").AsText()))];
     }
 
     private static string ServicesPath(int number) => $"/api/services?page={number}&size={PageSize}";
 
-    private static ReviewItemKey Key(string operation, string example) => new(new OperationKey(operation), new ItemName(example));
+    private static IEnumerable<ReviewItemKey> Keys(MicrocksOperationKeys keys, string operation, string example) =>
+        keys.Named(operation).Select(key => new ReviewItemKey(key, new ItemName(example)));
+
+    /// <summary>A service whose tests are read: its escaped identifier and the keys of its operations.</summary>
+    private sealed record Tested(string Identifier, MicrocksOperationKeys Keys);
 }

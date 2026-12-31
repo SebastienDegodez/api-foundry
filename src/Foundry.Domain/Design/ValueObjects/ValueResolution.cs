@@ -11,10 +11,10 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class ValueResolution
 {
-    private readonly CompositionRules rules;
+    private readonly GenerationRules rules;
     private readonly ValueChain chain;
 
-    private ValueResolution(CompositionRules rules, ValueChain chain)
+    private ValueResolution(GenerationRules rules, ValueChain chain)
     {
         this.rules = rules;
         this.chain = chain;
@@ -27,7 +27,7 @@ public sealed class ValueResolution
     /// </summary>
     public static ValueResolution Of(Seed seed, ExamplesMode mode, ValueLanguage language, IDrawSource draws) =>
         new(
-            new CompositionRules(mode, new RequiredValues(seed, draws)),
+            new GenerationRules(new CompositionRules(mode, new RequiredValues(seed, draws)), ExampleBudget.Unbounded()),
             ValueChain.Of([new ContractValues(), new FormatGenerators(seed, language, draws), new GuessedNumbers(seed, draws)]));
 
     /// <summary>The same resolution with one more source, placed by its rank.</summary>
@@ -38,6 +38,12 @@ public sealed class ValueResolution
     /// Microcks dispatches on (PRD §5).
     /// </summary>
     internal ValueResolution Renewed() => new(rules, chain.Renewed());
+
+    /// <summary>The same resolution, and the path parameters its examples take, for what may be designed within that budget.</summary>
+    internal ValueResolution Within(ExampleBudget budget) => new(rules with { Budget = budget }, chain);
+
+    /// <summary>How many examples may still be designed with it.</summary>
+    internal ExampleBudget Budget() => rules.Budget;
 
     /// <summary>
     /// The same resolution for a trial design: the path parameter values it takes are its own until
@@ -71,12 +77,12 @@ public sealed class ValueResolution
     /// </summary>
     internal void Take(ValueField field, ExampleValue value) => chain.Take(field, value);
 
-    internal bool RequiredOnly() => rules.RequiredOnly();
+    internal bool RequiredOnly() => rules.Composition.RequiredOnly();
 
     /// <summary>
     /// The value of a required property no rank resolved, in a response of <paramref name="status"/> (none for a request),
     /// recorded; none, the property noted to complete, when its contract gives none (<see cref="RequiredValues"/>).
     /// </summary>
     internal ExampleValue? Completed(ValueField field, string? status, ValueRecorder recorder) =>
-        rules.Required.Completed(field, status, recorder);
+        rules.Composition.Required.Completed(field, status, recorder);
 }

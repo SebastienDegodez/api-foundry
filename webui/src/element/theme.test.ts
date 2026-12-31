@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { elementCss, shadowTheme } from './theme';
 
 // The first sheet rooted neither under .foundry (the frame, the picker) nor on a component the screens share is a screen's.
-const FIRST_SCREEN = /@scope \((?!\.foundry|span\.api-chip|dialog\.confirmation-window|\.issued-tokens|\.token-table|\.answer-list|\.access-line|code\.deprecated-field|span\.deprecated-mark|\.folded-text|tr\.field-meaning|\.agent-history|\.agent-administration)/;
+const FIRST_SCREEN = /@scope \((?!\.foundry|span\.api-chip|dialog\.confirmation-window|\.issued-tokens|\.token-table|\.answer-list|\.access-line|code\.deprecated-field|span\.deprecated-mark|\.folded-text|tr\.field-meaning|\.agent-history|\.agent-administration|\[role='tablist'\]\.tabs)/;
 
 describe('shadowTheme', () => {
   it('turns the element selectors into :host and leaves the page rules to the page', () => {
@@ -24,7 +24,7 @@ describe('shadowTheme', () => {
   it('holds the sheet of every component, each scoped to its root, the page frame first', () => {
     const scopes = [...elementCss.matchAll(/@scope \(([^)]*)\)/g)].map(found => found[1]);
     expect(scopes[0]).toBe('.foundry');
-    expect(scopes).toEqual(expect.arrayContaining(['section.review', '#settings', 'nav.navigation.grouped', 'div.search', 'section.onboarding']));
+    expect(scopes).toEqual(expect.arrayContaining(['section.review', '#settings', 'nav.navigation.side', 'div.search', 'section.onboarding']));
   });
 
   it('puts the shared file picker after the page frame and before the screens', () => {

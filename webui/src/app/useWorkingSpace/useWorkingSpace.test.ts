@@ -69,9 +69,9 @@ describe('useWorkingSpace', () => {
     expect(result.current).toMatchObject({ chosen: 'payments-team', readOnly: true });
   });
 
-  it('#916: says of a person of no space whether they administer the instance, not of the others', async () => {
+  it('#916: says whether the person administers the instance, which who has a space does not wait for', async () => {
     const teamSpaces = vi.fn(async () => ({ spaces: [], manageable: true, names: [], decisions: [] }));
-    const of = (spaces: MyTeamSpaces['spaces'], known = teamSpaces) => {
+    const of = (spaces: MyTeamSpaces['spaces'], known: () => ReturnType<typeof teamSpaces> = teamSpaces) => {
       const api = fakeFoundryApi({ myTeamSpaces: async () => ({ spaces }), teamSpaces: known });
       return renderHook(() => useWorkingSpace(api, true)).result;
     };
@@ -79,10 +79,14 @@ describe('useWorkingSpace', () => {
     await waitFor(() => expect(nobody.current).toMatchObject({ reading: false, none: true, administers: true }));
     const unanswered = of([], vi.fn(async () => { throw new Error('down'); }));
     await waitFor(() => expect(unanswered.current).toMatchObject({ reading: false, none: true, administers: false }));
-    teamSpaces.mockClear();
-    const member = of([{ name: 'paiements', changeable: true, changeableApis: [] }]);
+    let answer: () => void = () => undefined;
+    const slow = vi.fn(() => new Promise<Awaited<ReturnType<typeof teamSpaces>>>(resolve => {
+      answer = () => resolve({ spaces: [], manageable: true, names: [], decisions: [] });
+    }));
+    const member = of([{ name: 'paiements', changeable: true, changeableApis: [] }], slow);
     await waitFor(() => expect(member.current).toMatchObject({ reading: false, none: false, administers: false }));
-    expect(teamSpaces).not.toHaveBeenCalled();
+    act(answer);
+    await waitFor(() => expect(member.current.administers).toBe(true));
   });
 
   it('asks nothing until the page is a workspace', () => {
