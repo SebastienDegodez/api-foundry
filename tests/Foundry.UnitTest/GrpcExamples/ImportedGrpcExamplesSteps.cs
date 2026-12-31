@@ -82,6 +82,7 @@ public sealed class ImportedGrpcExamplesSteps : IDisposable
         Assert.Null(refusal);
         Assert.NotNull(proposed);
         Assert.Equal(["CreateRefund nominal", "CreateRefund equivalence.partitions amount.currency CURRENCY_UNSPECIFIED", "CreateRefund equivalence.partitions amount.currency CURRENCY_USD"], proposed.Items.Select(item => item.Operation.Value + " " + item.ItemName));
+        Assert.Equal(["examples/acme.payments.v1.refundservice-v1.examples.yaml", "examples/acme.payments.v1.refundservice-v1.metadata.yaml"], proposed.Files.Select(file => file.Path));
     }
 
     [Then("la génération est refusée car « RefundService » appartient à paiements")]

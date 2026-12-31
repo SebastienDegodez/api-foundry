@@ -289,6 +289,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
   Scenario: S15_Seule la technique demandée est appliquée
     When Inès demande la technique « equivalence-partitions » pour le fichier
     Then « CreateRefund » a 3 exemples, tous de cette technique
+    And les fichiers de l'écran portent un dispatcher pour « CreateRefund »
 
   @AC-03 @edge-case
   Scenario Outline: S16_Le mock distingue les exemples, quels que soient les champs du message, avec les seuls fichiers de l'écran
@@ -360,6 +361,12 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When le pipeline génère les exemples du même fichier
     Then il écrit pour « CreateRefund » un dispatcher qui lit « "p-7" »
     And il n'y lit ni « labels » ni « others », vides et donc jamais envoyés
+
+  @AC-02 @edge-case
+  Scenario: S37_Un exemple que l'équipe a écrit sans demande n'empêche pas les autres d'être distingués
+    Given le fichier de l'équipe garde « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund », sans demande
+    When le pipeline génère les exemples du même fichier
+    Then il écrit pour « CreateRefund » un dispatcher qui lit « /reason »
 
   @AC-01 @error-case
   Scenario Outline: S31_Une méthode dont un message n'a pas de champ n'a pas d'exemple, et l'écran le dit ; les autres en ont

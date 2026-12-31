@@ -173,6 +173,7 @@ test.describe('standalone Generate', () => {
     const told = page.getByRole('list', { name: 'What to know of the examples of a gRPC service' });
     await expect(told.getByRole('listitem')).toHaveCount(4);
     await expect(told).toContainText('A method that sends or gives a stream has no example');
+    await expect(told).toContainText('import both into Microcks');
     await expect(page.locator('#scenarios-unavailable')).toContainText('not gRPC messages');
     await expect(page.locator('#regenerate-ai')).toBeDisabled();
 

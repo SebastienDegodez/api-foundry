@@ -1,7 +1,7 @@
 // Bindings of grpc-examples.feature: the generation enters through ProposeContractExamplesUseCase, the review and the
 // delivery through the use cases of the review, with the reader, the writer, the checks and the corrector of production;
 // the pipeline through GeneratePipelineExamplesUseCase. That Microcks imports the delivered file and answers its examples is
-// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S36_).
+// proven by the integration tests, on a real Microcks. Scenario names start with their number (S1_…S37_).
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -98,10 +98,15 @@ public sealed partial class GrpcExamplesSteps
     public void TheSyntaxLine(string line) => contract = new ContractDocument(contract.Name, contract.Content.Replace("syntax = \"proto3\";", line, StringComparison.Ordinal));
 
     [Given(@"^le fichier de l'équipe garde « ([^»]+) » de « ([^»]+) » avec la demande « ([^»]+) »$")]
-    public void TheTeamKeeps(string example, string operation, string request) => folder = new ApiMetadataFolder([])
+    public void TheTeamKeeps(string example, string operation, string request) => Keep(example, operation, new ExampleValue(request));
+
+    [Given(@"^le fichier de l'équipe garde « ([^»]+) » de « ([^»]+) », sans demande$")]
+    public void TheTeamKeepsWithoutRequest(string example, string operation) => Keep(example, operation, null);
+
+    private void Keep(string example, string operation, ExampleValue? request) => folder = new ApiMetadataFolder([])
     {
         InPlace = [new ExampleInPlace(new ExampleKey(new OperationKey(operation), new ExampleName(example)),
-            new ExampleExchange(new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>(), new Dictionary<string, string>()), new ExampleValue(request)), new ExampleResponse("200", null)))],
+            new ExampleExchange(new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>(), new Dictionary<string, string>()), request), new ExampleResponse("200", null)))],
     };
 
     [Given(@"^le service a aussi une méthode « Many » dont l'énumération a (\d+) valeurs$")]
