@@ -1,4 +1,8 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.ApiDeletions;
@@ -35,4 +39,34 @@ public sealed class OwnersBesidePrivateApisTest
 
         Assert.Throws<ApiWithoutOwnerException>(() => told.RequireLeftTo(Orders, refunds));
     }
+
+    [Theory]
+    [InlineData("deleted")]
+    [InlineData("without owner")]
+    public async Task A_private_API_deleted_or_without_owner_is_told_to_no_team_and_its_contract_is_admitted(string now)
+    {
+        using var host = new CatalogueOfTheModules(SignedInUser.MemberOf(Orders.Value), "payments-team=acme/payments-api");
+        var fraud = ApiIdentity.Of("Fraud Scoring API", "1.0.0");
+        host.Holds(fraud.Name.Value, fraud.Version.Value, "acme/payments-api");
+        await host.Port<IApiVisibilityJournalGateway>().RecordAsync(fraud.Name, new VisibilityDecisionId(Guid.NewGuid()),
+            new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("payments-team")), host.Clock.Now)), Stop);
+        if (now == "deleted")
+        {
+            await host.Port<IApiDeletionJournalGateway>().RecordAsync(new ApiDeletionDecisionId(Guid.NewGuid()), (held, _) => Task.FromResult(
+                held.Delete(fraud.Name, ApiOwner.Of([Payments]), new OutsideReaders([], []), new ApiDeletionTrace("Nadia", host.Clock.Now))), Stop);
+        }
+        else
+        {
+            host.Holds(fraud.Name.Value, fraud.Version.Value, "acme/unbound-api");
+        }
+
+        await host.ReadsMicrocksAsync(1);
+
+        var contract = new ContractDocument("openapi.yaml",
+            "openapi: 3.0.3\ninfo: { title: Fraud Scoring API, version: 1.0.0 }\npaths: { /scores: { get: { responses: { '200': { description: ok } } } } }\n");
+        await host.Port<IContractOwners>().RequireChangeOfAsync(Orders, contract, Stop);
+        Assert.Contains(fraud.Name, await host.Port<IPrivateApis>().PrivateToOthersThanAsync(Payments, Stop));
+    }
+
+    private static CancellationToken Stop => TestContext.Current.CancellationToken;
 }

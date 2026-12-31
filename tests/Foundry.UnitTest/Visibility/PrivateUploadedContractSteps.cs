@@ -236,7 +236,8 @@ public sealed class PrivateUploadedContractSteps : IDisposable
         var location = new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, Repository, "main"), new BranchName("foundry/" + id.Value)),
             new Uri("https://git.acme.example/pull/1"), new PullRequestPin("1", new MergeCommit("a1b2c3d")));
         await Host.Port<MergeAutomaticallyUseCase>().ScheduleAsync(new ScheduleAutomaticMergeCommand(id, Space, location), Token);
-        return forge.Merged > merged ? "merged" : "not merged";
+        Assert.True(forge.Merged > merged, "The pull request was not merged.");
+        return "merged";
     }
 
     /// <summary>An example of this API delivered by Karim's team space, which a pass then reads in Microcks.</summary>

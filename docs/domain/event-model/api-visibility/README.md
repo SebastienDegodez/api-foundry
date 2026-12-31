@@ -126,8 +126,9 @@ once. The passes of the projection read the whole catalogue.
 A contract sent under the name of an API private to another team is answered as one whose name no API bears: its proposal is generated, then its
 pull request opened, merged automatically and its examples followed in Microcks as for that name, on the repository of the team that sent it
 (`ITeamSpaceApis.PrivateToOthers`, new). A person who also belongs to the owner team sees the API, and is refused from another space as for an
-internal one. An API deleted from the catalogue is not private for that alone: its contract is still refused, naming its team. Known limit: a
-private API without owner, or deleted, is answered this way when the contract is sent, but its proposal goes no further (`ApiWithoutOwner`).
+internal one. An API deleted from the catalogue is not private for that alone: its contract is still refused, naming its team. A private
+API is answered this way too once it is deleted, or when no team owns it; in this last case its proposal goes no further (`ApiWithoutOwner`). The
+retry of the merges, which runs with no person, sees no private API either.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

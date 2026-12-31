@@ -77,7 +77,7 @@ Rules:
 
 - **Joined by API, version, operation and example name.** An example of the journal reads the version it was delivered for.
 - **A later version without the example.** When Microcks holds a later version of the API (dotted numbers, as the catalogue ranks them) that does not hold the example, the example reads « delivered for v2.3.0, not yet imported in v2.4.0 », with no test, whatever its own version holds.
-- **An API private to another team** reads as one Microcks does not hold (`IPrivateApis`, A5.3).
+- **An API private to another team** reads as one Microcks does not hold (`IPrivateApis`, A5.3). So does a private API no team owns, or deleted, until it is given a team or restored.
 - **The last test only**, the most recent finished test that replayed the example, passed or failed, whoever launched it: Microcks does not tell the team's CI from a person. A test still running is not read.
 - **Read only.** The service account only reads; the projector launches no test and writes nothing in Microcks. A page never reads Microcks.
 - **Microcks out of reach** stops the reading: the last one stays, with its date; the next pass reads again.
