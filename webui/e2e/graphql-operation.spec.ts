@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The operations of a GraphQL API (FR-101, FR-103, FR-105) in a real browser, against the Microcks mock of e2e/foundry-api.yaml. The
 // scenarios are tests/Foundry.UnitTest/GraphQlOperations/graphql-operation.feature; this journey checks that the answer of the mock
@@ -33,7 +34,7 @@ const open = async (page: Page, operation: string) => {
 
 const capture = async (page: Page, name: string) => {
   await page.screenshot({ path: `e2e-captures/${name}-light.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Dark colours' }).click();
+  await inDarkColours(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
   await page.screenshot({ path: `e2e-captures/${name}-dark.png`, fullPage: true });
 };
