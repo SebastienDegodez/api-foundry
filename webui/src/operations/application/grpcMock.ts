@@ -37,14 +37,21 @@ function exampleView(label: Label, example: GrpcExample, index: number): MockExa
   };
 }
 
+function dispatchNote(label: Label, { dispatch, compared, examples, leftOut }: GrpcMock): string {
+  if (examples.length + leftOut === 0) {
+    return label('ui.grpc.examples.none');
+  }
+  return label(`ui.grpc.dispatch.${dispatch}`, ...(compared.length > 0 ? [compared.join(', ')] : []));
+}
+
 export function grpcMockView(label: Label, mock: GrpcMock | null): MockExamplesView {
   if (!mock) {
     return { examples: [], notes: [label('ui.grpc.examples.awaited')], leftOut: null };
   }
-  const { dispatch, compared, examples, leftOut } = mock;
+  const { examples, leftOut } = mock;
   return {
     examples: examples.map((example, index) => exampleView(label, example, index)),
-    notes: [examples.length + leftOut === 0 ? label('ui.grpc.examples.none') : label(`ui.grpc.dispatch.${dispatch}`, ...(compared.length > 0 ? [compared.join(', ')] : []))],
+    notes: [dispatchNote(label, mock)],
     leftOut: leftOutText(label, leftOut)
   };
 }

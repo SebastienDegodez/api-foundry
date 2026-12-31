@@ -38,7 +38,7 @@ internal static class GrpcChecks
         Assert.That(detail.Enumerations.Count == 1, "the enumeration of the answer is not described");
         var command = detail.Call?.Command ?? throw new InvalidOperationException("no command");
         Assert.That(
-            command.StartsWith("grpcurl -plaintext ", StringComparison.Ordinal) && command.EndsWith("'mocks.acme.test:9090' 'acme.payments.v1.RefundService/CreateRefund'", StringComparison.Ordinal),
+            command.StartsWith("grpcurl ", StringComparison.Ordinal) && !command.Contains("-plaintext", StringComparison.Ordinal) && command.EndsWith("'mocks.acme.test:9090' 'acme.payments.v1.RefundService/CreateRefund'", StringComparison.Ordinal),
             "unexpected command: " + command);
         var examples = page.Mock?.Examples ?? throw new InvalidOperationException("no example");
         Assert.That(examples is [{ Answered: GrpcAnswered.Itself }, { Answered: GrpcAnswered.Unsent, Command: null }], "unexpected answers of the mock");
@@ -60,7 +60,7 @@ internal static class GrpcChecks
             await operations.WriteAsync(
                 Refunds, new CatalogueOperationDescription([new CatalogueOperation("CreateRefund", null, null, [])]) { Grpc = contract }, new OperationsTraffic(pass, []), [], CheckToken.Token);
             var person = new ClaimsUserAuthorization(() => new ClaimsPrincipal(new ClaimsIdentity("aot-check")), "foundry-admins", () => PartnerCompanies.None, () => InstanceRights.Of(InstanceRoles.Of([]), []));
-            return await new ReadGrpcMethodUseCase(catalogue, operations, operations, new MicrocksAddresses(null, GrpcMockAddress.Given("http://mocks.acme.test:9090")), person).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), CheckToken.Token);
+            return await new ReadGrpcMethodUseCase(catalogue, operations, operations, new MicrocksAddresses(null, GrpcMockAddress.Given("https://mocks.acme.test:9090")), person).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), CheckToken.Token);
         }
         finally
         {
