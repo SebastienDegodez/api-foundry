@@ -56,9 +56,16 @@ public sealed class PrivateUploadedContractSteps : IDisposable
     public void Dispose() => host?.Dispose();
 
     [Given(@"^(?:Karim|Inès), membre de (\S+)$")]
-    public void MemberOf(string teamSpace)
+    public void MemberOf(string teamSpace) => MemberOfSpaces(teamSpace);
+
+    [Given(@"^Karim, membre de (\S+) et de (\S+)$")]
+    public void MemberOfTwo(string teamSpace, string other) => MemberOfSpaces(teamSpace, other);
+
+    /// <summary>The person of these team spaces, who acts in the first.</summary>
+    private void MemberOfSpaces(params string[] teamSpaces)
     {
-        person = SignedInUser.MemberOf(teamSpace);
+        var teamSpace = teamSpaces[0];
+        person = SignedInUser.MemberOf(teamSpaces);
         host = new CatalogueOfTheModules(person, Bindings, services =>
         {
             services.AddSingleton<IRepositoryContractsGateway>(repository);
@@ -225,14 +232,7 @@ public sealed class PrivateUploadedContractSteps : IDisposable
     /// <summary>An example of this API delivered by Karim's team space, which a pass then reads in Microcks.</summary>
     private async Task<object?> ReadsTheDeliveredExamplesAsync(ApiIdentity api)
     {
-        var journal = Host.Port<IDeliveredExamplesJournalGateway>();
-        await journal.RecordAsync(Space, new ExamplePullRequestOpened(
-            new DeliveredExample(new ExampleSubject(api, new ReviewItemKey(Operation, Nominal)),
-                new ExampleReview(new ExampleProduction("nominal", new ValueOrigins([OriginKind.Contract])), new Reviewer("Karim"))),
-            new PullRequestOpening(
-                new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, OrdersRepository, "main"), new BranchName("foundry/scores")),
-                    new Uri("https://git.acme.example/pull/1"), new PullRequestPin("1", new MergeCommit("a1b2c3d"))),
-                Host.Clock.Now)), Token);
+        await OpensThePullRequestAsync(api);
         await Host.Port<ReadMicrocksExamplesUseCase>().HandleAsync(new ReadMicrocksExamplesCommand(PassId.New()), Token);
         var listed = await Host.Port<ListDeliveredExamplesUseCase>().HandleAsync(new ListDeliveredExamplesQuery(Space), Token);
         return listed.Entries.Single(entry => entry.Api == api.Name.Value);
@@ -287,7 +287,7 @@ public sealed class PrivateUploadedContractSteps : IDisposable
         public int Merged { get; private set; }
 
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            new(new OpenedPullRequest(new Uri("https://git.acme.example/pull/1"), delivery.Branch()));
+            new(new OpenedPullRequest(new Uri("https://git.acme.example/pull/1"), delivery.Branch(), new PullRequestPin("1", new MergeCommit("a1b2c3d"))));
 
         public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) => new((Uri?)null);
 

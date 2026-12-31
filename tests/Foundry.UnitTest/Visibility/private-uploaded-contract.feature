@@ -23,9 +23,6 @@ Feature: Un contrat envoyé au nom d'une API privée ne la révèle pas
       | par son dépôt                      | compose les workflows des scénarios du contrat de         |
       | par son dépôt                      | compose les workflows du trafic du contrat de             |
       | par affectation d'un administrateur | envoie le contrat de                                     |
-      | par affectation d'un administrateur | ouvre la pull request d'une proposition sur              |
-      | par affectation d'un administrateur | laisse Foundry fusionner la pull request d'une proposition sur |
-      | par son dépôt                      | lit les exemples livrés de                                |
 
   @AC-02 @error-case
   Scenario: S2_Karim est refusé au nom d'une API interne de payments-team
@@ -40,3 +37,24 @@ Feature: Un contrat envoyé au nom d'une API privée ne la révèle pas
     And « Fraud Scoring API » 1.0.0, privée, est de payments-team par son dépôt
     When Inès envoie le contrat de « Fraud Scoring API » 1.0.0
     Then la proposition d'exemples de « Fraud Scoring API » 1.0.0 est créée
+
+  @AC-04 @edge-case
+  Scenario Outline: S4_Karim mène au bout sa proposition sur une API privée comme sur une API que personne n'a prise
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team <rattachement>
+    When Karim <demande> « Fraud Scoring API » 1.0.0, puis « Unknown API » 1.0.0
+    Then il reçoit pour « Fraud Scoring API » la même réponse que pour « Unknown API »
+    And rien, dans cette réponse, ne nomme payments-team
+
+    Examples:
+      | rattachement                        | demande                                                        |
+      | par affectation d'un administrateur | ouvre la pull request d'une proposition sur                    |
+      | par affectation d'un administrateur | laisse Foundry fusionner la pull request d'une proposition sur |
+      | par son dépôt                       | lit les exemples livrés de                                     |
+
+  @AC-05 @error-case
+  Scenario: S5_Karim, membre aussi de l'équipe propriétaire, est refusé depuis son autre espace
+    Given Karim, membre de orders-team et de payments-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par son dépôt
+    When Karim envoie le contrat de « Fraud Scoring API » 1.0.0
+    Then Foundry refuse : « Fraud Scoring API » appartient à payments-team
