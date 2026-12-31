@@ -193,6 +193,27 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#traffic-download')).toHaveCount(0);
   });
 
+  // S3_Inès voit à l'ouverture de « Générer » si son équipe a désactivé « Valeurs limites »
+  test('S3 @visual shows boundary values switched off by the team as soon as Generate opens', async ({ page }, testInfo) => {
+    // The contract gives each endpoint one example, where boundary.values is on: Microcks answers, that one state flipped.
+    await page.route('**/api/algorithms', async route => {
+      const response = await route.fetch();
+      const read: { algorithms: { algorithm: string; state: string }[] } = await response.json();
+      const algorithms = read.algorithms.map(row => (row.algorithm === 'boundary.values' ? { ...row, state: 'OFF' } : row));
+      await route.fulfill({ response, json: { ...read, algorithms } });
+    });
+    await open(page);
+
+    const switchedOff = page.getByRole('checkbox', { name: 'Boundary values switched off by your team' });
+    await expect(switchedOff).toBeDisabled();
+    await expect(switchedOff).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Nominal' })).toBeChecked();
+
+    const path = `skraft-visuals/generate-switched-off-${testInfo.project.name}.png`;
+    await page.screenshot({ path, fullPage: true });
+    testInfo.attachments.push({ name: 'Generate with boundary values switched off', path, contentType: 'image/png' });
+  });
+
   test('captures the screen in both themes', async ({ browser }) => {
     for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
       const context = await browser.newContext({

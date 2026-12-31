@@ -11,8 +11,9 @@ export const TechniquesStep = ({ label, techniques }: TechniquesStepProps) => (
       {techniques.items.map(technique => (
         <label key={technique.code} className="check">
           <input type="checkbox" name="technique" value={technique.code} checked={technique.checked}
-            onChange={() => techniques.toggle(technique.code)} />
+            disabled={technique.disabled} onChange={() => techniques.toggle(technique.code)} />
           <span>{technique.label}</span>
+          {technique.note ? <span className="switched-off">{technique.note}</span> : null}
         </label>
       ))}
     </fieldset>

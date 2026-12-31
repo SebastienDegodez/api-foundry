@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   timeout: 120_000,
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }], ['./skraft-visuals-reporter.ts']],
   outputDir: 'test-results',
   use: {
     baseURL: process.env.FOUNDRY_PREVIEW_URL ?? 'http://localhost:4173',
@@ -17,5 +17,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
     video: 'retain-on-failure'
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }]
+  // A @visual journey runs once in each theme, for its screenshots; every other one once.
+  projects: [
+    { name: 'chromium', grepInvert: /@visual/, use: { browserName: 'chromium' } },
+    { name: 'light', grep: /@visual/, use: { browserName: 'chromium', colorScheme: 'light' } },
+    { name: 'dark', grep: /@visual/, use: { browserName: 'chromium', colorScheme: 'dark' } }
+  ]
 });

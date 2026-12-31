@@ -7,6 +7,8 @@
 // of a flow without contract: previewed with its checks, then downloaded as previewed. An API the search of the top
 // bar found (picked) is chosen as soon as Microcks listed it, among all its APIs.
 // Zone 3 lists each API Microcks serves with its protocol, from the catalogue of the portal, five rows a page.
+// A technique whose algorithm the team switched off is shown unchecked and not selectable (E1.12); while the algorithms
+// are not read, every technique is offered.
 // « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
 // already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -42,12 +44,13 @@ import {
   unreadRows
 } from '../application/trafficContract';
 
+// Each technique with the algorithm the team can switch it off by, when it has one.
 const TECHNIQUES = [
-  { code: 'nominal', checked: true },
-  { code: 'declared-error', checked: true },
-  { code: 'boundary-values', checked: false },
-  { code: 'equivalence-partitions', checked: false },
-  { code: 'state-transitions', checked: false }
+  { code: 'nominal', algorithm: null, checked: true },
+  { code: 'declared-error', algorithm: null, checked: true },
+  { code: 'boundary-values', algorithm: 'boundary.values', checked: false },
+  { code: 'equivalence-partitions', algorithm: 'equivalence.partitions', checked: false },
+  { code: 'state-transitions', algorithm: 'state.transitions', checked: false }
 ];
 
 export type GenerateViewModelInput = {
@@ -128,7 +131,7 @@ export type GenerateViewModel = {
     toggle: (path: string) => void;
   };
   techniques: {
-    items: { code: string; label: string; checked: boolean }[];
+    items: { code: string; label: string; checked: boolean; disabled: boolean; note: string | null }[];
     toggle: (code: string) => void;
     seed: string;
   };
@@ -159,6 +162,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const [described, setDescribed] = useState<ContractOverview | null>(null);
   const [ready, setReady] = useState(false);
   const [techniques, setTechniques] = useState(TECHNIQUES);
+  const [switchedOff, setSwitchedOff] = useState<string[]>([]);
   const [kind, setKind] = useState('contract-examples');
   const [flows, setFlows] = useState<string[]>([]);
   const [flowsRead, setFlowsRead] = useState(false);
@@ -186,7 +190,11 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const scenariosSent = sent(scenarioFiles);
   const checking = scenarioFiles.some(entry => entry.state === 'checking');
   const source = contractSource(chosenApi, contractFile);
-  const techniqueCodes = techniques.filter(technique => technique.checked).map(technique => technique.code);
+  const offered = techniques.map(technique => {
+    const disabled = switchedOff.includes(technique.algorithm ?? '');
+    return { code: technique.code, checked: technique.checked && !disabled, disabled };
+  });
+  const techniqueCodes = offered.filter(technique => technique.checked).map(technique => technique.code);
 
   // Each check carries its own number: only the answer of the latest check of a file replaces it, never one sent for
   // an earlier contract.
@@ -391,6 +399,20 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
     };
   }, [api, labelsRead]);
 
+  useEffect(() => {
+    if (!labelsRead) {
+      return;
+    }
+    let current = true;
+    // An answer that cannot be read, refused or not, leaves every technique offered.
+    api.algorithms()
+      .then(read => current && setSwitchedOff(read.algorithms.filter(row => row.state === 'OFF').map(row => row.algorithm)))
+      .catch(() => current && setSwitchedOff([]));
+    return () => {
+      current = false;
+    };
+  }, [api, labelsRead]);
+
   const handled = useRef<object | null>(null);
   useEffect(() => {
     if (!picked || picked === handled.current || microcksApis.length === 0) {
@@ -484,8 +506,10 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       toggle: toggleScenario
     },
     techniques: {
-      items: techniques.map(technique => ({
-        code: technique.code, label: label(`ui.technique.${technique.code}`), checked: technique.checked
+      items: offered.map(technique => ({
+        ...technique,
+        label: label(`ui.technique.${technique.code}`),
+        note: technique.disabled ? label('ui.generate.technique.switchedOff') : null
       })),
       toggle: code =>
         setTechniques(current => current.map(technique => (technique.code === code ? { ...technique, checked: !technique.checked } : technique))),

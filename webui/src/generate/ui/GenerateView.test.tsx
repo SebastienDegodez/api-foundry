@@ -46,7 +46,7 @@ const viewModel: GenerateViewModel = {
   },
   scenarios: { rows: [], ready: false, hint: 'chooseContract', inputKey: 0, attach: noop, toggle: noop },
   techniques: {
-    items: [{ code: 'nominal', label: 'Nominal', checked: true }, { code: 'boundary-values', label: 'Boundary values', checked: false }],
+    items: [{ code: 'nominal', label: 'Nominal', checked: true, disabled: false, note: null }, { code: 'boundary-values', label: 'Boundary values', checked: false, disabled: false, note: null }],
     toggle: noop,
     seed: 'seed-42'
   },
