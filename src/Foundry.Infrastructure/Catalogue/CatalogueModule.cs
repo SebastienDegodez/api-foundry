@@ -171,7 +171,7 @@ public static class CatalogueModule
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
-        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddContractOwners();
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
         services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());

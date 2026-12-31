@@ -11,6 +11,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.ApiMetadata;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
@@ -187,7 +188,7 @@ public static class DesignModule
     {
         services.TryAddSingleton<CheckScenarioFileUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, TeamWorkflowInputs>();
-        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddContractOwners();
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<IDesignScenarioWorkflows, ScenarioWorkflowsOfDesign>();
         services.TryAddSingleton<IScenarioWorkflowComposition, ScenarioWorkflowComposition>();
@@ -245,7 +246,7 @@ public static class DesignModule
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
-        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddContractOwners();
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
