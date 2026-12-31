@@ -489,7 +489,7 @@ describe('useGenerateViewModel', () => {
   });
 
   describe('the techniques the team switched off', () => {
-    const rows = (state: 'ON' | 'OFF') => ({
+    const algorithmsWithAllButBoundaryValues = (state: 'ON' | 'OFF') => ({
       algorithms: [
         { algorithm: 'equivalence.partitions', version: 1, state },
         { algorithm: 'boundary.values', version: 1, state: 'ON' as const },
@@ -497,19 +497,19 @@ describe('useGenerateViewModel', () => {
       ],
       ignored: []
     });
-    const offered = (hook: ReturnType<typeof setup>) =>
+    const techniqueStates = (hook: ReturnType<typeof setup>) =>
       hook.result.current.techniques.items.map(item => [item.code, item.checked, item.disabled]).slice(2);
 
     it('are unchecked, not selectable and left out of the generation and of the pipeline command', async () => {
-      let answer = (_: ReturnType<typeof rows>) => {};
+      let answer = (_: ReturnType<typeof algorithmsWithAllButBoundaryValues>) => {};
       const generate = vi.fn(async () => proposal('p1'));
       const hook = setup({ algorithms: () => new Promise(resolve => (answer = resolve)), generate });
       await choose(hook);
       act(() => hook.result.current.techniques.toggle('boundary-values'));
       act(() => hook.result.current.techniques.toggle('equivalence-partitions'));
-      await act(async () => answer(rows('OFF')));
+      await act(async () => answer(algorithmsWithAllButBoundaryValues('OFF')));
 
-      expect(offered(hook)).toEqual([
+      expect(techniqueStates(hook)).toEqual([
         ['boundary-values', true, false],
         ['equivalence-partitions', false, true],
         ['state-transitions', false, true]
@@ -525,7 +525,7 @@ describe('useGenerateViewModel', () => {
       await apisListed(hook);
       await waitFor(() => expect(algorithms).toHaveBeenCalled());
 
-      expect(offered(hook)).toEqual([
+      expect(techniqueStates(hook)).toEqual([
         ['boundary-values', false, false],
         ['equivalence-partitions', false, false],
         ['state-transitions', false, false]

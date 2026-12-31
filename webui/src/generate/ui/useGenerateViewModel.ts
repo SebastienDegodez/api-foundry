@@ -190,11 +190,11 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const scenariosSent = sent(scenarioFiles);
   const checking = scenarioFiles.some(entry => entry.state === 'checking');
   const source = contractSource(chosenApi, contractFile);
-  const offered = techniques.map(technique => {
+  const techniqueStates = techniques.map(technique => {
     const disabled = switchedOff.includes(technique.algorithm ?? '');
     return { code: technique.code, checked: technique.checked && !disabled, disabled };
   });
-  const techniqueCodes = offered.filter(technique => technique.checked).map(technique => technique.code);
+  const techniqueCodes = techniqueStates.filter(technique => technique.checked).map(technique => technique.code);
 
   // Each check carries its own number: only the answer of the latest check of a file replaces it, never one sent for
   // an earlier contract.
@@ -506,7 +506,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       toggle: toggleScenario
     },
     techniques: {
-      items: offered.map(technique => ({
+      items: techniqueStates.map(technique => ({
         ...technique,
         label: label(`ui.technique.${technique.code}`),
         note: technique.disabled ? label('ui.generate.technique.switchedOff') : null
