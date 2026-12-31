@@ -214,6 +214,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.WitnessTheContract();
             builder.UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0");
             builder.UseSetting("foundry:otlp:http:port", "0");
             builder.UseSetting("foundry:otlp:grpc:port", "0");

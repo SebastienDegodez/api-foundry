@@ -75,7 +75,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAnAdministrator"
         default:
           description: "Error answered by the host"
       tags:
@@ -145,7 +145,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAnAdministrator"
         default:
           description: "Error answered by the host"
       tags:
@@ -196,7 +196,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -299,7 +299,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -428,7 +428,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -526,7 +526,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -617,7 +617,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -764,7 +764,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -883,7 +883,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -974,7 +974,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -1088,7 +1088,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -1203,7 +1203,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -1301,7 +1301,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -1422,7 +1422,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -1524,12 +1524,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller does not administer the instance"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-              example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+          $ref: "#/components/responses/NotAnAdministrator"
       tags:
         - "catalogue"
     put:
@@ -1625,7 +1620,7 @@ paths:
                   mocksPullRequests: []
                 unreadable: false
         "400":
-          description: "Not a repository"
+          description: "RepositoryLocationInvalid: it is not the name of a repository"
           content:
             application/problem+json:
               schema:
@@ -1634,16 +1629,11 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller does not administer the instance"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-              example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+          $ref: "#/components/responses/NotAnAdministrator"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "A repository Foundry cannot use as a sandbox"
+          description: "Foundry cannot use this repository as a sandbox, and the reason says why: its forge is not served (SandboxForgeNotServed), the application is not installed there (SandboxRepositoryNotReachable) or lacks a right (SandboxRightMissing), or it holds something else (SandboxRepositoryNotDedicated)"
           content:
             application/problem+json:
               schema:
@@ -1652,7 +1642,7 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyChanges"
         "503":
-          description: "The forge does not answer"
+          description: "SandboxForgeUnavailable: the forge does not answer, and nothing was kept"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -1720,12 +1710,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller does not administer the instance"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-              example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+          $ref: "#/components/responses/NotAnAdministrator"
       tags:
         - "client-generation"
   /api/admin/sdk-repositories/{name}/{language}:
@@ -1790,7 +1775,7 @@ paths:
                     repository: "payments-team/acme-payments-sdk-dotnet"
                     state: "toInitialize"
         "400":
-          description: "A language not delivered, or not a repository"
+          description: "ClientLanguageNotAvailable: Foundry delivers no SDK in this language. RepositoryLocationInvalid: it is not the name of a repository"
           content:
             application/problem+json:
               schema:
@@ -1799,14 +1784,9 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller does not administer the instance"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-              example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+          $ref: "#/components/responses/NotAnAdministrator"
         "409":
-          description: "The repository serves another API or language, the API has another repository in that language, or the instance does not offer the language"
+          description: "SdkRepositoryAlreadyGiven: the repository serves another API or language. SdkTargetAlreadyServed: the API has another repository in that language. ClientLanguageNotOffered: the instance does not offer the language"
           content:
             application/problem+json:
               schema:
@@ -1815,7 +1795,7 @@ paths:
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "The repository cannot hold the SDK: the application is not installed there, lacks a right, the repository holds other files, or its forge is not served"
+          description: "The repository cannot hold the SDK, and the reason says why: its forge is not served (SdkRepositoryForgeNotServed), or not for this language (SdkLanguageNotOnForge); the application is not installed there (SdkRepositoryNotReachable, SdkRepositoryNotVisible) or lacks a right (SdkRepositoryRightMissing); the forge refuses the token of Foundry (SdkForgeTokenRefused); the repository holds other files (SdkRepositoryNotEmpty)"
           content:
             application/problem+json:
               schema:
@@ -1873,7 +1853,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -1922,7 +1902,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2008,7 +1988,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2112,7 +2092,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2204,7 +2184,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2268,7 +2248,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2360,7 +2340,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2481,7 +2461,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -2592,7 +2572,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -2688,7 +2668,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiOwnerUnknown", "ClaimNeedsAPerson", "NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiOwnerUnknown", "ClaimNeedsAPerson", "NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "a claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline", reason: "ClaimNeedsAPerson", parameters: []}
@@ -2878,7 +2858,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ClaimNeedsAPerson", "NotATeamSpaceMember", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ClaimNeedsAPerson", "NotATeamSpaceMember", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "a claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline", reason: "ClaimNeedsAPerson", parameters: []}
@@ -2982,7 +2962,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -3068,7 +3048,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiOwnerUnknown", "ClaimNeedsAPerson", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiOwnerUnknown", "ClaimNeedsAPerson", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "a claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline", reason: "ClaimNeedsAPerson", parameters: []}
@@ -3170,7 +3150,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ClaimNeedsAPerson", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ClaimNeedsAPerson", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "a claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline", reason: "ClaimNeedsAPerson", parameters: []}
@@ -3270,7 +3250,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -3332,7 +3312,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ClaimMadeByThemselves", "ClaimNeedsAPerson", "MemberOfClaimingTeam", "NotAnInternalUser", "OtherTeamNeeded", "OtherTeamValidationDisabled", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ClaimMadeByThemselves", "ClaimNeedsAPerson", "MemberOfClaimingTeam", "NotAnInternalUser", "OtherTeamNeeded", "OtherTeamValidationDisabled", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you made this claim: somebody else validates it", reason: "ClaimMadeByThemselves", parameters: []}
@@ -3440,7 +3420,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -3516,7 +3496,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ClaimNeedsAPerson", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ClaimNeedsAPerson", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "a claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline", reason: "ClaimNeedsAPerson", parameters: []}
@@ -3656,7 +3636,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -3745,7 +3725,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnAdministrator", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -3829,7 +3809,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -3894,7 +3874,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -3990,7 +3970,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiManagementMissing", "MembersManagementMissing", "NotATeamSpaceMember", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["ApiManagementMissing", "MembersManagementMissing", "NotATeamSpaceMember", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the APIs of payments-team: the right « API: Manage » is missing, an administrator can give it to you", reason: "ApiManagementMissing", parameters: ["payments-team"]}
@@ -4069,7 +4049,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -4180,7 +4160,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -4260,7 +4240,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -4358,7 +4338,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiManagementMissing", "MembersManagementMissing", "NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["ApiManagementMissing", "MembersManagementMissing", "NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -4468,7 +4448,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -4563,7 +4543,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted]
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -4646,7 +4626,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -4739,7 +4719,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "your address is not verified, contact an administrator", reason: "AddressNotVerified", parameters: []}
@@ -4861,7 +4841,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -4968,7 +4948,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -5065,7 +5045,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "your address is not verified, contact an administrator", reason: "AddressNotVerified", parameters: []}
@@ -5154,7 +5134,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "your address is not verified, contact an administrator", reason: "AddressNotVerified", parameters: []}
@@ -5262,7 +5242,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -5384,7 +5364,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "SpaceAdministrationMissing", "PersonalTokensClosed", "WebSignInRequired", PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "SpaceAdministrationMissing", "PersonalTokensClosed", "WebSignInRequired", PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space livraison", reason: "NotATeamSpaceMember", parameters: ["livraison"]}
@@ -5465,7 +5445,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
@@ -5586,10 +5566,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
+        "503":
+          $ref: "#/components/responses/ArchivedSpacesUnreadable"
       tags:
         - "access"
   /api/admin/archived-team-spaces:
@@ -5630,7 +5612,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -5709,7 +5691,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -5827,7 +5809,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -5914,10 +5896,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
+        "503":
+          $ref: "#/components/responses/ArchivedSpacesUnreadable"
       tags:
         - "access"
     post:
@@ -5983,7 +5967,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -6112,7 +6096,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -6208,7 +6192,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -6322,7 +6306,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -6464,7 +6448,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
@@ -6611,7 +6595,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentMayNotAdminister, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
@@ -6725,7 +6709,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentMayNotAdminister, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -6836,7 +6820,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentMayNotAdminister, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -6943,7 +6927,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
@@ -7036,7 +7020,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space one", reason: "NotATeamSpaceMember", parameters: ["one"]}
@@ -7156,7 +7140,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -7283,7 +7267,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
@@ -7384,7 +7368,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister]
+                        enum: ["NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotAdminister, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space payments-team", reason: "NotATeamSpaceMember", parameters: ["payments-team"]}
@@ -7881,10 +7865,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "422":
+          $ref: "#/components/responses/AuditRulesInvalid"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -8076,6 +8062,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no audit of the contract git:contracts/unknown.yaml in your team space", reason: "ContractAuditNotFound", parameters: ["git:contracts/unknown.yaml"]}
+        "409":
+          description: "ContractIsSecondarySource: Foundry compares this contract with its primary source, and never changes it"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "microcks:Order API-1.3.yaml is a secondary source: Foundry compares it with its primary source git:openapi.yaml and never changes it", reason: "ContractIsSecondarySource", parameters: ["microcks:Order API-1.3.yaml", "git:openapi.yaml"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -8139,12 +8132,19 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          description: "ContractAuditNotFound: the team space has no audit of this contract. ForgeRepositoryNotFound: Foundry does not reach its repository"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "no audit of the contract git:openapi.yaml in your team space", reason: "ContractAuditNotFound", parameters: ["git:openapi.yaml"]}
         "409":
-          $ref: "#/components/responses/PullRequestNotOpened"
+          $ref: "#/components/responses/CorrectionNotOpened"
         "422":
           $ref: "#/components/responses/ContentRefused"
         "429":
@@ -8385,6 +8385,8 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "422":
+          $ref: "#/components/responses/AuditRulesInvalid"
       tags:
         - "contract"
   /api/audits/sarif:
@@ -8685,13 +8687,22 @@ paths:
                 events: false
                 graphQl: false
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "The contract cannot serve, and the reason says why: it is not a contract (ContractNotReadable), not of a kind Foundry supports (ContractNotSupported), without operation (ContractWithoutOperation), with an operation declared twice (DuplicateOperation), or a GraphQL schema that names no API (GraphQlSchemaUnnamed) or is too large (GraphQlSchemaTooLarge)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "the contract declares no operation", reason: "ContractWithoutOperation", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -9165,6 +9176,8 @@ paths:
                 ## API
 
                 - [Foundry HTTP API](/api/portal/apis/Foundry%20HTTP%20API/context.md): payments-team · version reference · REST
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
         "429":
@@ -9398,6 +9411,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowedInMicrocks"
+        "404":
+          $ref: "#/components/responses/ImportedApiNotFound"
         "503":
           description: "MicrocksUnavailable"
           headers:
@@ -9905,6 +9920,16 @@ paths:
           $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
+        "503":
+          description: "PersonalTokensUnreadable: the personal tokens cannot be read, and none is accepted. DeletedApisUnreadable: Foundry no longer knows which APIs are deleted, and shows none"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry no longer knows which APIs are deleted: the journal of the deletions cannot be read, so it shows none. An operator must repair it", reason: "DeletedApisUnreadable", parameters: []}
       tags:
         - "catalogue"
   /api/portal/apis/{name}/client-contract:
@@ -9957,9 +9982,9 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowedInMicrocks"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
-          description: "No API of that name in the catalogue, no Microcks known, or no text of the version asked"
+          description: "ApiNotInCatalogue: no API of that name in the catalogue, or none the caller sees. MockAddressUnknown: Foundry knows no Microcks. ContractVersionNotServed: no text of the version asked"
           content:
             application/problem+json:
               schema:
@@ -10057,7 +10082,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound"
           content:
@@ -10109,7 +10134,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -10202,7 +10227,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound"
           content:
@@ -10256,7 +10281,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -10377,7 +10402,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound"
           content:
@@ -10493,14 +10518,14 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "MicrocksAccessRefused, or: No team owns the API"
+          description: "MicrocksAccessRefused: Microcks does not let the person read it. ApiWithoutOwner: no team owns the API. NotAnInternalUser: the caller is of a partner company. PersonalTokenNotAccepted, PersonalTokensClosed, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no personal token and no agent does it"
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Forbidden", status: 403, detail: "acme-payments has no owner", reason: "ApiWithoutOwner", parameters: ["acme-payments"]}
         "404":
-          description: "No API of that name in the catalogue"
+          description: "ApiNotInCatalogue: no API of that name in the catalogue, or none the caller sees"
           content:
             application/problem+json:
               schema:
@@ -10514,7 +10539,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "the contract of acme-payments is only proposed from its traffic: no client is generated before it is verified", reason: "ContractOnlyProposed", parameters: ["acme-payments"]}
         "503":
-          description: "Microcks holds no readable contract of the API, or does not answer"
+          description: "CatalogueContractUnavailable: Microcks holds no readable contract of the API, or does not answer"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -10629,7 +10654,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller is not a member of the owner team, or is an agent of theirs (ReviewNeedsAPerson)"
+          description: "SdkInitialisationReservedToOwnerTeam: the caller is not a member of the owner team. ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no agent does it. PersonalTokenNotAccepted, PersonalTokensClosed: no personal token does it"
           content:
             application/problem+json:
               schema:
@@ -10790,14 +10815,14 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
+          description: "SdkContractReserved: the caller is neither the CI of the SDK repository on its default branch nor of the owner team. PersonalTokensClosed, AgentSpaceClosed, AgentNotRecognised: this personal token or this agent opens nothing for now"
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Forbidden", status: 403, detail: "reserved to the CI of the SDK repository of acme-payments, on its default branch, and to the team that owns acme-payments", reason: "SdkContractReserved", parameters: ["acme-payments"]}
         "404":
-          description: "Foundry imported no such contract for this SDK"
+          description: "SdkContractNotImported: Foundry imported no such contract for this SDK"
           content:
             application/problem+json:
               schema:
@@ -10806,7 +10831,7 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyChanges"
         "503":
-          description: "IdentityProviderUnavailable: the keys that sign the token of the pipeline cannot be read. SdkContractUnreadable: the contract cannot be read for now"
+          description: "The contract cannot be read for now, and the reason says why. IdentityProviderUnavailable: the keys that sign the token of the pipeline. SdkContractUnreadable, SdkRepositoryForgeUnavailable: the contract or its repository. TrustedPipelinesUnreadable, TrustedForgesUnreadable: what Foundry trusts. DeletedApisUnreadable: which APIs are deleted"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -10880,7 +10905,7 @@ paths:
                       responses:
                         "200": {description: The payment}
         "400":
-          description: "ClientLanguageNotAvailable, MalformedRequest"
+          description: "ClientLanguageNotAvailable: Foundry delivers no SDK in this language. ContractCommitInvalid: a commit is named by its whole identifier. RepositoryLocationInvalid: it is not the name of a repository. MalformedRequest: what is asked is missing or cannot be read"
           content:
             application/problem+json:
               schema:
@@ -10889,14 +10914,14 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
+          description: "SdkContractReserved: the caller is neither the CI of the SDK repository on its default branch nor of the owner team. PersonalTokensClosed, AgentSpaceClosed, AgentNotRecognised: this personal token or this agent opens nothing for now"
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Forbidden", status: 403, detail: "reserved to the CI of the SDK repository of acme-payments, on its default branch, and to the team that owns acme-payments", reason: "SdkContractReserved", parameters: ["acme-payments"]}
         "404":
-          description: "Foundry imported no such contract for this SDK"
+          description: "SdkContractNotImported: Foundry imported no such contract for this SDK"
           content:
             application/problem+json:
               schema:
@@ -10962,7 +10987,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -11073,7 +11098,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the APIs of payments-team: the right « API: Manage » is missing, an administrator can give it to you", reason: "ApiManagementMissing", parameters: ["payments-team"]}
@@ -11212,7 +11237,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the APIs of payments-team: the right « API: Manage » is missing, an administrator can give it to you", reason: "ApiManagementMissing", parameters: ["payments-team"]}
@@ -11329,7 +11354,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "authorising or revoking a pipeline of acme-unknown belongs to the people who manage acme-unknown in the team that owns it, and to an administrator, signed in to the page", reason: "PipelinesReserved", parameters: ["acme-unknown"]}
@@ -11423,7 +11448,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PipelineNotTrusted", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PipelineNotTrusted", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "this pipeline may not read the contract of unknown-api: the repository of the workflow must be authorised for unknown-api by the people who manage it, and the workflow must run on its default branch, on a push, a schedule or a start by hand, never on a pull request", reason: "PipelineNotTrusted", parameters: ["unknown-api"]}
@@ -12002,10 +12027,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "ContractNotReadable"
+          description: "ContractNotReadable: it is not a contract. ContractNotSelfContained: it refers to another document, which Foundry never reads"
           content:
             application/problem+json:
               schema:
@@ -12754,7 +12781,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -12892,8 +12919,8 @@ paths:
                       properties:
                         key:
                           type: "string"
-                          description: "The verb and the path of the operation"
-                          pattern: "^[A-Z]+ .+$"
+                          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
                         declared:
                           type: "array"
                           items:
@@ -12941,7 +12968,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
       tags:
@@ -12991,8 +13018,8 @@ paths:
                       properties:
                         key:
                           type: "string"
-                          description: "The verb and the path of the operation"
-                          pattern: "^[A-Z]+ .+$"
+                          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
                         declared:
                           type: "array"
                           items:
@@ -13047,7 +13074,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedToSubscribe"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -13109,8 +13136,8 @@ paths:
                       properties:
                         key:
                           type: "string"
-                          description: "The verb and the path of the operation"
-                          pattern: "^[A-Z]+ .+$"
+                          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
                         declared:
                           type: "array"
                           items:
@@ -13158,7 +13185,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedToSubscribe"
         "422":
           description: "TeamFolderUnreadable: the .foundry/subscriptions.yaml of the caller's team space is present but does not read; it is never overwritten."
           content:
@@ -13257,7 +13284,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
       tags:
@@ -13353,7 +13380,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
       tags:
@@ -13451,7 +13478,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "MigrationGuideNotFound"
           content:
@@ -13466,6 +13493,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no migration guide 3f9c2a71b04e8d15 to review for acme-payments", reason: "MigrationGuideNotFound", parameters: ["acme-payments", "3f9c2a71b04e8d15"]}
+        "409":
+          $ref: "#/components/responses/MigrationGuideAlreadyReviewed"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -13550,7 +13579,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "MigrationGuideNotFound"
           content:
@@ -13565,6 +13594,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no migration guide 9d41e07a6c2b53f8 to review for acme-payments", reason: "MigrationGuideNotFound", parameters: ["acme-payments", "9d41e07a6c2b53f8"]}
+        "409":
+          $ref: "#/components/responses/MigrationGuideAlreadyReviewed"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -13657,7 +13688,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -13727,7 +13758,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
       tags:
@@ -13792,7 +13823,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ServiceEndVersionUnknown"
           content:
@@ -13876,7 +13907,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "acme-payments has no owner", reason: "ApiWithoutOwner", parameters: ["acme-payments"]}
@@ -13949,7 +13980,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "acme-payments has no owner", reason: "ApiWithoutOwner", parameters: ["acme-payments"]}
@@ -14024,7 +14055,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "acme-payments has no owner", reason: "ApiWithoutOwner", parameters: ["acme-payments"]}
@@ -14120,7 +14151,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -14223,7 +14254,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ApiWithoutOwner", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -14584,7 +14615,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["MalformedRequest"]
+                        enum: ["MalformedRequest", TeamSpaceNotChosen]
                         type: "string"
                         description: "Why the call is refused"
               example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
@@ -14718,7 +14749,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -14798,7 +14829,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator", PersonalTokensClosed, PersonalTokenNotAccepted, AgentMayNotAdminister, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments chooses who may read it", reason: "VisibilityReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -14861,7 +14892,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "NotAnInternalUser"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -14870,7 +14901,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed]
+                        enum: [ApiWithoutOwner, "NotAnInternalUser", PersonalTokensClosed, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of the company: an identity of a partner company is never a member of an internal team", reason: "NotAnInternalUser", parameters: []}
@@ -14966,7 +14997,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15041,7 +15072,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15099,7 +15130,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "NotAnInternalUser"
+          description: "ApiWithoutOwner, NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -15108,7 +15139,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: [ApiWithoutOwner, "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -15185,7 +15216,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15282,7 +15313,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15372,7 +15403,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15470,7 +15501,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15611,7 +15642,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         default:
           description: "Error answered by the host"
       tags:
@@ -15689,7 +15720,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15810,7 +15841,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only an administrator of the space that owns acme-payments decides what the partners see of it", reason: "PartnerOpeningReservedToOwnerTeam", parameters: ["acme-payments"]}
@@ -15912,7 +15943,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "A personal token does not open this: do it on the web page of Foundry", reason: "PersonalTokenNotAccepted", parameters: []}
@@ -15959,12 +15990,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/portals/{company}:
@@ -16095,7 +16128,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
@@ -16115,6 +16148,8 @@ paths:
               example: {title: "Not Found", status: 404, detail: "Page not found", reason: "PageNotFound", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/apis/{name}/changes:
@@ -16196,7 +16231,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
@@ -16216,6 +16251,8 @@ paths:
               example: {title: "Not Found", status: 404, detail: "Page not found", reason: "PageNotFound", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/apis/{name}/operations/{operation}:
@@ -16379,7 +16416,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
@@ -16399,6 +16436,8 @@ paths:
               example: {title: "Not Found", status: 404, detail: "Page not found", reason: "PageNotFound", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/apis/{name}/operations/{operation}.md:
@@ -16452,7 +16491,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
@@ -16472,6 +16511,8 @@ paths:
               example: {title: "Not Found", status: 404, detail: "Page not found", reason: "PageNotFound", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/llms.txt:
@@ -16511,12 +16552,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/apis/{name}/client-contract:
@@ -16582,7 +16625,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
@@ -16717,6 +16760,8 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/partner/search:
@@ -16762,12 +16807,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["NotAPartner", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company", reason: "NotAPartner", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/PartnersUnreadable"
       tags:
         - "partner"
   /api/portal/apis/{name}/operations:
@@ -16886,8 +16933,8 @@ paths:
                           description: "The operation, by its operationId, else by its verb and its path"
                         key:
                           type: "string"
-                          description: "The verb and the path of the operation"
-                          pattern: "^[A-Z]+ .+$"
+                          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
                         group:
                           type: ["string", "null"]
                           description: "The group the contract puts the operation in, null for none"
@@ -17004,7 +17051,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue"
           content:
@@ -17147,8 +17194,8 @@ paths:
                           description: "The operation, by its operationId, else by its verb and its path"
                         key:
                           type: "string"
-                          description: "The verb and the path of the operation"
-                          pattern: "^[A-Z]+ .+$"
+                          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
                         group:
                           type: ["string", "null"]
                           description: "The group the contract puts the operation in, null for none"
@@ -17242,8 +17289,8 @@ paths:
                         description: "The operation, by its operationId, else by its verb and its path"
                       key:
                         type: "string"
-                        description: "The verb and the path of the operation"
-                        pattern: "^[A-Z]+ .+$"
+                        description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                        pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
                       group:
                         type: ["string", "null"]
                         description: "The group the contract puts the operation in, null for none"
@@ -17599,7 +17646,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound"
           content:
@@ -17667,7 +17714,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, VersionNotKnown"
           content:
@@ -17730,9 +17777,9 @@ paths:
 
                 [Context of the operation for an agent](/api/portal/apis/Foundry%20HTTP%20API/operations/CatalogueResource_catalogue/context.md)
         "401":
-          description: "Unauthorized"
+          $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound"
           content:
@@ -17817,7 +17864,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound"
           content:
@@ -17921,7 +17968,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ApiNotInCatalogue, OperationNotFound, ExampleNotTryable or MockAddressUnknown"
           content:
@@ -18084,7 +18131,7 @@ paths:
             OpenPullRequest:
               $ref: "#/components/links/OpenPullRequest"
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -18094,7 +18141,7 @@ paths:
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          $ref: "#/components/responses/ContentRefused"
+          $ref: "#/components/responses/GenerationRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -18204,16 +18251,20 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ImportedApiNotFound"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          $ref: "#/components/responses/ContentRefused"
+          $ref: "#/components/responses/GenerationRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/MicrocksUnavailable"
       tags:
         - "proposal"
   /api/proposals/open:
@@ -18356,21 +18407,25 @@ paths:
             OpenPullRequest:
               $ref: "#/components/links/OpenPullRequest"
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoRepository"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/RepositoryContractNotFound"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          $ref: "#/components/responses/ContentRefused"
+          $ref: "#/components/responses/GenerationRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/RepositoryUnavailable"
       tags:
         - "proposal"
   /api/proposals/scenarios:
@@ -18507,13 +18562,17 @@ paths:
                 id: "$response.body#/proposal/id"
               description: "Approve the proposal, once no item waits any more"
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ImportedApiNotFound"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
+        "413":
+          $ref: "#/components/responses/ScenarioFilesTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -18522,6 +18581,8 @@ paths:
           $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/MicrocksUnavailable"
       tags:
         - "proposal"
   /api/proposals/scenarios/check:
@@ -18603,17 +18664,35 @@ paths:
                 scenarios: 1
                 linkedOperations: 1
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoScenarioFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ImportedApiNotFound"
+        "413":
+          description: "ScenarioFileTooLong: the file is longer than Foundry reads, and the parameters give the limit. No content when the whole body is"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Payload Too Large", status: 413, detail: "long.feature is longer than 262144 characters", reason: "ScenarioFileTooLong", parameters: ["long.feature", "262144"]}
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "The file or the contract cannot serve, and the reason says why: the file is not text (ScenarioFileNotText), or holds no scenario (ScenarioFileWithoutScenario); the contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), or has no operation (ContractWithoutOperation)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "blank.feature holds no Gherkin scenario Foundry can read", reason: "ScenarioFileWithoutScenario", parameters: ["blank.feature"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/MicrocksUnavailable"
       tags:
         - "proposal"
   "/api/proposals/{id}":
@@ -18897,6 +18976,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
+        "409":
+          description: "ApprovalRefused: examples still wait for a decision, and the parameter counts them. DeliveryBlocked: a check of the delivery fails. ProposalChangedMeanwhile: the proposal changed since it was read"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "2 examples pending", reason: "ApprovalRefused", parameters: ["2"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -18942,6 +19028,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
+        "409":
+          description: "ArchiveUnavailable: the proposal is not approved yet"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the archive is available once the proposal is approved", reason: "ArchiveUnavailable", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -19224,6 +19317,10 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          $ref: "#/components/responses/ProposalAlreadyApproved"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -19363,6 +19460,15 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "AutomaticAcceptanceNotFound: no team rule accepted this example, or its acceptance is already cancelled. ProposalChangedMeanwhile: the proposal changed since it was read"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "this example was not accepted by the team rule, or its acceptance is already cancelled", reason: "AutomaticAcceptanceNotFound", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -19484,8 +19590,19 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          $ref: "#/components/responses/ProposalAlreadyApproved"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "CorrectedValueOutOfContract: the contract refuses the value, and the parameters say where and why. CorrectedValueNotTraced: the example has no such value. CorrectedPathNotWritable: it has no place for one there"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "the contract refuses this value at request.parameters.id: below the minimum 1", reason: "CorrectedValueOutOfContract", parameters: ["request.parameters.id", "below the minimum 1"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -19604,6 +19721,10 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          $ref: "#/components/responses/ProposalAlreadyApproved"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -19654,8 +19775,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ValueNotPlaced"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -19810,6 +19935,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
         "415":
@@ -19925,8 +20052,22 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
+        "409":
+          description: "PullRequestDescriptionFrozen: the proposal is approved, and its description no longer changes. ProposalChangedMeanwhile: the proposal changed since it was read"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the proposal is approved: its pull request description no longer changes", reason: "PullRequestDescriptionFrozen", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "PullRequestTitleMissing: the title is blank. PullRequestTitleInvalid: it is too long, or holds several lines. PullRequestBodyTooLong: the description is too long"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "a pull request needs a title", reason: "PullRequestTitleMissing", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -20300,7 +20441,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -20311,6 +20452,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no proposed contract has this identifier in your team space", reason: "ProposedContractNotFound", parameters: []}
+        "409":
+          $ref: "#/components/responses/ProposedContractAlreadyDecided"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -20455,7 +20598,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -20466,6 +20609,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no proposed contract has this identifier in your team space", reason: "ProposedContractNotFound", parameters: []}
+        "409":
+          $ref: "#/components/responses/ProposedContractAlreadyDecided"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -20555,6 +20700,10 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/RepositoryContractNotFound"
+        "503":
+          $ref: "#/components/responses/RepositoryUnavailable"
       tags:
         - "design"
   /api/skills:
@@ -20717,8 +20866,19 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ConfigurationNotFound"
+        "409":
+          $ref: "#/components/responses/DeliveryBlocked"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "ConfidenceThresholdInvalid: the threshold is not a decimal number from 0 to 1. TeamFolderUnchanged: it is already this one. ConfigurationNotEditable, SettingNotEditable: .foundry/config.yaml is written in a way Foundry does not change"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "confidence threshold 1.5 invalid: a decimal from 0 to 1, with at most two decimals", reason: "ConfidenceThresholdInvalid", parameters: ["1.5"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -20775,6 +20935,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
         "415":
@@ -20848,8 +21010,19 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/DictionaryNotFound"
+        "409":
+          $ref: "#/components/responses/DeliveryBlocked"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "The change cannot be written, and the reason says why: a line is empty (DictionaryLineEmpty), nothing changes (TeamFolderUnchanged), or the dictionary cannot be read (DictionaryNotReadable)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "empty line 3 in dictionary postal-codes-fr.csv", reason: "DictionaryLineEmpty", parameters: ["postal-codes-fr.csv", "3"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -20917,6 +21090,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
         "415":
@@ -21110,8 +21285,24 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "LearnedValueNotFound: the memory of the team space does not propose this value"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "value CUS-99999 of customer.id is not proposed by this team space's memory", reason: "LearnedValueNotFound", parameters: ["customer.id", "CUS-99999"]}
+        "409":
+          $ref: "#/components/responses/DeliveryBlocked"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "MemoryFileNotReadable: a file of the memory of the team space cannot be read"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "memory file customers.yaml not readable in .foundry/memory: one field name holding a list of values", reason: "MemoryFileNotReadable", parameters: ["customers.yaml"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -21274,12 +21465,23 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of checkout-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["checkout-team"]}
+        "404":
+          $ref: "#/components/responses/ConfigurationNotFound"
+        "409":
+          $ref: "#/components/responses/DeliveryBlocked"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "The settings cannot be written, and the reason says why: the language of the pull requests is not supported (PrLanguageNotSupported), the days the traffic is kept are out of bounds (RetentionDaysInvalid), nothing changes (TeamFolderUnchanged), or .foundry/config.yaml is written in a way Foundry does not change (ConfigurationNotEditable, SettingNotEditable)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "PR language not supported in .foundry/config.yaml: xx (fr or en)", reason: "PrLanguageNotSupported", parameters: ["xx"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -21349,7 +21551,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
@@ -21454,6 +21656,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CANCELLED of status is not proposed by this team space's memory", reason: "LearnedValueNotFound", parameters: ["status", "CANCELLED"]}
+        "409":
+          description: "TeamMemoryFull: the memory of the team space keeps no more discarded values"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "values-team has discarded as many values as its memory keeps (16 MiB): this value is not discarded; an administrator can make room in this team space's memory journal", reason: "TeamMemoryFull", parameters: ["values-team"]}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -21603,7 +21812,7 @@ paths:
                 gitHubAppInstallation: null
                 manageable: true
         "400":
-          description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
+          description: "RepositoryLocationInvalid: it is not the name of a repository. DeliveryChannelNotSupported: Foundry delivers by pull requests or in a zip. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none"
           content:
             application/problem+json:
               schema:
@@ -21621,16 +21830,27 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/RepositoryNotReached"
+        "409":
+          description: "TeamSpaceConfiguredInRepository: the team space has its configuration in its repository, and changes it there"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "this team space already has a .foundry/config.yaml, written by hand or unreadable (empty, not YAML, not a mapping): its first launch is over; fix that file in its repository", reason: "TeamSpaceConfiguredInRepository", parameters: []}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
+        "503":
+          $ref: "#/components/responses/RepositoryUnavailable"
       tags:
         - "teamcontext"
   /api/team-space/setup/contracts:
@@ -21686,6 +21906,10 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/RepositoryNotReached"
+        "503":
+          $ref: "#/components/responses/RepositoryUnavailable"
       tags:
         - "teamcontext"
   /api/traffic:
@@ -21923,6 +22147,13 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "TrafficCandidatesNotFound: the traffic gave no candidate for this API"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "traffic gave no candidate for order-api 1.3", reason: "TrafficCandidatesNotFound", parameters: ["order-api 1.3"]}
         "409":
           $ref: "#/components/responses/FirstCallRunning"
         "415":
@@ -22014,6 +22245,20 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          description: "TrafficFlowNotFound: the team space has no traffic of this service"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "no traffic of orders-service in this team space", reason: "TrafficFlowNotFound", parameters: ["orders-service"]}
+        "409":
+          description: "TrafficFlowBound: the traffic already has a contract, and Foundry compares it"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "orders-service is bound to order-api 1.3: Foundry compares each call with its contract", reason: "TrafficFlowBound", parameters: ["orders-service", "order-api 1.3"]}
       tags:
         - "traffic"
   /api/traffic/contracts/file:
@@ -22087,6 +22332,20 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          description: "TrafficFlowNotFound: the team space has no traffic of this service"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "no traffic of orders-service in this team space", reason: "TrafficFlowNotFound", parameters: ["orders-service"]}
+        "409":
+          description: "TrafficContractOutdated: the contract changed since the preview. TrafficContractEmpty: the traffic gives no operation yet. TrafficFlowBound: the traffic already has a contract, and Foundry compares it. DeliveryBlocked: a check of the contract fails"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the contract of orders-service changed since you previewed it: nothing is downloaded, preview it again", reason: "TrafficContractOutdated", parameters: ["orders-service"]}
       tags:
         - "traffic"
   /api/traffic/coverage:
@@ -22377,6 +22636,8 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          $ref: "#/components/responses/DivergenceNotFound"
       tags:
         - "traffic"
   /api/traffic/divergences/contract-update/pull-request:
@@ -22423,7 +22684,7 @@ paths:
                 address: "https://github.com/acme-payments/payments-api/pull/23"
                 branch: "foundry/update-payments-api-1-0-0"
         "400":
-          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
+          $ref: "#/components/responses/NoPreview"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -22436,10 +22697,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/DivergenceNotFound"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
         "422":
@@ -22497,7 +22760,7 @@ paths:
                 decider: "karim"
                 decidedAt: "2026-04-02T10:02:00Z"
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoDivergenceChoice"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -22510,10 +22773,19 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/DivergenceNotFound"
+        "409":
+          description: "DivergenceDecisionsFull: the team space keeps no more decisions"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "this team space already keeps 1000 divergence decisions: no more can be added", reason: "DivergenceDecisionsFull", parameters: ["1000"]}
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -22628,6 +22900,13 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         default:
           description: "Error answered by the host"
+        "404":
+          description: "DivergenceNotFound: the traffic of the team space shows no such divergence, or shows it no longer. MicrocksServiceNotFound: Microcks holds no service to test"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "this divergence does not show in the traffic of your team space's APIs", reason: "DivergenceNotFound", parameters: []}
       tags:
         - "traffic"
   /api/traffic/exchanges:
@@ -22799,7 +23078,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotGenerate]
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotGenerate, AgentMayNotPropose, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
@@ -22817,6 +23096,13 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Payload Too Large", status: 413, detail: "the HAR file is too large: at most 8 MiB, and 32 MiB once decompressed", reason: "HarTooLarge", parameters: ["8", "32"]}
+        "422":
+          description: "HarCarriesCredentials: the file carries credentials, each named in the parameters"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "the HAR file carries a credential: mask the header authorization in your browser's export (Export HAR, sanitized), then import it again; nothing of it was kept", reason: "HarCarriesCredentials", parameters: ["the header authorization"]}
         "429":
           description: "HarImportsBusy: Foundry reads other files at this moment. TooManyTokenCalls: this personal token calls too often. TooManyRequests: this caller asked more than 600 changes in a minute; RateLimit and RateLimit-Policy come with this reason alone"
           headers:
@@ -22833,6 +23119,16 @@ paths:
               example: {title: "Too Many Requests", status: 429, detail: "other HAR files are being imported: try again in a moment", reason: "HarImportsBusy", parameters: []}
         default:
           description: "Error answered by the host"
+        "503":
+          description: "HarContractSourcesUnreachable: the contracts of the team space could not be read, and nothing of the file was kept"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Service Unavailable", status: 503, detail: "the contracts of your team space could not be read (microcks did not answer): import the file again in a moment, nothing of it was kept", reason: "HarContractSourcesUnreachable", parameters: ["microcks"]}
       tags:
         - "traffic"
   /api/traffic/path-patterns:
@@ -22963,10 +23259,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/PathPatternNotFound"
+        "409":
+          $ref: "#/components/responses/PathDecisionsFull"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23051,10 +23351,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted]
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
+        "404":
+          $ref: "#/components/responses/PathPatternNotFound"
+        "409":
+          $ref: "#/components/responses/PathDecisionsFull"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23413,11 +23717,13 @@ paths:
                     - kind: "ADDED"
                       text: "              operationId: getPayment"
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23517,11 +23823,20 @@ paths:
                       responses:
                         "200": {description: The payment}
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          description: "ContractLinksOutdated: the links changed since the preview"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the links proposed to order-api-1.3.yaml changed since you previewed them: nothing is downloaded, preview the workflows again", reason: "ContractLinksOutdated", parameters: ["order-api-1.3.yaml"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23607,11 +23922,20 @@ paths:
                   title: Pay an invoice
                   version: 1.0.0
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "409":
+          description: "ScenarioWorkflowOutdated: the workflow changed since the preview"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the workflow payer-une-commande changed since you previewed it: nothing is downloaded, preview it again", reason: "ScenarioWorkflowOutdated", parameters: ["payer-une-commande"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23736,7 +24060,7 @@ paths:
                           outcome: "passed"
                           findings: []
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoCorrelation"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -23816,7 +24140,7 @@ paths:
                   title: createPayment to getPayment
                   version: 1.0.0
         "400":
-          $ref: "#/components/responses/Unreadable"
+          $ref: "#/components/responses/NoContractFile"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -23916,14 +24240,14 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Unauthorized", status: 401, detail: "Token refused: Foundry does not know it, or you have no role left in its team space. Create one in « My tokens »", reason: "PersonalTokenRefused", parameters: []}
     NotAllowed:
-      description: "The caller may not do it: the right of the team space that is missing, or the reason a personal token is refused (PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister), or ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A connected agent is also refused what its person did not tick (AgentMayNotPropose), what no agent does (AgentNotAccepted), everything once its person left the space (AgentSpaceClosed), and a call that does not name it (AgentNotRecognised). No content for a person of a partner company"
+      description: "The caller may not do it, and the reason says why. NotATeamSpaceMember: they are not of the team space. NotAnInternalUser: they are of a partner company. ReaderMayNotChange, or the right that is missing, by its name: an administrator of the space gives it. ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A personal token: PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister. A connected agent: AgentMayNotPropose and AgentMayNotAdminister when its person did not tick it, AgentNotAccepted for what no agent does, AgentSpaceClosed once its person left the space, AgentNotRecognised when the call does not name it. The refusal may have no content for a person of a partner company"
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
     NotAllowedInMicrocks:
-      description: "MicrocksAccessRefused: Microcks is read with the token of the person, and does not let them. Otherwise, as NotAllowed: the caller may not do it in Foundry"
+      description: "MicrocksAccessRefused: Microcks is read with the token of the person, and does not let them. ApiWithoutOwner: no team owns the API. NotATeamSpaceMember: they are not of the team space. PersonalTokenNotAccepted, PersonalTokensClosed, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no personal token and no agent does it"
       content:
         application/problem+json:
           schema:
@@ -24003,6 +24327,244 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Precondition Failed", status: 412, detail: "This setting changed since you read it: read it again, then decide", reason: "SettingChanged", parameters: []}
+    ImportedApiNotFound:
+      description: "ImportedApiNotFound: Microcks has no such API in this version, or the team space may not read it"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "no API order-api 1.3 imported in Microcks", reason: "ImportedApiNotFound", parameters: ["order-api 1.3"]}
+    MicrocksUnavailable:
+      description: "MicrocksUnavailable: Microcks does not answer; nothing was done"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "Microcks unavailable", reason: "MicrocksUnavailable", parameters: []}
+    DivergenceNotFound:
+      description: "DivergenceNotFound: the traffic of the team space shows no such divergence, or shows it no longer"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "this divergence does not show in the traffic of your team space's APIs", reason: "DivergenceNotFound", parameters: []}
+    ForgeRepositoryNotFound:
+      description: "ForgeRepositoryNotFound: Foundry does not reach this branch of this repository, or the team space may not use it. Otherwise, what the address or the body names does not exist, and the reason says what"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "Foundry does not reach the branch main of orders/order-api", reason: "ForgeRepositoryNotFound", parameters: ["orders/order-api", "main"]}
+    AuditRulesInvalid:
+      description: "AuditRulesInvalid: the rules the team wrote in .foundry/rules/audit.yaml cannot be applied, and the parameter names what is wrong. AuditRulesNotReadable: the file cannot be read"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Unprocessable Entity", status: 422, detail: "unknown set, rule or level audit.nameing in .foundry/rules/audit.yaml, or a rule of a set not turned on: the sets are security, the levels error, warning and disabled", reason: "AuditRulesInvalid", parameters: ["audit.nameing"]}
+    RepositoryContractNotFound:
+      description: "RepositoryContractNotFound: the branch has no contract at this path, or the team space may not use this repository"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "no contract openapi/order-api.yaml on the branch main of payments/order-api", reason: "RepositoryContractNotFound", parameters: ["openapi/order-api.yaml", "main", "payments/order-api"]}
+    RepositoryNotReached:
+      description: "RepositoryNotReached: this repository is not among those the team space may use"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "repository claims/claims-api not found among those this team space may use", reason: "RepositoryNotReached", parameters: ["claims/claims-api"]}
+    DictionaryNotFound:
+      description: "DictionaryNotFound: the team space has no dictionary of this name"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "dictionary vat-numbers.yaml not found in .foundry/dictionaries", reason: "DictionaryNotFound", parameters: ["vat-numbers.yaml"]}
+    ProposalNotFound:
+      description: "ProposalNotFound: the team space has no such proposal. ReviewItemNotFound: the proposal has no such example"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
+    ScenarioFilesTooLarge:
+      description: "ScenarioFileTooLong: a file is longer than Foundry reads. TooManyScenarioFiles: there are more files than one generation takes. The parameters give the limit. No content when the whole body is longer than Foundry reads"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Payload Too Large", status: 413, detail: "long.feature is longer than 262144 characters", reason: "ScenarioFileTooLong", parameters: ["long.feature", "262144"]}
+    ProposalAlreadyApproved:
+      description: "ProposalAlreadyApproved: the proposal is approved, and its examples are no longer decided. ProposalChangedMeanwhile: the proposal changed since it was read"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "the proposal is approved: its examples can no longer be decided", reason: "ProposalAlreadyApproved", parameters: []}
+    BodyTooLarge:
+      description: "The body is longer than Foundry reads"
+    ArchivedSpacesUnreadable:
+      description: "ArchivedSpacesUnreadable: Foundry no longer knows which spaces are archived, so nobody works in any"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "Foundry no longer knows which spaces are archived: the journal of the archivings cannot be read, so nobody works in any; try again, and if it lasts, an operator must repair it", reason: "ArchivedSpacesUnreadable", parameters: []}
+    PathPatternNotFound:
+      description: "PathPatternNotFound: the traffic of the team space has no such path pattern"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "no path pattern /orders/{id} in the traffic of this team space", reason: "PathPatternNotFound", parameters: ["/orders/{id}"]}
+    MigrationGuideAlreadyReviewed:
+      description: "MigrationGuideAlreadyReviewed: a decision on a migration guide is final"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "the migration guide ed5682230d98ad0e of acme-payments was already reviewed", reason: "MigrationGuideAlreadyReviewed", parameters: ["acme-payments", "ed5682230d98ad0e"]}
+    ProposedContractAlreadyDecided:
+      description: "ProposedContractAlreadyDecided: a decision on a proposed contract is final. ProposalChangedMeanwhile: the proposed contract changed since it was read"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "this proposed contract is already decided: a decision is final", reason: "ProposedContractAlreadyDecided", parameters: []}
+    RepositoryUnavailable:
+      description: "RepositoryUnavailable: the forge does not answer. TeamRepositoriesUnreadable: Foundry no longer knows which space each repository belongs to"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "GitHub unavailable", reason: "RepositoryUnavailable", parameters: ["GitHub"]}
+    PathDecisionsFull:
+      description: "PathDecisionsFull: the team space keeps no more path decisions"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "this team space already keeps 1000 path decisions: no more can be added", reason: "PathDecisionsFull", parameters: ["1000"]}
+    DeliveryBlocked:
+      description: "DeliveryBlocked: a check of the file, once changed, fails, and the parameters say which"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "delivery blocked: Contract valid — a.yaml: invalid contract", reason: "DeliveryBlocked", parameters: ["Contract valid — a.yaml: invalid contract"]}
+    ConfigurationNotFound:
+      description: "ConfigurationNotFound: the team space has no .foundry/config.yaml to change"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "no .foundry/config.yaml of this team space to change: add it to the team folder first", reason: "ConfigurationNotFound", parameters: []}
+    ValueNotPlaced:
+      description: "CorrectedValueNotTraced: the example has no such value. CorrectedPathNotWritable: it has no place for one there"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Unprocessable Entity", status: 422, detail: "this example carries no value request.parameters.id", reason: "CorrectedValueNotTraced", parameters: ["request.parameters.id"]}
+    PartnersUnreadable:
+      description: "PartnerCompaniesUnavailable: the partner companies cannot be read for now. IdentityProviderUnavailable: the identity provider of the company does not answer"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "the partner companies cannot be read for now: try again in a moment", reason: "PartnerCompaniesUnavailable", parameters: []}
+    NotAnAdministrator:
+      description: "NotAnAdministrator: the caller does not administer the instance. PersonalTokenNotAccepted, PersonalTokensClosed, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no personal token and no agent does it"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
+    NoContractFile:
+      description: "ContractFileMissing: the request carries no contract file. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body cannot be read"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    NotAllowedToSubscribe:
+      description: "NotATeamSpaceMember: the caller is not of the team space. ApiWithoutOwner: no team owns the API, and nobody subscribes to it. ReaderMayNotChange: a reader of the space changes nothing. PersonalTokenNotAccepted, PersonalTokensClosed, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no personal token and no agent does it"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
+    GenerationRefused:
+      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl). IdempotencyKeyReused: this Idempotency-Key already served for another request"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Unprocessable Entity", status: 422, detail: "This Idempotency-Key already served for another request: give a new key, or send the first request again unchanged", reason: "IdempotencyKeyReused", parameters: []}
+    NoRepository:
+      description: "RepositoryLocationInvalid: it is not a repository, a branch or the path of a file. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body is not JSON"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    NoScenarioFile:
+      description: "ContractFileMissing, ScenarioFileMissing: the request carries no contract file, or no feature file. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body cannot be read"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    NoCorrelation:
+      description: "ContractFileMissing: the request carries no contract file. CorrelationHeaderInvalid: it is not the name of a header. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body cannot be read"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    NoPreview:
+      description: "PreviewDigestMissing: the request does not name the preview it opens. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body is not JSON"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    NoDivergenceChoice:
+      description: "DivergenceChoiceUnknown: the choice is not one of those Foundry offers. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. No content when the body is not JSON"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+    CorrectionNotOpened:
+      description: "The pull request cannot be opened as things stand, and the reason says why: the corrected contract changed since the preview (ContractCorrectionOutdated), it is a secondary source (ContractIsSecondarySource), a check fails (DeliveryBlocked), the branch exists already, or the forge refuses it. FirstCallRunning: a first request with this Idempotency-Key has no answer yet"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "The first request with this Idempotency-Key has no answer yet: ask again in a moment, or look at what exists before you give a new key", reason: "FirstCallRunning", parameters: []}
+    NotAllowedOnTheApi:
+      description: "ApiWithoutOwner: no team owns the API, so nobody reads its detail nor decides about it. The caller may not do it, and the reason says why. NotATeamSpaceMember: they are not of the team space. NotAnInternalUser: they are of a partner company. ReaderMayNotChange, or the right that is missing, by its name: an administrator of the space gives it. ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A personal token: PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister. A connected agent: AgentMayNotPropose and AgentMayNotAdminister when its person did not tick it, AgentNotAccepted for what no agent does, AgentSpaceClosed once its person left the space, AgentNotRecognised when the call does not name it. The refusal may have no content for a person of a partner company"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
   schemas:
     Paged:
       type: "object"
@@ -24510,7 +25072,7 @@ components:
               operation:
                 type: "string"
                 description: "The operation, by its verb and its path"
-                pattern: "^[A-Z]+ .+$"
+                pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
               sent:
                 type: ["object", "null"]
                 description: "What the agent writes: more than 100 fields, or than 5 levels; null for a list it reads."
@@ -25002,7 +25564,7 @@ components:
               operation:
                 type: "string"
                 description: "The operation, by its verb and its path"
-                pattern: "^[A-Z]+ .+$"
+                pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
               name:
                 type: "string"
                 description: "The name of the operation: its operationId, else its verb and its path"
@@ -25020,7 +25582,7 @@ components:
         operation:
           type: "string"
           description: "The operation, by its verb and its path"
-          pattern: "^[A-Z]+ .+$"
+          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
         fields:
           type: "array"
           items:
@@ -25046,7 +25608,7 @@ components:
         operation:
           type: "string"
           description: "The operation, by its verb and its path"
-          pattern: "^[A-Z]+ .+$"
+          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
         name:
           type: "string"
           description: "The name of the operation: its operationId, else its verb and its path"
@@ -25224,8 +25786,8 @@ components:
                 description: "The operation, by its operationId, else by its verb and its path"
               key:
                 type: "string"
-                description: "The verb and the path of the operation"
-                pattern: "^[A-Z]+ .+$"
+                description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+                pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
               group:
                 type: ["string", "null"]
                 description: "The group the contract puts the operation in, null for none"
@@ -26335,8 +26897,8 @@ components:
           description: "The operation, by its operationId, else by its verb and its path"
         key:
           type: "string"
-          description: "The verb and the path of the operation"
-          pattern: "^[A-Z]+ .+$"
+          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
         group:
           type: ["string", "null"]
           description: "The group the contract puts the operation in, null for none"
@@ -26939,8 +27501,7 @@ components:
               description: "oidc for an OpenID Connect provider, github for GitHub or GitHub Enterprise Server"
               enum: ["oidc", "github"]
             address:
-              type: "string"
-              nullable: true
+              type: ["string", "null"]
               description: "The issuer of the identity, or the web address of GitHub; null when the identity names no issuer"
               example: "https://id.acme.example/realms/acme"
             organisations:
@@ -26955,17 +27516,14 @@ components:
           required: ["id", "name", "email", "groups"]
           properties:
             id:
-              type: "string"
-              nullable: true
+              type: ["string", "null"]
               description: "The stable identifier the provider gives the person; null when it sent none"
             name:
-              type: "string"
-              nullable: true
+              type: ["string", "null"]
               description: "Their name; null when the provider sent none"
               example: "Nadia Platform"
             email:
-              type: "string"
-              nullable: true
+              type: ["string", "null"]
               description: "Their e-mail address; null when the provider sent none"
               example: "nadia@acme.example"
             groups:
@@ -28201,8 +28759,8 @@ components:
           description: "The operation, by its operationId, else by its verb and its path"
         key:
           type: "string"
-          description: "The verb and the path of the operation"
-          pattern: "^[A-Z]+ .+$"
+          description: "The verb and the path of the operation; for a method of a gRPC service, its name"
+          pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
         change:
           type: "object"
           required: ["part", "location", "kind", "value", "sign", "verdict", "guide", "effects"]

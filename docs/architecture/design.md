@@ -106,6 +106,26 @@ Event model: [Flow binding](../domain/event-model/flow-binding/README.md).
 
 A flow is the traffic of one service: Test design reads its name from `ObservedExchange.Service` into its own `FlowName` (the text as observed, compared through `key()`: lower case, every run of other characters than letters and digits one `-`, computed character by character, no expression). `CorrespondenceTable` (a first-class collection of `ApiCorrespondences`: an `ApiIdentity` and its `Correspondences`, each a `BindingRule` and a `FlowIdentity`) binds a call with `Bind(FlowIdentity)` → optional `FlowBinding` (`ApiIdentity`, `BindingRule`): the rules in their order, `SERVICE_NAME` (the API's own name), `MICROCKS_LABEL` (`foundry-service-name`, `foundry-service-host`, `foundry-service-version`), `TEAM_MAPPING` (`.foundry/mappings.yaml`), the first naming exactly one API. A `FlowIdentity` is an optional `FlowName` and its `FlowTraits`, an optional `FlowHost` (lower case, no port, none for a URL) and an optional `FlowVersion` (as written), carried by a call or declared by the labels of an API; a declaration matches a call that carries everything it declares, so the table looks up the identities the call may match, itself with parts left out, at most eight. Once a label that asks for a host or a version matches, the names of the APIs no longer count: the labels name one API, or a line of the team decides. A name two APIs of the table have binds nothing, also when the labels of one of them narrow it. `FlowBinder` binds each distinct service, host and version once. It is pure and deterministic. The application's `TrafficFlows` builds the table from the team's own contracts (`TeamRestContracts`, owner admitting the team), the labels Microcks gives each API (`IMicrocksContractsGateway.ImportedApis()`, none while Microcks does not answer) and `ITeamSpaceMappings.TrafficOf`, skipping a label or mapping value over 255 characters; `BindTrafficFlows` answers it with the flows observed, bound or unmatched, one row per service and host (at most 100 unmatched listed, `Unlisted` counting the others), and `TrafficCandidates` gives each API the calls of the flows bound to it, and the calls of an imported HAR file its paths match; a call bound to another API never reaches it, and an unmatched flow, or a call exported without a service, reaches no API until a person binds it (it may follow the paths of several contracts).
 
+### GraphQL calls of the traffic
+
+Event model: [Examples of a GraphQL API from its traffic](../domain/event-model/graphql-traffic/README.md). **Designed, not built yet**: each story keeps here what it built, under its real names.
+
+The engine of the REST candidates is reused after one translation: a GraphQL call becomes an `ObservedCall` of the operation `GraphQlContract` already describes, its arguments as the request body and its answer as the response body. `traffic.dedup v1`, the masked and changing values, the review and the writing of the file then know nothing of GraphQL.
+
+| Element | Kind | Role |
+| --- | --- | --- |
+| `IGraphQlTrafficSources` | Port, Application | The GraphQL side of the reads: the schemas of the team space (Microcks and its repository, with their owner) as `GraphQlContract`, and the text of a query as a `GraphQlDocument`, none when it is unreadable. A port of its own: `TrafficDesignSourceReader` is at the limit of its constructor, and `IDesignTeamContracts` also feeds the audit. |
+| `GraphQlDocument`, `AskedFields`, `AskedField` | Value objects, Domain | What a query asks: its operations, its fragments, and per field its name, its alias, its arguments, its conditions and its own fields. No type of the parser enters the domain. |
+| `GraphQlDocuments` | Adapter, `Foundry.Infrastructure.GraphQl` | Parses the text with the parser already used for the schemas, within its bounds. |
+| `GraphQlCallReading` | Domain service, pure | From a contract, a document and an `ObservedCall`: the `GraphQlObservedCall`s, one per root field, or an `UnreadReason`. |
+| `GraphQlObservedCall` | Value object | The operation, the arguments, the answer under the names of the schema, the `AskedPaths` and the errors of this field. |
+| `GraphQlCases` | First-class collection | Orders the calls by the fields they asked, hands them to `TrafficDeduplication`, refuses twice the same arguments, counts them and the calls not read. |
+| `UnreadReason` | Enumeration | One value per reason of the event model. |
+
+`TrafficFlows.TableOf` builds a second `CorrespondenceTable` from the GraphQL APIs. `TrafficCandidates` adds their candidates after those of REST: `ListTrafficCandidatesUseCase` and `BindTrafficFlowsUseCase` take the new port as their third dependency, `ProposeTrafficExamplesUseCase` as its sixth, and nothing more may be added to that one.
+
+No decision here needs an ADR: no new dependency, no new context, no new storage.
+
 ### Field divergences
 
 Event model: [Field divergences](../domain/event-model/field-divergences/README.md).

@@ -394,6 +394,7 @@ public sealed class GitHubSignInTest
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.WitnessTheContract();
             var folder = Directory.CreateTempSubdirectory("foundry-github-").FullName;
             var secret = Path.Combine(folder, "client.secret");
             File.WriteAllText(secret, GitHubStandIn.Secret + "\n");
