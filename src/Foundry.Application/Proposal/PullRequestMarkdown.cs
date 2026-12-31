@@ -30,7 +30,7 @@ public static partial class PullRequestMarkdown
         IPullRequestWording wording, ReviewPage reviewPage)
     {
         string api = content.Subject.Api.DisplayName();
-        string files = string.Join("\n", content.FilePaths.Select(path => "- " + Code(path) + (path.EndsWith(".metadata.yaml", StringComparison.Ordinal) ? " " + Escaped(wording.Replacing(language)) : "")));
+        string files = string.Join("\n", content.FilePaths.Select(path => "- " + Code(path) + (path.EndsWith(".metadata.yaml", StringComparison.Ordinal) ? " " + wording.Replacing(language) : "")));
         string groups = string.Concat(content.Groups.Select(group => Group(proposal, group, language, wording, reviewPage)));
 
         string body = Escaped(wording.Summary(language, content.ItemCount, api)) + "\n\n## "

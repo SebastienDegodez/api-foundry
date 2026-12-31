@@ -63,12 +63,12 @@ internal sealed class TranslatedGrpc
     }
 
     /// <summary>
-    /// Whether Microcks imports the service this text describes: it holds it already, or it finds the line it looks for in the file, whose spaces and
-    /// quotes it compares as they are.
+    /// Whether Microcks imports the service this text describes: it holds it already, or it finds the line it looks for in the file, whose spaces,
+    /// quotes and semicolon it compares as they are.
     /// </summary>
     internal static bool IsImported(string content) =>
         GrpcContractText.Of(content) is not null || content.Split('\n').Select(line => line.Trim())
-            .Any(line => line.StartsWith("syntax = \"proto3\"", StringComparison.Ordinal) || line.StartsWith("syntax=\"proto3\"", StringComparison.Ordinal));
+            .Any(line => line.StartsWith("syntax = \"proto3\";", StringComparison.Ordinal) || line.StartsWith("syntax=\"proto3\";", StringComparison.Ordinal));
 
     /// <summary>What protobuf sends of the message that method takes.</summary>
     internal ExampleValue OnTheWire(TranslatedMethod method, ExampleValue written) => new GrpcOnTheWire(types).Of(method.Sent, written);

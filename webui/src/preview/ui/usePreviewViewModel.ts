@@ -19,6 +19,7 @@ import {
   descriptionEdited,
   failedCheckNames,
   fileStatus,
+  isOfDispatchers,
   noAi,
   operationCount,
   proposers
@@ -306,6 +307,7 @@ export const usePreviewViewModel = ({
   }
 
   const file = preview?.files[selectedFile] ?? NO_FILE;
+  const dispatchers = preview?.files.find(isOfDispatchers);
   const lines = checkLines(label, labels, preview?.checks.checks ?? []);
   const operations = operationCount(preview?.changes ?? []);
   const algorithms = proposers(labels, preview?.changes ?? []);
@@ -333,7 +335,7 @@ export const usePreviewViewModel = ({
     opened: opened ? { address: opened.address } : null,
     refused: refused ? refusalText(labels, refused) : null,
     banner: blocker,
-    replaces: null,
+    replaces: dispatchers ? label('ui.preview.replaces', dispatchers.path) : null,
     chips: { proposedBy: algorithms.join(' · ') || '—', noAi: noAi(preview?.checks.checks ?? []) },
     target: repositories?.length
       ? {
