@@ -25,6 +25,8 @@
     <PackageReference Include="JsonSchema.Net" />
     <!-- Cucumber's Gherkin parser, the scenarios of a feature document (EP-014-S03): Native AOT safe, see docs/architecture/aot-dependencies.md. -->
     <PackageReference Include="Gherkin" />
+    <!-- The parser of the GraphQL schemas of the catalogue: no dependency, Native AOT safe, see docs/architecture/aot-dependencies.md. -->
+    <PackageReference Include="GraphQL-Parser" />
     <!-- The state of an instance in SQLite (foundry.storage.mode sqlite): bundled native SQLite and Dapper.AOT, Native AOT safe, see docs/architecture/aot-dependencies.md. -->
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Dapper" />

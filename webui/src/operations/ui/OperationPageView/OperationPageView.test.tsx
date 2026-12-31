@@ -25,6 +25,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
     { key: 'updated', term: 'Mise à jour', detail: 'vérifié le 2026-12-09 10:40', stale: false }
   ],
   events: false,
+  graphQl: false,
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   contextCopied: false,

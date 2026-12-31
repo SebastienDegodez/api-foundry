@@ -432,6 +432,15 @@ describe('operations', () => {
     ]);
   });
 
+  it('lists the operations of a GraphQL API under its queries then its modifications, and a path called by the verb QUERY under no group', () => {
+    expect(operationGroups(label, [
+      { operation: 'MUTATION addReview', key: 'MUTATION addReview', group: null }, { operation: 'QUERY film', key: 'QUERY film', group: null },
+      { operation: 'QUERY /films', key: 'QUERY /films', group: null }
+    ]).map(group => [group.name, group.operations.map(operation => operation.path)])).toEqual([
+      ['ui.operations.noGroup', ['/films']], ['ui.graphql.queries', ['film']], ['ui.graphql.mutations', ['addReview']]
+    ]);
+  });
+
   // EP-001-S24 (AC-02, Q2): the tab « Exemples » groups the examples of every operation, with the lines of its page.
   it('groups the examples of the API by operation, each titled by its verb and its path, in Foundry\'s order', () => {
     const reviewed: OperationExample = {

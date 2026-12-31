@@ -39,6 +39,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(SubscriptionInput))]
 [JsonSerializable(typeof(ApiOperationView))]
 [JsonSerializable(typeof(EventChannelView))]
+[JsonSerializable(typeof(GraphQlOperationsView))]
+[JsonSerializable(typeof(GraphQlOperationView))]
 [JsonSerializable(typeof(MockAnswerViewModel))]
 [JsonSerializable(typeof(TrialChangesRequest))]
 [JsonSerializable(typeof(TrialChangesRequest.Parameter), TypeInfoPropertyName = "TrialChangesParameter")]
@@ -248,6 +250,8 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             // What Foundry knows of a channel of an Events API: read, awaited, unreadable, undescribed, tooLarge.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ChannelReading>(JsonNamingPolicy.CamelCase));
+            // What Foundry knows of an operation of a GraphQL API: read, awaited, unreadable, undescribed, tooLarge, unserved.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GraphQlReading>(JsonNamingPolicy.CamelCase));
             // Whether Microcks sends the messages of a channel, else why not: sent, noComponent, stopped, intervalNotServed, onRequest, noExample, noProtocol.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EventMockStanding>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.

@@ -10,6 +10,8 @@ import {
   type ApiSubscriptions,
   type ApiPage,
   type EventChannelPage,
+  type GraphQlOperationPage,
+  type GraphQlOperations,
   type ApiRecette,
   type ApiVisibility,
   type AgentFinding,
@@ -395,6 +397,9 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
     eventChannel: (name, operation) =>
       ask<EventChannelPage>(`/api/portal/apis/${encodeURIComponent(name)}/channels?operation=${encodeURIComponent(operation)}`),
+    graphQlOperations: name => ask<GraphQlOperations>(`/api/portal/apis/${encodeURIComponent(name)}/graphql`),
+    graphQlOperation: (name, operation) =>
+      ask<GraphQlOperationPage>(`/api/portal/apis/${encodeURIComponent(name)}/graphql/operation?operation=${encodeURIComponent(operation)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     tryExample: (name, operation, example, changes) =>

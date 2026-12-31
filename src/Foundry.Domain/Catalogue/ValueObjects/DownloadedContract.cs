@@ -10,6 +10,7 @@ namespace Foundry.Domain.Catalogue;
 public sealed record DownloadedContract
 {
     private const string Unnamed = "contract";
+    private const string GraphQlFormat = ".graphql";
 
     private DownloadedContract(string name, string text)
     {
@@ -22,13 +23,21 @@ public sealed record DownloadedContract
     public string Text { get; }
 
     /// <summary>Whether the text is written in JSON; in YAML otherwise.</summary>
-    public bool Json => IsJson(Text);
+    public bool Json => !GraphQl && IsJson(Text);
 
-    public static DownloadedContract Of(ApiIdentity api, string text)
+    /// <summary>Whether the text is a GraphQL schema.</summary>
+    public bool GraphQl => Name.EndsWith(GraphQlFormat, StringComparison.Ordinal);
+
+    public static DownloadedContract Of(ApiIdentity api, string text) => Written(api, text, IsJson(text) ? ".json" : ".yaml");
+
+    /// <summary>The schema of a GraphQL API as a file (<c>films-graph-1.0.0.graphql</c>).</summary>
+    public static DownloadedContract OfGraphQl(ApiIdentity api, string text) => Written(api, text, GraphQlFormat);
+
+    private static DownloadedContract Written(ApiIdentity api, string text, string format)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(text);
-        return new(Cleaned(api.Name.Value + "-" + api.Version.Value) + (IsJson(text) ? ".json" : ".yaml"), text);
+        return new(Cleaned(api.Name.Value + "-" + api.Version.Value) + format, text);
     }
 
     private static bool IsJson(string text) => text.AsSpan().TrimStart("\uFEFF \t\r\n").StartsWith('{');

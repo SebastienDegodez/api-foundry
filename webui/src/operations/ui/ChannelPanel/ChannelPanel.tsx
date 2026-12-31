@@ -1,5 +1,6 @@
 import { AccessLine } from '../../../shared/AccessLine/AccessLine';
 import { FieldTable } from '../../../shared/FieldTable/FieldTable';
+import { ChoiceChips } from '../ChoiceChips/ChoiceChips';
 import { MessageContent } from '../MessageContent/MessageContent';
 import { MessageExamples } from '../MessageExamples/MessageExamples';
 import { MockListening } from '../MockListening/MockListening';
@@ -34,15 +35,7 @@ export const ChannelPanel = ({ vm }: { vm: ChannelViewModel }) => {
       <section className="card" aria-labelledby="channel-messages">
         <h4 id="channel-messages">{label(channel.messages.length > 1 ? 'ui.channels.messages' : 'ui.channels.message')}</h4>
         {channel.messages.length > 1 ? (
-          <fieldset className="choice">
-            <legend>{label('ui.channels.message.choose')}</legend>
-            {channel.messages.map(one => (
-              <label key={one.key}>
-                <input type="radio" name="channel-message" checked={one.key === message?.key} onChange={() => vm.chooseMessage(one.key)} />
-                <span>{one.name}</span>
-              </label>
-            ))}
-          </fieldset>
+          <ChoiceChips group="channel-message" legend={label('ui.channels.message.choose')} choices={channel.messages} chosen={message?.key} choose={vm.chooseMessage} />
         ) : null}
         {message ? (
           <>

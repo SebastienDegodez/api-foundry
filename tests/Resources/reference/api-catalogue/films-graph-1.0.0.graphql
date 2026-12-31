@@ -1,0 +1,44 @@
+# microcksId: films-graph : 1.0.0
+# A GraphQL API with what a schema can hold: arguments, an input type, a union, an interface, a type that holds itself, a subscription.
+type Query {
+  "Un film, par son identifiant"
+  film(id: String): Film
+  search(text: String!): [SearchResult!]!
+}
+
+type Mutation {
+  "Ajoute un avis à un film"
+  addReview(filmId: String!, review: ReviewInput!): Review
+}
+
+type Subscription {
+  reviewAdded(filmId: String): Review
+}
+
+interface Node {
+  id: ID!
+}
+
+type Film implements Node {
+  id: ID!
+  title: String!
+  director: Director
+  similar: [Film!]
+}
+
+type Director implements Node {
+  id: ID!
+  name: String
+}
+
+type Review {
+  stars: Int!
+  comment: String
+}
+
+input ReviewInput {
+  stars: Int!
+  comment: String = "sans commentaire"
+}
+
+union SearchResult = Film | Director

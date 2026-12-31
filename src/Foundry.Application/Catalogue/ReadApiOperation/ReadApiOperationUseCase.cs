@@ -55,7 +55,7 @@ public sealed class ReadApiOperationUseCase(
         return new ApiOperationViewModel(
             entry.Api.Identity,
             entry.Import.Owner,
-            RestMocksOf(entry) is { } served ? MockAddress.Of(served, entry.Api.Identity).Value : null,
+            MockOf(entry)?.Value,
             verification.At,
             verification.IsStaleUnder(threshold),
             [.. described.Select(operation => new OperationOutlineViewModel(operation.Name, operation.Key, operation.Group, Signature(operation)))],
@@ -72,7 +72,7 @@ public sealed class ReadApiOperationUseCase(
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
-            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld) && last.LastVersionInForceOf(query.Api) is not null,
+            Downloadable = kept is not null && (entry.Api.HasOpenApiContract() || kept.EventContractHeld || kept.GraphQlSchemaHeld) && last.LastVersionInForceOf(query.Api) is not null,
         };
     }
 
@@ -98,7 +98,7 @@ public sealed class ReadApiOperationUseCase(
             ?? throw new OperationNotFoundException(query.Api, name) { Known = [.. described.Select(known => known.Name)] };
         var requests = await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
         var examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests);
-        var console = mocks is null ? null : MicrocksPage.Of(mocks, entry.Api.Identity, new OperationKey(operation.Key));
+        var console = mocks is null ? null : MicrocksPage.Of(mocks, entry.Api.Identity, new OperationKey(entry.Api.ServesGraphQl() ? GraphQlOperation.NameIn(operation.Key) : operation.Key));
         return new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
         {
             Description = operation.Description,
@@ -109,20 +109,28 @@ public sealed class ReadApiOperationUseCase(
             AwaitsMeanings = operation is { Responses: not null, MeaningsRead: false },
             Examples = console is null ? examples : examples.In(console),
             MicrocksUrl = console?.Value,
-            Trial = RestMocksOf(entry) is { } served ? Trial(entry, operation.Key, served, requests) : null,
+            Trial = entry.Api.HasOpenApiContract() && MockOf(entry) is { } mock ? Trial(entry, operation.Key, mock, requests) : null,
         };
     }
 
-    /// <summary>The Microcks that answers a call of the API; none when Foundry knows none, nor for an Events API, whose messages no address answers.</summary>
-    private Uri? RestMocksOf(CatalogueEntry entry) => entry.Api.ServesEvents() ? null : mocks;
+    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers.</summary>
+    private MockAddress? MockOf(CatalogueEntry entry)
+    {
+        if (mocks is null || entry.Api.ServesEvents())
+        {
+            return null;
+        }
+
+        return entry.Api.ServesGraphQl() ? MockAddress.OfGraphQl(mocks, entry.Api.Identity) : MockAddress.Of(mocks, entry.Api.Identity);
+    }
 
     /// <summary>
-    /// The trial of the operation of that key on the mock of its API in the Microcks at <paramref name="mocks"/>, pre-filled by
+    /// The trial of the operation of that key on this mock of its API, pre-filled by
     /// the examples a person reviewed whose request the last pass kept (EP-001-S08).
     /// </summary>
-    private static OperationTrialViewModel Trial(CatalogueEntry entry, string key, Uri mocks, IReadOnlyList<ImportedExampleRequest> requests) =>
+    private static OperationTrialViewModel Trial(CatalogueEntry entry, string key, MockAddress mock, IReadOnlyList<ImportedExampleRequest> requests) =>
         OperationTrialViewModel.Of(
-            MockAddress.Of(mocks, entry.Api.Identity), entry.Examples.TryableOf(new OperationKey(key), requests.Select(request => request.ExampleOf())), requests);
+            mock, entry.Examples.TryableOf(new OperationKey(key), requests.Select(request => request.ExampleOf())), requests);
 
     /// <summary>The traffic counted of the operation of that key; none while the last pass kept no count of it.</summary>
     private OperationTrafficViewModel? TrafficOf(OperationsTraffic? traffic, string key, DateTimeOffset now) =>

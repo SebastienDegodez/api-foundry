@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { OperationPageView, type OperationPageViewProps } from '../OperationPageView/OperationPageView';
 import { ChannelScreen } from '../ChannelScreen/ChannelScreen';
+import { GraphQlOperationScreen } from '../GraphQlOperationScreen/GraphQlOperationScreen';
+import { GraphQlOperationsScreen } from '../GraphQlOperationsScreen/GraphQlOperationsScreen';
 import { TryOnMockScreen } from '../TryOnMockScreen/TryOnMockScreen';
 import { useOperationPageViewModel, type OperationPageViewModelInput } from '../useOperationPageViewModel/useOperationPageViewModel';
 
 // Joins the ViewModels to the Views; the only place that knows both. The panel « Essayer » is built for the operation
-// chosen once its trial is open, and its channel for that of an Events API; the trial is keyed by the operation, so that another operation starts it again. The content of the tab
+// chosen once its trial is open, its channel for that of an Events API, and what its schema says for a GraphQL one, whose page lists the operations until one is chosen; the trial is keyed by the operation, so that another operation starts it again. The content of the tab
 // « Changements » comes from app/, which joins the changes of the API to its page (EP-001-S24), and so does the content of
 // the tab « SDK » (EP-004-S02), of the tab « Partenaires » (FR-601), the visibility of the API beside its name (A5.2)
 // and its claim by the team space of the person (A4.4).
@@ -29,6 +31,13 @@ export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, part
   const channelPanel = viewModel.events && viewModel.operation ? (
     <ChannelScreen api={input.api} name={input.name} operation={viewModel.operation.name} labels={input.labels} onRefusal={input.onRefusal} />
   ) : null;
-  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} channelPanel={channelPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} partnersPanel={partnersPanel}
+  const graphQlOperation = viewModel.operation ? (
+    <GraphQlOperationScreen api={input.api} name={input.name} operation={viewModel.operation.name} labels={input.labels} onRefusal={input.onRefusal} />
+  ) : null;
+  const graphQlPanel = viewModel.chosen === null ? (
+    <GraphQlOperationsScreen api={input.api} name={input.name} labels={input.labels} onRefusal={input.onRefusal} onChoose={viewModel.choose} />
+  ) : graphQlOperation;
+  const protocolPanel = viewModel.graphQl ? graphQlPanel : channelPanel;
+  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} protocolPanel={protocolPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} partnersPanel={partnersPanel}
     visibilityPanel={visibilityPanel} recettePanel={recettePanel} scorePanel={scorePanel} claimPanels={claimPanels} guidesPanel={guidesPanel} agentPanel={agentPanel} />;
 };

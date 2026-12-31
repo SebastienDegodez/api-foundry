@@ -102,6 +102,8 @@ export type OperationPageViewModel = {
   mockUrl: string | null;
   // Whether it is an Events API: each operation shows its channel, and no address answers a call.
   events: boolean;
+  // Whether it is a GraphQL API: each operation shows what its schema says, and the page of the API lists them with their description.
+  graphQl: boolean;
   // Where its contract in force is downloaded; none when there is none to give.
   contract: string | null;
   copied: boolean;
@@ -266,6 +268,7 @@ export function useOperationPageViewModel({
     name,
     tabs,
     events: shown?.protocol === 'EVENT',
+    graphQl: shown?.protocol === 'GRAPHQL',
     // The tab chosen may not be there yet, or no longer: its content is read apart from the page.
     tab: tabs.some(offered => offered.key === tab) ? tab : 'operations',
     chooseTab: setTab,

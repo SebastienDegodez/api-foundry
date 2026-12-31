@@ -6,8 +6,8 @@ import { countText, ownerText, protocolText } from '../../shared/kernel/apiFacts
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
 
-// The protocols whose APIs have a page of their operations; a GraphQL API has none yet (EP-001-S24).
-const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT'];
+// The protocols whose APIs have a page of their operations (EP-001-S24).
+const PROTOCOLS_WITH_OPERATIONS = ['REST', 'EVENT', 'GRAPHQL'];
 
 // What the card of an API opens: the page of its operations (FR-103), its « Changements » for a protocol without that page, or
 // the proposed contract of an API without contract (EP-001-S15).

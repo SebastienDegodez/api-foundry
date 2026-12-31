@@ -1,4 +1,4 @@
-import type { EventChannelPage, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, AuditSummary, TypeTally, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, GraphQlField, GraphQlOperationPage, GraphQlOperations, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, AuditSummary, TypeTally, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -36,6 +36,37 @@ export function anEventChannel(overrides: Partial<EventChannelPage> = {}): Event
     },
     servers: [{ name: 'production', address: 'broker.acme.test:9093', protocol: 'kafka' }],
     microcksUrl: null, mock: null,
+    ...overrides
+  };
+}
+
+// A field of a GraphQL schema, of which the schema says nothing but its type.
+export function aGraphQlField(name: string, type: string, overrides: Partial<GraphQlField> = {}): GraphQlField {
+  return { name, type, nullable: !type.endsWith('!'), description: null, deprecation: null, default: null, arguments: [], typeDescription: null, values: [], oneOf: [], ...overrides };
+}
+
+export function someGraphQlOperations(overrides: Partial<GraphQlOperations> = {}): GraphQlOperations {
+  return {
+    api: 'films-graph', version: '1.0.0', reading: 'read',
+    operations: [
+      { operation: 'QUERY film', description: 'Un film, par son identifiant', deprecated: false }, { operation: 'MUTATION addReview', description: null, deprecated: true }
+    ],
+    subscriptions: ['reviewAdded'],
+    ...overrides
+  };
+}
+
+export function aGraphQlOperation(overrides: Partial<GraphQlOperationPage> = {}): GraphQlOperationPage {
+  return {
+    api: 'films-graph', version: '1.0.0', operation: 'QUERY film', reading: 'read',
+    detail: {
+      result: aGraphQlField('film', 'Film', { description: 'Un film, par son identifiant' }),
+      arguments: { shown: [aGraphQlField('id', 'String')], leftOut: 0 },
+      inputs: { choices: [], leftOut: 0 },
+      types: { choices: [{ name: 'Film', description: 'Un film de cinéma', fields: { shown: [aGraphQlField('title', 'String!')], leftOut: 0 } }], leftOut: 0 },
+      call: { query: 'query film {\n  film\n}', variables: '{}', curl: "curl -X POST 'https://microcks.acme.internal/graphql/films-graph/1.0.0'" }
+    },
+    microcksUrl: null,
     ...overrides
   };
 }
@@ -403,6 +434,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     eventChannel: async (api, operation) => anEventChannel({ api, operation }),
+    graphQlOperations: async api => someGraphQlOperations({ api }),
+    graphQlOperation: async (api, operation) => aGraphQlOperation({ api, operation }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,
     tryExample: async () => aMockAnswer(),
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),
