@@ -47,6 +47,7 @@ public class FoundryHost : WebApplicationFactory<Program>
         }
 
         Assign(Settings.GetValueOrDefault("foundry.decisions.directory", decisions));
+        builder.WitnessTheContract();
         builder.ConfigureTestServices(services => services
             .AddAuthentication(TestIdentity.Name)
             .AddScheme<TestIdentityOptions, TestIdentity>(TestIdentity.Name, options =>
