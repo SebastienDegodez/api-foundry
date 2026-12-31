@@ -155,6 +155,9 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
     {
         protected override string? Groups => "payments-team";
 
+        /// <summary>The API of the seeded proposals: another test may have left it without owner in the shared Microcks.</summary>
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["Order API"] = "payments-team" };
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["foundry.microcks.url"] = microcks,
