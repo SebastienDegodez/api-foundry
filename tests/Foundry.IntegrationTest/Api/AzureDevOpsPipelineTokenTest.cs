@@ -448,7 +448,7 @@ public sealed partial class AzureDevOpsPipelineTokenTest(SharedInfrastructure in
         Assert.True(endpoints.Count > 100, "only " + endpoints.Count + " routes");
         Assert.Equal(["GET /api/portal/apis/{name}/pipeline-contract", "GET /api/portal/apis/{name}/sdk-repositories/{language}/contract", "GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}"],
             opened.Select(route => route.Item1).Order(StringComparer.Ordinal));
-        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), await StatusAndReasonAsync("/api/portal/apis/acme-payments/pipeline-contract"));
+        Assert.Equal((HttpStatusCode.NotFound, "PipelineNotTrusted"), await StatusAndReasonAsync("/api/portal/apis/acme-payments/pipeline-contract"));
         Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), await StatusAndReasonAsync("/api/portal/apis/acme-ledger/sdk-repositories/csharp/contract"));
     }
 

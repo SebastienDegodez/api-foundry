@@ -82,7 +82,7 @@ public static class ClientGenerationModule
             provider.GetRequiredService<ForgeSdkInitialisations>(), provider.GetRequiredService<KeptSdkRepositoryStates>()));
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.AddSdkRegeneration(configuration);
-        services.TryAddSingleton<ISdkGiftSources>(provider => new SdkGiftSources(provider.GetRequiredService<OfferedLanguages>(), provider.GetRequiredService<ISdkPipelineRevocations>()));
+        services.TryAddSingleton<ISdkGiftSources>(provider => new SdkGiftSources(provider.GetRequiredService<OfferedLanguages>(), provider.GetRequiredService<ISdkPipelineRevocations>(), provider.GetRequiredService<IApiProvenances>()));
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
         services.TryAddSingleton(provider => new ListSdkRepositoriesUseCase(provider.GetRequiredService<IUserAuthorization>(),
             new SdkRepositoriesWithoutDeleted(provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<IDeletedApis>())));

@@ -179,6 +179,9 @@ public sealed class SdkRepositorySteps : IDisposable
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));
 
+    [Then(@"^la forge n'a pas été interrogée$")]
+    public void TheForgeWasNotAsked() => Assert.Empty(forge.Calls);
+
     [Then(@"^Foundry refuse avec le message « (.+) »$")]
     public void RefusedWith(string message) => Assert.Equal(message, MessageOf(refusal));
 
@@ -206,7 +209,7 @@ public sealed class SdkRepositorySteps : IDisposable
     private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) => GiveAsync(user, repository, new SdkTarget(new ApiName(api), ClientLanguage.CSharp));
 
     private Task GiveAsync(IUserAuthorization user, RepositoryName repository, SdkTarget target) =>
-        new GiveSdkRepositoryUseCase(user, forge, Store, new SdkGiftSources(OfferedLanguages.All, Revocations), clock).HandleAsync(
+        new GiveSdkRepositoryUseCase(user, forge, Store, new SdkGiftSources(OfferedLanguages.All, Revocations, CataloguedApis.Named("acme-payments", "acme-orders")), clock).HandleAsync(
             new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(target, repository), "Thomas"),
             TestContext.Current.CancellationToken);
 
@@ -225,6 +228,7 @@ public sealed class SdkRepositorySteps : IDisposable
             SdkRepositoryRightMissingException missing => messages.Text(SdkRepositoryRightMissingException.Reason, string.Join(", ", missing.Missing.Select(right => messages.TextOr("sdk.right." + right, right)))),
             SdkRepositoryNotEmptyException filled => messages.Text(SdkRepositoryNotEmptyException.Reason, string.Join(", ", filled.Extra)),
             SdkRepositoryNotReachableException absent => messages.Text(absent.Code, absent.Repository.Value),
+            SdkApiUnknownException unknown => messages.Text(unknown.Message),
             _ => refused?.ToString() ?? "(accepted)",
         };
     }

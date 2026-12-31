@@ -94,6 +94,15 @@ public sealed class SpaceCreationSteps : IDisposable
     [When(@"^Karim, du groupe checkout, tente de renommer (\S+) en « (.+) »$")]
     public async Task KarimRenames(string space, string name) => await TryAsync(await SignInAsync("checkout"), user => RenameAsync(user, space, name, "Karim"));
 
+    [When(@"^Nadia demande quelque chose dans l'espace (\S+)$")]
+    public async Task NadiaAsksIn(string space) => await TryAsync(await NadiaAsync(), user => AskInAsync(user, space));
+
+    [When(@"^Karim, du groupe checkout, demande quelque chose dans l'espace (\S+)$")]
+    public async Task KarimAsksIn(string space) => await TryAsync(await SignInAsync("checkout"), user => AskInAsync(user, space));
+
+    [Then(@"^il est refusé car il n'est pas membre de l'espace$")]
+    public void NotAMember() => Assert.IsType<NotATeamSpaceMemberException>(refusal);
+
     [Given(@"^(?:que )?Nadia a nommé le groupe (\S+) Contributeur de (\S+)$")]
     public Task Named(string group, string space) => new DecideSpaceRoleUseCase(roles, clock, SignedInUser.Administrator()).HandleAsync(
         new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new RoleChoice(GroupName.Named(group)!, SpaceRole.Contributor), "Nadia"), Token);
@@ -267,6 +276,9 @@ public sealed class SpaceCreationSteps : IDisposable
 
     private Task CreateAsync(IUserAuthorization user, string space, string name, string by) => new CreateTeamSpaceUseCase(journal, Existing(), clock, user)
         .HandleAsync(new CreateTeamSpaceCommand(new RoleDecisionId(Guid.NewGuid()), new TypedSpace(space, name), by), Token);
+
+    private Task AskInAsync(IUserAuthorization user, string space) => new CheckSpaceKnownUseCase(new KnownTeamSpaces(journal, Existing(), user), user)
+        .HandleAsync(new CheckSpaceKnownQuery(new TeamSpaceId(space)), Token);
 
     private Task RenameAsync(IUserAuthorization user, string space, string name, string by) => new RenameTeamSpaceUseCase(journal, Existing(), clock, user)
         .HandleAsync(new RenameTeamSpaceCommand(new RoleDecisionId(Guid.NewGuid()), new TypedSpace(space, name), by), Token);

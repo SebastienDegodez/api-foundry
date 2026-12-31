@@ -56,18 +56,18 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         var (revoked, left) = await first.AsAsync("ines", HttpMethod.Delete, DocsRoute);
         var (after, refusal, _) = await second.AsPipelineAsync(HttpMethod.Get, Contract);
 
-        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.OK), (before, added));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (before, added));
         Assert.Equal($$"""{"readable":true,"manageable":true,"pipelines":[{{DocsLine}},{{Sdk}}],"decisions":[{{DocsAdded}}]}""", list.GetRawText());
         Assert.Equal((HttpStatusCode.OK, "application/yaml"), (read, type));
         Assert.Contains("title: acme-payments", contract, StringComparison.Ordinal);
         Assert.Contains("microcks.acme.example", contract, StringComparison.Ordinal);
         Assert.DoesNotContain("prod.acme.example", contract, StringComparison.Ordinal);
-        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), (ledger, Reason(refused)));
+        Assert.Equal((HttpStatusCode.NotFound, "PipelineNotTrusted"), (ledger, Reason(refused)));
         Assert.Equal(HttpStatusCode.OK, revoked);
         Assert.Equal(
             $$"""{"readable":true,"manageable":true,"pipelines":[{{Sdk}}],"decisions":[{"person":"ines","at":"2027-01-15T09:00:00+00:00","api":"acme-payments","repository":"payments-team/acme-payments-docs","authorised":false},{{DocsAdded}}]}""",
             left.GetRawText());
-        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), (after, Reason(refusal)));
+        Assert.Equal((HttpStatusCode.NotFound, "PipelineNotTrusted"), (after, Reason(refusal)));
     }
 
     public static TheoryData<string, string?> OtherRuns => new()
@@ -93,7 +93,7 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
 
         var (status, refusal, _) = await host.AsPipelineAsync(HttpMethod.Get, Contract, new Dictionary<string, object?> { [claim] = value });
 
-        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), (status, Reason(refusal)));
+        Assert.Equal((HttpStatusCode.NotFound, "PipelineNotTrusted"), (status, Reason(refusal)));
     }
 
     [Theory]
@@ -163,7 +163,7 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         var (status, refusal, _) = await host.AsPipelineAsync(HttpMethod.Get, Contract);
         var (added, notReadable) = await host.AsAsync("ines", HttpMethod.Post, "/api/portal/apis/acme-ledger/trusted-pipelines", Docs);
 
-        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), (status, Reason(refusal)));
+        Assert.Equal((HttpStatusCode.NotFound, "PipelineNotTrusted"), (status, Reason(refusal)));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "PipelineRepositoryNotReadable"), (added, Proposals.Refusal(notReadable)));
         Assert.Equal((asked, 0), (forge.Tokens.Count, other.Tokens.Count));
     }
@@ -212,7 +212,7 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, thomas);
         Assert.Equal(2, all.GetProperty("pipelines").GetArrayLength());
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (ines, Proposals.Refusal(notAdministrator)));
-        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), (person, Proposals.Refusal(notAPipeline)));
+        Assert.Equal((HttpStatusCode.NotFound, "PipelineNotTrusted"), (person, Proposals.Refusal(notAPipeline)));
     }
 
     // AC-04
