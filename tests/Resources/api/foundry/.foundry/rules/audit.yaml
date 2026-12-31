@@ -1,0 +1,4 @@
+# The audit rules Foundry applies to its own API: foundry v1, and the rules inspired by the OWASP API Top 10.
+version: 1
+sets:
+  - security
