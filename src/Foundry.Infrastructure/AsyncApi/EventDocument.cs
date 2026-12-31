@@ -1,4 +1,4 @@
-using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.OpenApi;
@@ -43,7 +43,7 @@ internal sealed class EventDocument
     internal static string? Words(JsonNode? node, string name) => Member(node, name) switch
     {
         JsonValue value when value.TryGetValue<string>(out var text) => string.IsNullOrWhiteSpace(text) ? null : text,
-        JsonValue value when value.TryGetValue<decimal>(out var number) => number.ToString(CultureInfo.InvariantCulture),
+        JsonValue value when value.GetValueKind() is JsonValueKind.Number => value.ToJsonString(),
         _ => null,
     };
 
