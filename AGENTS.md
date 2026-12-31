@@ -115,6 +115,8 @@ result; it never stands in for these steps.
 
 - The API contract of Foundry never loses a point nor gains an audit finding: correct `tests/Resources/api/foundry-api.yaml`
   and the API rather than raise a number of `tests/Resources/api/foundry-api-gaps.json`; lower the number of a gap you close (the CI asks for it).
+- Any integration test fails when the API answers what this contract does not say: a status, a field, or the reason of a refusal.
+  Declare it there, in the same pull request (`ContractWitness`).
 - CI targets Linux x86_64 only; never claim another OS or CPU architecture is validated.
 - Pin every action to a full commit SHA with the release tag in a trailing comment.
 - Never use releases older than `actions/checkout` v7, `actions/setup-dotnet` v6 or `actions/setup-node` v7.
