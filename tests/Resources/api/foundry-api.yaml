@@ -8082,7 +8082,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ContractAuditNotFound"
           content:
@@ -8151,7 +8151,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson, ApiWithoutOwner"
           content:
             application/problem+json:
               schema:
@@ -8160,7 +8160,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember", ApiWithoutOwner, PersonalTokensClosed, TokenMayNotPropose, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -8331,7 +8331,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ContractAuditNotFound"
           content:
@@ -8549,7 +8549,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ContractAuditNotFound"
           content:
@@ -18285,7 +18285,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "409":
@@ -18601,7 +18601,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "409":
@@ -18703,7 +18703,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
         "413":
@@ -19003,7 +19003,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ProposalNotFound"
           content:
@@ -19351,7 +19351,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
         "409":
@@ -19624,7 +19624,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
         "409":
@@ -19969,7 +19969,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
         "409":
@@ -20079,7 +20079,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "ProposalNotFound"
           content:

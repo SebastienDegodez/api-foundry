@@ -237,6 +237,21 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryForgeNotServed"), (status, Proposals.Refusal(refusal)));
     }
 
+    // The code of an SDK is reviewed by a person: an agent of the owner team opens none, nor does it learn anything else.
+    [Fact]
+    public async Task An_agent_of_the_owner_team_does_not_initialise_the_repository()
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        using var request = Proposals.Request(HttpMethod.Post, "/api/portal/apis/acme-payments/sdk-repositories/csharp/initialisation");
+        request.Headers.Add(TestIdentity.AgentSpaceHeader, Proposals.TeamSpace);
+
+        var (status, refusal) = await Proposals.SendAsync(client, request);
+
+        Assert.Equal((HttpStatusCode.Forbidden, "ReviewNeedsAPerson"), (status, Proposals.Refusal(refusal)));
+    }
+
     // AC-05: only the owner team is offered the initialisation; another team calling the route directly is refused (403).
     [Fact]
     public async Task Only_the_owner_team_is_offered_the_initialisation_and_another_team_is_refused_without_a_pull_request()

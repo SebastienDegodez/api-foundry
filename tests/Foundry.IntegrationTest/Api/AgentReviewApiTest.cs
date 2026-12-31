@@ -39,7 +39,6 @@ public sealed class AgentReviewApiTest(FoundryHost host) : IClassFixture<Foundry
     [InlineData("/api/traffic/divergences/contract-update/pull-request?api=Order%20API&version=1.3&digest=d1", "{}")]
     [InlineData("/api/team-folder/dictionaries/names.csv/pull-request", """{"text":"name\nOpera\n","forge":"github","repository":"acme/payments","base":"main"}""")]
     [InlineData("/api/team-folder/settings/pull-request", """{"language":"fr","retentionDays":"7","forge":"github","repository":"acme/payments","base":"main"}""")]
-    [InlineData("/api/portal/apis/acme-payments/sdk-repositories/csharp/initialisation", "{}")]
     [InlineData("/api/portal/apis/acme-payments/migration-guides/0000000000000000/accept", """{"explanation":"Use the new route."}""")]
     [InlineData("/api/portal/apis/acme-payments/migration-guides/0000000000000000/reject", "{}")]
     public async Task Nor_does_an_agent_decide_on_a_contract_or_open_its_pull_request(string route, string body)
