@@ -34,7 +34,7 @@ import type {
   CatalogueFilter,
   CatalogueSearch,
   Conformance,
-  AgentFinding, ApiScore,
+  AgentFinding,
   ContractScore,
   Scoring,
   Contribution,
@@ -244,7 +244,7 @@ export interface FoundryApi {
   apiSubscriptions(name: string): Promise<ApiSubscriptions>;
   declareSubscription(name: string, operation: string | null): Promise<ApiSubscriptions>;
   withdrawSubscription(name: string, operation: string | null): Promise<ApiSubscriptions>;
-  // The page « Pour les agents » (EP-002-S03): the address of API Foundry MCP, the accesses of an agent the person connects,
+  // The page « Connecter un agent » (EP-002-S03): the address of API Foundry MCP, the accesses of an agent the person connects,
   // the tools it exposes; and where the index of the catalogue for agents is read (llms.txt).
   agentConnection(): Promise<AgentConnection>;
   catalogueIndexUrl(): string;
@@ -273,8 +273,6 @@ export interface FoundryApi {
   restartScoring(name: string): Promise<void>;
   // What Foundry and Microcks add to an API; none when there is nothing to read.
   contribution(name: string): Promise<Contribution | null>;
-  // The status of every API whose points the person may read.
-  contractScores(): Promise<ApiScore[]>;
   // What the contracts of the team space lack for an agent, that their audit does not tell.
   agentFindings(): Promise<AgentFinding[]>;
   // Who may read an API (A5.2): its visibility and the journal of its decisions; the choice of its owner team, answering

@@ -3,13 +3,11 @@ import type {
   ContractChange,
   Decisions,
   DeliveredExamples,
-  DivergenceFollowUps,
   OpenProposals,
   ProposalCoverage,
   ProposedContract,
   ProposedContracts,
-  TeamPartnerDecisions,
-  TrafficCoverage
+  TeamPartnerDecisions
 } from '../../shared/kernel/foundry';
 
 // What the Overview asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
@@ -29,10 +27,6 @@ export interface OverviewGateway {
   proposedContract(id: string): Promise<ProposedContract>;
   acceptProposedContract(id: string): Promise<ProposedContract>;
   rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;
-  // Only counted: the overview reads how many contracts Microcks holds.
-  microcksApis(): Promise<unknown[]>;
   openProposals(): Promise<OpenProposals>;
-  trafficCoverage(): Promise<TrafficCoverage>;
   proposalCoverage(proposalId: string): Promise<ProposalCoverage>;
-  divergenceFollowUps(): Promise<DivergenceFollowUps>;
 }

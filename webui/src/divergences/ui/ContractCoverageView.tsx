@@ -14,10 +14,10 @@ export const ContractCoverageView = ({ viewModel: vm }: ContractCoverageViewProp
         <table className="coverage-table">
           <thead>
             <tr>
-              <th scope="col">{label('ui.overview.column.api')}</th>
-              <th scope="col">{label('ui.overview.column.operation')}</th>
-              <th scope="col">{label('ui.overview.column.finding')}</th>
-              <th scope="col">{label('ui.overview.column.impact')}</th>
+              <th scope="col">{label('ui.coverage.traffic.column.api')}</th>
+              <th scope="col">{label('ui.coverage.traffic.column.operation')}</th>
+              <th scope="col">{label('ui.coverage.traffic.column.finding')}</th>
+              <th scope="col">{label('ui.coverage.traffic.column.impact')}</th>
               <th scope="col">{label('ui.coverage.traffic.status')}</th>
               <th scope="col"><span className="hidden">{label('ui.coverage.traffic.propose')}</span></th>
             </tr>
@@ -58,7 +58,6 @@ export const ContractCoverageView = ({ viewModel: vm }: ContractCoverageViewProp
           </tbody>
         </table>
       ) : null}
-      {vm.more ? <p className="omitted more">{vm.more}</p> : null}
       {vm.omitted.map(line => <p key={line.key} className="omitted">{line.text}</p>)}
       {vm.empty ? <p className="empty">{vm.empty}</p> : null}
     </>

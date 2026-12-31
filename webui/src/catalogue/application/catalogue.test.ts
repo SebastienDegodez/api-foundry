@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, catalogueRows, countsText, recentDivergenceLines, reliabilityLines, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, catalogueRows, countsText, recentDivergenceLines, verificationText, recentChangeLines } from './catalogue';
 import { auditText, divergencesText, importText, ownerText } from '../../shared/kernel/apiFacts';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
@@ -25,14 +25,6 @@ describe('catalogue', () => {
     ['not a date', 'ui.catalogue.importedUnknown']
   ])('dates the import %s in the time of the person', (importedAt, text) => {
     expect(importText(label, importedAt)).toBe(text);
-  });
-
-  it.each([
-    [local(2026, 12, 10, 9, 0), '2026-12-10 09:00'],
-    [null, null],
-    ['not a date', null]
-  ])('writes the date of the last verification %s in the time of the person', (verifiedAt, text) => {
-    expect(verifiedOnText(verifiedAt)).toBe(text);
   });
 
   it('writes one card per API, in the order Foundry listed them: what says which API it is, and nothing of its other facts', () => {
@@ -214,14 +206,5 @@ describe('catalogue', () => {
     [undefined, null]
   ])('writes the counts %j of the header as %s', (counts, text) => {
     expect(countsText(label, counts)).toBe(text);
-  });
-
-  // EP-001-S20 (FR-102, FR-104): the counts of « Qualité », Foundry's counts as they are, no line before the first pass.
-  it('writes the three counts of the whole catalogue, and none before the first pass', () => {
-    expect(reliabilityLines(label, { trafficConfronted: { count: 21, of: 24 }, replayedExamples: 1312, owned: { count: 19, of: 24 } })).toEqual([
-      { key: 'trafficConfronted', label: 'ui.catalogue.reliability.trafficConfronted', value: 'ui.catalogue.reliability.share|21|24' },
-      { key: 'replayedExamples', label: 'ui.catalogue.reliability.replayedExamples', value: '1\u202F312' },
-      { key: 'owned', label: 'ui.catalogue.reliability.owned', value: 'ui.catalogue.reliability.share|19|24' }]);
-    expect([reliabilityLines(label, null), reliabilityLines(label, undefined)]).toEqual([null, null]);
   });
 });

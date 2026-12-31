@@ -12,7 +12,6 @@ const labels = {
   'ui.coverage.traffic.noTraffic': 'No traffic',
   'ui.coverage.traffic.toConfirm': 'To confirm',
   'ui.coverage.traffic.additionHint': 'Add it to the contract of {0}; Foundry writes nothing',
-  'ui.coverage.traffic.more': '{0} more',
   'ui.coverage.traffic.none': 'Everything the traffic calls is documented',
   'ui.coverage.traffic.omitted.unmeasured.one': '{1}: {0} operation could not be measured',
   'ui.coverage.traffic.undocumented': '{0} called {1} times, not in the contract',
@@ -89,7 +88,7 @@ describe('ContractCoverageView', () => {
   it('writes the table with its classes and puts the focus on the snippet it opens', () => {
     const { container } = render(<Screen />);
     expect([...container.querySelectorAll('thead th')].map(th => th.textContent)).toEqual([
-      'ui.overview.column.api', 'ui.overview.column.operation', 'ui.overview.column.finding', 'ui.overview.column.impact', 'ui.coverage.traffic.status', 'Propose the addition']);
+      'ui.coverage.traffic.column.api', 'ui.coverage.traffic.column.operation', 'ui.coverage.traffic.column.finding', 'ui.coverage.traffic.column.impact', 'ui.coverage.traffic.status', 'Propose the addition']);
     const rows = container.querySelectorAll('tbody tr');
     expect([...rows].map(row => row.getAttribute('data-kind'))).toEqual(['undocumented', 'undocumented', 'unobserved', 'silent']);
     expect(rows[0]?.querySelector('.api')?.textContent).toBe('Payments API 1.0.0');

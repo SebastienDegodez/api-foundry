@@ -4,7 +4,7 @@
 // in the instance) the team space he consented the agent for and the team spaces he belongs to now. The
 // team folders are those of tests/Resources/team-context (checkout-team, loyalty, payments-team), read by the adapters of
 // the instance: the dictionaries and the memory files, the rules of .foundry/rules/audit.yaml and the skills. The token,
-// the gateway and the pages of the portal are the integration tests of API Foundry MCP and of the page « Pour les agents ».
+// the gateway and the pages of the portal are the integration tests of API Foundry MCP and of the page « Connecter un agent ».
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Encodings.Web;
 using System.Text.Json;

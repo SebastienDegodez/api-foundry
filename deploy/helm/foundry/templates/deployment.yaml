@@ -301,7 +301,7 @@ spec:
             {{- fail "catalogue.mcpPersonClient is required when catalogue.mcpAddress is set: name the client API Foundry MCP signs people in with" }}
             {{- end }}
             {{- with .Values.catalogue.mcpAddress }}
-            # The public address of API Foundry MCP, on the page « Pour les agents » (EP-002-S03).
+            # The public address of API Foundry MCP, on the page « Connecter un agent » (EP-002-S03).
             - name: FOUNDRY_MCP_ADDRESS
               value: {{ . | quote }}
             {{- end }}

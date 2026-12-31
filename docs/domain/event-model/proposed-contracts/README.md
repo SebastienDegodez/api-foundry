@@ -46,7 +46,7 @@ Rules:
 
 `RetrieveProposedContract` (Query, `TeamSpaceId`, id) answers `ProposedContractViewModel`: the proposed contract whole, its operations with their fields and types, the document and its state. Refusal `ProposedContractNotFound` (404), also for the id of another team space. `GET /api/proposed-contracts/{id}` serves it.
 
-The Overview of the team space shows the zone « Proposed contracts » after the zone of the contract from traffic: the flow, « proposed on 2026-12-09 at 10:00 », the number of operations and the state (« pending », « accepted by Inès on … », « rejected by Inès on … »); Read again unfolds the operations, their fields and types, and the document; Accept and Reject show only on a pending one.
+The Overview of the team space shows the zone « Proposed contracts » under what waits for the team, once Foundry proposed one: the flow, « proposed on 2026-12-09 at 10:00 », the number of operations and the state (« pending », « accepted by Inès on … », « rejected by Inès on … »); Read again unfolds the operations, their fields and types, and the document; Accept and Reject show only on a pending one.
 
 ## List the proposed APIs for the catalogue
 

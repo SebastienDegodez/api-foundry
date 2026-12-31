@@ -13,8 +13,8 @@ const pending = (overrides: Partial<ProposedContractLine> = {}): ProposedContrac
   decided: false,
   read: { text: 'Read', expanded: false, run: () => {} },
   decisions: [
-    { id: 'accept', text: 'Accept', primary: true, disabled: false, run: () => {} },
-    { id: 'reject', text: 'Reject', primary: false, disabled: false, run: () => {} }
+    { id: 'accept', text: 'Accept', disabled: false, run: () => {} },
+    { id: 'reject', text: 'Reject', disabled: false, run: () => {} }
   ],
   reading: null,
   ...overrides
@@ -29,11 +29,11 @@ describe('ProposedContracts', () => {
     const row = pending({
       read: { text: 'Read', expanded: false, run: read },
       decisions: [
-        { id: 'accept', text: 'Accept', primary: true, disabled: false, run: accept },
-        { id: 'reject', text: 'Reject', primary: false, disabled: false, run: reject }
+        { id: 'accept', text: 'Accept', disabled: false, run: accept },
+        { id: 'reject', text: 'Reject', disabled: false, run: reject }
       ]
     });
-    render(<ProposedContracts zone={{ intro: 'Structure only.', rows: [row, accepted], empty: null, refusal: null }} label={label} />);
+    render(<ProposedContracts zone={{ intro: 'Structure only.', rows: [row, accepted], unavailable: null, refusal: null }} label={label} />);
     const zone = screen.getByRole('region', { name: '[ui.overview.proposedContracts]' });
     const [first, second] = within(zone).getAllByRole('listitem');
     expect(first?.textContent).toBe('payment-webhooks · proposed on 2026-12-09 at 10:00 · 3 operations · pending reviewReadAcceptReject');
@@ -41,7 +41,7 @@ describe('ProposedContracts', () => {
     fireEvent.click(within(first!).getByRole('button', { name: 'Accept' }));
     fireEvent.click(within(first!).getByRole('button', { name: 'Reject' }));
     expect([read, accept, reject].map(run => run.mock.calls.length)).toEqual([1, 1, 1]);
-    expect(within(first!).getByRole('button', { name: 'Accept' }).className).toBe('primary small');
+    expect(within(first!).getByRole('button', { name: 'Accept' }).className).toBe('secondary small');
     expect(second?.textContent).toContain('accepted by Inès on 2026-12-11 at 14:20');
     expect(within(second!).getAllByRole('button').map(button => button.textContent)).toEqual(['Read']);
     expect(within(zone).queryByRole('alert')).toBeNull();
@@ -56,7 +56,7 @@ describe('ProposedContracts', () => {
         document: 'openapi: 3.0.3'
       }
     });
-    render(<ProposedContracts zone={{ intro: '', rows: [row], empty: null, refusal: null }} label={label} />);
+    render(<ProposedContracts zone={{ intro: '', rows: [row], unavailable: null, refusal: null }} label={label} />);
     const close = screen.getByRole('button', { name: 'Close' });
     expect(close.getAttribute('aria-expanded')).toBe('true');
     const reading = document.getElementById(close.getAttribute('aria-controls') ?? '') as HTMLElement;
@@ -69,21 +69,21 @@ describe('ProposedContracts', () => {
   it('disables the decisions while one is on its way', () => {
     const row = pending({
       decisions: [
-        { id: 'accept', text: 'Accept', primary: true, disabled: true, run: () => {} },
-        { id: 'reject', text: 'Reject', primary: false, disabled: true, run: () => {} }
+        { id: 'accept', text: 'Accept', disabled: true, run: () => {} },
+        { id: 'reject', text: 'Reject', disabled: true, run: () => {} }
       ]
     });
-    render(<ProposedContracts zone={{ intro: '', rows: [row], empty: null, refusal: null }} label={label} />);
+    render(<ProposedContracts zone={{ intro: '', rows: [row], unavailable: null, refusal: null }} label={label} />);
     expect(screen.getAllByRole('button').filter(button => (button as HTMLButtonElement).disabled).map(button => button.textContent))
       .toEqual(['Accept', 'Reject']);
   });
 
   it('shows a refused decision, and says so when no contract was proposed', () => {
     const { container } = render(<ProposedContracts zone={{
-      intro: '', rows: [], empty: 'No contract proposed yet.', refusal: 'This proposed contract was already decided.'
+      intro: '', rows: [], unavailable: 'Not read this time.', refusal: 'This proposed contract was already decided.'
     }} label={label} />);
     expect(container.querySelector('#proposed-contracts')).toBeNull();
     expect(screen.getByRole('alert').textContent).toBe('This proposed contract was already decided.');
-    expect(screen.getByText('No contract proposed yet.')).toBeTruthy();
+    expect(screen.getByText('Not read this time.')).toBeTruthy();
   });
 });

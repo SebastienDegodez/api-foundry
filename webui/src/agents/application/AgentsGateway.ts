@@ -1,6 +1,6 @@
 import type { AgentConnection, Catalogue, CatalogueFilter } from '../../shared/kernel/foundry';
 
-// What the page « Pour les agents » asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
+// What the page « Connecter un agent » asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AgentsGateway {
   // The address of API Foundry MCP the instance publishes, the accesses an agent the person connects receives, the tools
   // the server exposes and what else an agent reads of the portal; never a token.

@@ -14,7 +14,7 @@ export type CliViewModelInput = {
   api: CliGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
-  // Back to the page « Pour les agents », which leads here.
+  // Back to the page « Connecter un agent », which leads here.
   onAgents: () => void;
   // To « Mes jetons », where the person creates the token of the command line.
   onTokens: () => void;
