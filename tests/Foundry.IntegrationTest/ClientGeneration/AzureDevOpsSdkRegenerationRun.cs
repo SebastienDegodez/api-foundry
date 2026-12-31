@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Cli;
+using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
 using YamlDotNet.RepresentationModel;
 
@@ -26,7 +27,7 @@ internal sealed partial class AzureDevOpsSdkRegenerationRun : SdkRepositoryRuns,
     /// <summary>The SDK repository initialised on acme-payments 2.3.0, which has no refunds.list yet; the tokens of its runs signed by an issuer of this address.</summary>
     public static async Task<AzureDevOpsSdkRegenerationRun> InitialisedAsync(string state, string issuers)
     {
-        var port = FreePort();
+        var port = FreePorts.Next();
         var address = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
         var forge = await AzureDevOpsServer.StartAsync(issuers, Token);
         forge.HoldTheRegeneration();
