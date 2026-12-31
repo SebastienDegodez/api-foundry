@@ -226,6 +226,8 @@ public sealed class GraphQlSchemaComparisonTest
     [InlineData("# microcksId: : 1.0.0\n", "", "")]
     [InlineData("# microcksId: films-graph :\n", "", "")]
     [InlineData("# films-graph : 1.0.0\n", "", "")]
+    // A description is no comment.
+    [InlineData("\"\"\"\nmicrocksId: films-graph : 1.0.0\n\"\"\"\n", "", "")]
     public void A_schema_is_known_by_the_comment_Microcks_asks_of_it(string heading, string name, string version)
     {
         var identified = new ContractIdentities(ProposedGraphQlPass.Shapes()).Identify(heading + "type Query { a: Int }")!;

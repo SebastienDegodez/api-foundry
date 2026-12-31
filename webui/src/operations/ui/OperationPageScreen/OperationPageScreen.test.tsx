@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiPage } from '../../../shared/kernel/foundry';
-import { aGrpcMethod, anApiPage, fakeFoundryApi, someGraphQlOperations } from '../../../testing/fakeFoundryApi';
+import { aGraphQlOperation, aGrpcMethod, anApiPage, fakeFoundryApi, someGraphQlOperations } from '../../../testing/fakeFoundryApi';
 import { OperationPageScreen } from './OperationPageScreen';
 
 afterEach(cleanup);
@@ -26,10 +26,19 @@ describe('OperationPageScreen', () => {
     expect(screen.queryByText('ui.operations.noField')).toBeNull();
   });
 
-  it('lists what the schema of a GraphQL API offers until an operation is chosen', async () => {
-    const page: ApiPage = { ...anApiPage(), protocol: 'GRAPHQL', operations: [], operation: null };
-    const graphQlOperations = vi.fn(async () => someGraphQlOperations());
-    render(<OperationPageScreen api={fakeFoundryApi({ apiPage: async () => page, graphQlOperations })} name={page.name} labels={{}} onRefusal={vi.fn()} onBack={vi.fn()} />);
-    await waitFor(() => expect(graphQlOperations).toHaveBeenCalledWith(page.name));
+  it('lists the operations of a GraphQL API, then shows what the schema says of the one chosen', async () => {
+    const graph = [{ operation: 'QUERY film', key: 'QUERY film', group: null }];
+    const page: ApiPage = { ...anApiPage(), name: 'films-graph', version: '1.0.0', protocol: 'GRAPHQL', operations: graph, operation: null };
+    const api = fakeFoundryApi({
+      apiPage: async () => page,
+      operationPage: async () => ({ ...page, operation: { ...graph[0]!, fields: [], examples: { reviewed: [], automatic: [], allVerified: false } } }) as unknown as ApiPage,
+      graphQlOperations: async () => someGraphQlOperations(),
+      graphQlOperation: async () => aGraphQlOperation()
+    });
+    render(<OperationPageScreen api={api} name="films-graph" labels={{}} onRefusal={vi.fn()} onBack={vi.fn()} />);
+    expect(await screen.findByRole('region', { name: 'ui.graphql.queries' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'film' })[0]!);
+    expect(await screen.findByRole('region', { name: 'ui.graphql.received' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'ui.graphql.queries' })).toBeNull();
   });
 });

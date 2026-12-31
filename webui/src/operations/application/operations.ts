@@ -122,11 +122,13 @@ export type OperationGroup = { name: string; operations: MenuEntry[] };
 // Where an operation of no group stands, in this order. A name of a GraphQL API never starts with a slash, as a path does.
 const APART = ['ui.operations.noGroup', 'ui.operations.events', 'ui.graphql.queries', 'ui.graphql.mutations'];
 
+const GRAPHQL_GROUPS = new Map<string | null, string>([['QUERY', 'ui.graphql.queries'], ['MUTATION', 'ui.graphql.mutations']]);
+
 function apart({ verb, path, event }: VerbAndPath): string {
   if (event) {
     return 'ui.operations.events';
   }
-  const graphQl = path.startsWith('/') ? undefined : { QUERY: 'ui.graphql.queries', MUTATION: 'ui.graphql.mutations' }[verb ?? ''];
+  const graphQl = path.startsWith('/') ? undefined : GRAPHQL_GROUPS.get(verb);
   return graphQl ?? 'ui.operations.noGroup';
 }
 
@@ -136,8 +138,10 @@ function apart({ verb, path, event }: VerbAndPath): string {
 export function operationGroups(label: Label, operations: OperationEntry[], ungrouped = 'ui.operations.noGroup'): OperationGroup[] {
   const entries = operations.map(entry => ({ ...entry, ...verbAndPath(entry.key) }));
   const named = new Map<string, MenuEntry[]>();
-  for (const operation of entries.filter(one => one.group !== null)) {
-    named.set(operation.group ?? '', [...(named.get(operation.group ?? '') ?? []), operation]);
+  for (const operation of entries) {
+    if (operation.group !== null) {
+      named.set(operation.group, [...(named.get(operation.group) ?? []), operation]);
+    }
   }
   return [
     ...[...named].map(([name, grouped]) => ({ name, operations: grouped })),

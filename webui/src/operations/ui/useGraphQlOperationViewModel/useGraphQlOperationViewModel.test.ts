@@ -94,4 +94,48 @@ describe('useGraphQlOperationViewModel', () => {
     rerender({ operation: 'QUERY search' });
     await waitFor(() => expect(result.current.example?.name).toBe('un film'));
   });
+
+  it('starts another operation on its first types with nothing copied, and keeps to itself a refusal of the one left', async () => {
+    const onRefusal = vi.fn();
+    let refuse: (error: Error) => void = () => undefined;
+    const api = fakeFoundryApi({
+      graphQlOperation: (_, operation) => operation === 'QUERY gone' ? new Promise((_, reject) => { refuse = reject; }) : Promise.resolve(search)
+    });
+    const { result, rerender } = renderHook(({ operation }) => useGraphQlOperationViewModel({ ...input, api, operation, onRefusal, copyText: async () => undefined }), { initialProps: { operation: 'QUERY search' } });
+    await waitFor(() => expect(result.current.type?.name).toBe('Film'));
+    act(() => result.current.chooseType('Director'));
+    act(() => result.current.chooseInput('Range'));
+    await act(async () => result.current.copy(result.current.operation!.call[0]!));
+    rerender({ operation: 'QUERY gone' });
+    expect(result.current.copied).toBeNull();
+    rerender({ operation: 'QUERY film' });
+    await waitFor(() => expect(result.current.operation).not.toBeNull());
+    expect([result.current.type?.name, result.current.input?.name]).toEqual(['Film', 'Filter']);
+    await act(async () => refuse(new FoundryRefusal('404', 'OperationNotFound', ['films-graph'])));
+    expect(onRefusal).not.toHaveBeenCalled();
+  });
+
+  it('says nothing copied while the next copy is not written', async () => {
+    const written: (() => void)[] = [];
+    const copyText = () => new Promise<void>(resolve => { written.push(resolve); });
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useGraphQlOperationViewModel({ ...input, api, copyText }));
+    await waitFor(() => expect(result.current.operation).not.toBeNull());
+    act(() => result.current.copy(result.current.operation!.call[0]!));
+    await act(async () => written[0]!());
+    act(() => result.current.copy(result.current.operation!.call[1]!));
+    expect(result.current.copied).toBeNull();
+  });
+
+  it('writes what is copied to the clipboard of the browser', async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useGraphQlOperationViewModel({ ...input, api }));
+    await waitFor(() => expect(result.current.operation).not.toBeNull());
+    const [query] = result.current.operation!.call;
+    await act(async () => result.current.copy(query!));
+    expect(writeText).toHaveBeenCalledWith(query!.text);
+    vi.unstubAllGlobals();
+  });
 });
