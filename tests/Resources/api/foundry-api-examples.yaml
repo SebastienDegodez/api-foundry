@@ -1703,11 +1703,11 @@ operations:
           Test-Issued-At: "1798880400"
           Test-Issuer: https://id.acme.example
       response:
-        status: 403
+        status: 404
         mediaType: application/problem+json
         body:
-          title: Forbidden
-          status: 403
+          title: Not Found
+          status: 404
           detail: "this pipeline may not read the contract of unknown-api: the repository of the workflow must be authorised for unknown-api by the people who manage it, and the workflow must run on its default branch, on a push, a schedule or a start by hand, never on a pull request"
           reason: PipelineNotTrusted
           parameters:

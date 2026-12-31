@@ -123,7 +123,7 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         forge.Ids["payments-team/docs"] = TrustedPipelinesHost.DocsId;
         var (renamed, _, _) = await host.AsPipelineAsync(HttpMethod.Get, Contract, new Dictionary<string, object?> { ["repository"] = "payments-team/docs" });
 
-        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (again, former, moved, renamed));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.OK), (again, former, moved, renamed));
     }
 
     // The token of a run started before the renaming still carries the former name.
@@ -267,7 +267,7 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         var (restored, _, _) = await host.AsPipelineAsync(HttpMethod.Get, SdkContract, ci);
         var (_, list) = await host.AsAsync("ines", HttpMethod.Get, Route);
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.OK), (before, general, revoked));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.OK), (before, general, revoked));
         Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), (after, Reason(refusal)));
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (again, given, restored));
         Assert.Equal("2027-01-12T11:00:00+00:00", list.GetProperty("pipelines")[0].GetProperty("at").GetString());

@@ -20,7 +20,7 @@ internal static class SubscriptionEndpoints
     public static RouteGroupBuilder MapSubscriptions(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/subscriptions", async (string name, HttpContext context, CallerTeamSpace caller, ReadApiSubscriptionsUseCase read, CancellationToken cancellationToken) =>
-            ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), caller.Of(context)), cancellationToken)));
+            ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), caller.Of(context)), cancellationToken))).OfAnApiSeen();
         api.MapPost("/portal/apis/{name}/subscriptions", async (string name, SubscriptionInput? input, HttpContext context, CallerTeamSpace caller, DeclareSubscriptionUseCase declare,
             ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
         {
@@ -28,7 +28,7 @@ internal static class SubscriptionEndpoints
             await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted);
             await declare.HandleAsync(new DeclareSubscriptionCommand(teamSpace, Subject(name, input?.Operation)), lifetime.ApplicationStopping);
             return ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted));
-        });
+        }).OfAnApiSeen();
         api.MapDelete("/portal/apis/{name}/subscriptions", async (string name, string? operation, HttpContext context, CallerTeamSpace caller, WithdrawSubscriptionUseCase withdraw,
             ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
         {
@@ -36,7 +36,7 @@ internal static class SubscriptionEndpoints
             await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted);
             await withdraw.HandleAsync(new WithdrawSubscriptionCommand(teamSpace, Subject(name, operation)), lifetime.ApplicationStopping);
             return ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted));
-        });
+        }).OfAnApiSeen();
         return api;
     }
 

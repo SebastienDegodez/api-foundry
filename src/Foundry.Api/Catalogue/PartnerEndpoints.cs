@@ -42,7 +42,7 @@ internal static class PartnerEndpoints
     {
         var partners = api.MapGroup("/portal/apis/{name}/partners");
         partners.MapGet("", async (string name, ReadPartnerOpeningsUseCase read, CancellationToken cancellationToken) =>
-            PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(name)), cancellationToken)));
+            PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(name)), cancellationToken))).OfAnApiSeen();
         partners.MapPut("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime));
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,

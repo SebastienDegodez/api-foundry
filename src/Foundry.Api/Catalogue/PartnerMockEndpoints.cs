@@ -20,7 +20,7 @@ internal static class PartnerMockEndpoints
     public static RouteGroupBuilder MapPartnerMocks(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/partner-mocks", async (string name, Paging paging, ReadPartnerMocksUseCase read, CancellationToken cancellationToken) =>
-            paging.Of(PartnerMocksView.Of(await read.HandleAsync(new ReadPartnerMocksQuery(new ApiName(name)), cancellationToken)), answer => answer.Mocks, (answer, rows) => answer with { Mocks = rows }));
+            paging.Of(PartnerMocksView.Of(await read.HandleAsync(new ReadPartnerMocksQuery(new ApiName(name)), cancellationToken)), answer => answer.Mocks, (answer, rows) => answer with { Mocks = rows })).OfAnApiSeen();
         var administration = api.MapAdministration();
         administration.MapGet("/sandbox-repository", async (ReadSandboxRepositoryUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadSandboxRepositoryQuery(), cancellationToken));

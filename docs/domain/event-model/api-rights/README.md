@@ -33,6 +33,7 @@ Context: Access. Trigger: `PUT /api/admin/team-spaces/{space}/api-rights`, body
 | State change | Journal | `IApiRightJournalGateway.Record` (new) | `ApiRightDecision` (new): who, when, whom, the API, the right replaced and the new one. `<foundry.decisions.directory>/.access/api-rights.jsonl`, one line per decision, or one row of `api_right_decisions` in the database of the state; never rewritten |
 | Refusal | Exception | `MembersManagementMissing` (403, new) | a member who administers neither the space nor the instance |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | anyone else; the answer is the same for a team space that does not exist |
+| Refusal | Exception | `SpaceUnknown` (404) | an administrator of the instance names a team space Foundry does not know: `CheckSpaceKnown` answers before the rest, so that a mistyped identifier gives birth to no space |
 | Refusal | Exception | `ApiNotOwnedBySpace` (404, new) | the space does not own the API, or the caller does not see it |
 | Refusal | Exception | `MalformedRequest` (400) | what cannot be read, a right other than `modify` and `manage` included |
 

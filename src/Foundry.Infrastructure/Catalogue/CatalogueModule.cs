@@ -239,6 +239,7 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptVisibilitiesGateway)provider.GetRequiredService<IApiVisibilityJournalGateway>());
         services.TryAddSingleton<ChooseApiVisibilityUseCase>();
         services.TryAddSingleton<ReadApiVisibilityUseCase>();
+        services.TryAddSingleton<CheckApiSeenUseCase>();
         // The guides the teams write beside their contracts, read in their repositories at each pass (PRD of the portal, §12).
         if (services.TryAddDatabaseOfState(configuration))
         {

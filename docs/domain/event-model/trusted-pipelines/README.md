@@ -31,7 +31,7 @@ force, its server being the mock. [read-contract.yml](read-contract.yml) is a wo
 | Reads | Port | `ITrustedPipelinesGateway` | the decisions, read again at each call |
 | Reads | Port | `IPipelineSources` | who owns the API and has the repository now; the repository as GitHub knows it now |
 | Reads | Port | `IPipelineContracts` | the contract in force |
-| Refusal | Exception | `PipelineNotTrusted` (403) | every reason below, in the same words; a person too, whatever their rights |
+| Refusal | Exception | `PipelineNotTrusted` (404) | every reason below, in the same words; a person too, whatever their rights |
 | Refusal | Exception | `PipelineContractNotInForce` (409) | the pipeline is trusted, the API has no version in force: a version only a pull request proposes is not one |
 | Refusal | Exception | `PipelineContractUnreadable`, `PipelineForgeUnavailable`, `TrustedPipelinesUnreadable` (503) | the contract, GitHub or the journal cannot be read now |
 

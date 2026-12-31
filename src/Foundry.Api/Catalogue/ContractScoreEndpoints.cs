@@ -30,14 +30,14 @@ internal static class ContractScoreEndpoints
     public static RouteGroupBuilder MapContractScore(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/score", async (string name, ReadContractScoreUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadContractScoreQuery(new ApiName(name)), cancellationToken) is { } score ? Results.Ok(score) : Results.NoContent());
+            await read.HandleAsync(new ReadContractScoreQuery(new ApiName(name)), cancellationToken) is { } score ? Results.Ok(score) : Results.NoContent()).OfAnApiSeen();
         api.MapGet("/portal/apis/{name}/scoring", async (string name, ReadScoringUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadScoringQuery(new ApiName(name)), cancellationToken) is { } scoring ? Results.Ok(scoring) : Results.NoContent());
+            await read.HandleAsync(new ReadScoringQuery(new ApiName(name)), cancellationToken) is { } scoring ? Results.Ok(scoring) : Results.NoContent()).OfAnApiSeen();
         api.MapPost("/portal/apis/{name}/scoring/restart", async (string name, RestartScoringUseCase restart, IHostApplicationLifetime lifetime) =>
         {
             await restart.HandleAsync(new RestartScoringCommand(ScoringId.New(), new ApiName(name)), lifetime.ApplicationStopping);
             return Results.NoContent();
-        });
+        }).OfAnApiSeen();
         api.MapGet("/portal/scores", async (Paging paging, ReadContractScoresUseCase read, CancellationToken cancellationToken) =>
             paging.Of(await read.HandleAsync(new ReadContractScoresQuery(), cancellationToken), answer => answer.Scores, (answer, rows) => answer with { Scores = rows }));
         api.MapGet("/agent-findings", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListAgentFindingsUseCase list) =>

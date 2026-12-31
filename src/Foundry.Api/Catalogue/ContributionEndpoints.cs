@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using Foundry.Application.ContractScores;
 using Foundry.Domain.SharedKernel;
 
@@ -13,7 +14,7 @@ internal static class ContributionEndpoints
     public static RouteGroupBuilder MapContribution(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/contribution", async (string name, ReadContributionUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadContributionQuery(new ApiName(name)), cancellationToken) is { } contribution ? Results.Ok(contribution) : Results.NoContent());
+            await read.HandleAsync(new ReadContributionQuery(new ApiName(name)), cancellationToken) is { } contribution ? Results.Ok(contribution) : Results.NoContent()).OfAnApiSeen();
         return api;
     }
 }

@@ -40,6 +40,7 @@ Context: Access. Trigger: an administrator of the space or of the instance gives
 | State change | Journal | `IRoleJournalGateway.Record` (new) | `RoleDecision` (new): `RoleChange` (the group or the person, the role replaced and the new one) and `RoleTrace` (who, when). `<foundry.decisions.directory>/.access/roles.jsonl`, one line per decision, appended; or one row of `space_role_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `MembersManagementMissing` (403, new) | a member who administers neither the space nor the instance |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | anyone else; the answer is the same for a team space that does not exist |
+| Refusal | Exception | `SpaceUnknown` (404) | an administrator of the instance names a team space Foundry does not know: `CheckSpaceKnown` answers before the rest, so that a mistyped identifier gives birth to no space |
 | Refusal | Exception | `MalformedRequest` (400) | `space`, `kind`, `name` or `role` cannot be read |
 
 Rules:
