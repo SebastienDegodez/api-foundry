@@ -28,7 +28,7 @@ case "$*" in
 esac
 [[ -z "${AUDIT_CODE:-}" ]] || exit "$AUDIT_CODE"
 jq -n --argjson e "$ERRORS" --argjson w "$WARNINGS" \
-  '{runs: [{results: ([range($e) | {level: "error"}] + [range($w) | {level: "warning"}])}]}' > "${*##*--sarif=}"
+  '{runs: [{results: ([range($e) | {level: "error"}] + [range($w) | {level: "warning"}])}]}' > "${5#--sarif=}"
 (( ERRORS == 0 )) || exit 2
 STUB
 chmod +x "$work/foundry"
