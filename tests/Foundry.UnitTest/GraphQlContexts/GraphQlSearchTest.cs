@@ -130,11 +130,11 @@ public sealed class GraphQlSearchTest
     [Fact]
     public void A_type_many_operations_give_is_read_once()
     {
-        var fields = Enumerable.Range(0, 100).Select(field => GraphQlField.Of("f" + field, "Int")).ToValueList();
+        var fields = Enumerable.Range(0, 100).Select(field => Field("f" + field, "Int")).ToValueList();
         var types = new GraphQlTypes([new GraphQlType(new("Film", GraphQlKind.Output), new(fields, []))]);
         var rows = new GraphQlRowsOfOperations(types);
 
-        var (first, second) = (rows.Of(GraphQlField.Of("a", "Film")).ToList(), rows.Of(GraphQlField.Of("b", "[Film!]")).ToList());
+        var (first, second) = (rows.Of(Field("a", "Film")).ToList(), rows.Of(Field("b", "[Film!]")).ToList());
 
         Assert.Equal(100, first.Count);
         Assert.All(first.Zip(second), pair => Assert.Same(pair.First, pair.Second));
@@ -150,4 +150,6 @@ public sealed class GraphQlSearchTest
         var read = Sdl.Of(schema);
         return new GraphQlSearch(read.Types).NamesOf([.. read.Operations()]);
     }
+
+    private static GraphQlField Field(string name, string type) => new(new(name, new(type)), new([], GraphQlMeaning.None));
 }

@@ -1,5 +1,4 @@
 using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
@@ -160,18 +159,8 @@ internal sealed class GraphQlSchemaDescriptions : IGraphQlDescriptions
         _ => throw new ContractNotReadableException(),
     };
 
-    /// <summary>A value GraphQL writes, as the one it stands for in JSON; none for a text that is no value.</summary>
-    internal static JsonNode? Json(string value)
-    {
-        try
-        {
-            return Json(Parser.Parse<GraphQLValue>(value, Options));
-        }
-        catch (Exception unreadable) when (unreadable is GraphQLParserException or GraphQLSyntaxErrorException or GraphQLMaxDepthExceededException or JsonException)
-        {
-            return null;
-        }
-    }
+    /// <summary>A value this reader wrote (<see cref="Written"/>), as the one it stands for in JSON; none for <c>null</c>.</summary>
+    internal static JsonNode? Json(string written) => Json(Parser.Parse<GraphQLValue>(written, Options));
 
     private static JsonNode? Json(GraphQLValue value) => value switch
     {
