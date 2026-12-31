@@ -433,19 +433,23 @@ H1 à H9, H11 et H12 sont tranchées au §14 (2026-11-15). Reste ouverte :
 
 Maquettes indicatives (libellés en anglais). Chaque zone numérotée est référencée par les issues qui la concernent.
 
-### Vue d'ensemble (intégrée à Microcks)
+### Vue d'ensemble
 
-![Vue d'ensemble (intégrée à Microcks)](ui/FoundryModule.png)
+![Vue d'ensemble](ui/Overview.png)
 
-1. En attente de décision
-2. Récepteur de trafic
-3. Contrats
-4. Écarts ouverts
-5. Construction des propositions
-6. Contrat vs trafic
-7. Couverture par technique
+La première chose lue est ce qui attend l'équipe, avec une seule action principale. Intégrée à Microcks, la page est la même, sous une rangée d'onglets.
+
+1. En attente de décision : le nombre de constats, par niveau, avec « Voir les constats » ; les exemples à relire et les contrats proposés
+2. Types de constats, chacun ouvre « Qualité » filtrée sur lui
+3. Contrats proposés
+4. Avis aux consommateurs
+5. Construction des propositions : la part des valeurs proposées par l'IA, sur la ligne des exemples à relire
+6. Exemples livrés
+7. Couverture de la proposition ouverte, par technique et par opération
 8. Livraisons
 9. Journal des décisions
+
+Les zones 2, 3, 4 et 7 ne s'affichent que si elles ont quelque chose à dire. Sans rien à traiter, une phrase le dit ; si une partie n'a pas pu être lue, la page dit que le compte est incomplet. Les écarts avec le trafic se lisent dans « Qualité », l'état du récepteur dans « Sources ».
 
 ### Générer
 
