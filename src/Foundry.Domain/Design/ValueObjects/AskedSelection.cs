@@ -7,8 +7,8 @@ public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<A
 {
     internal bool IsEmpty() => Fields.Count == 0 && Fragments.Count == 0;
 
-    /// <summary>What reading one object may cost: the fields written in it at any depth, each once per fragment it is within.</summary>
-    internal int Size(int depth = 1) => Fields.Sum(field => depth + field.Within.Size()) + Fragments.Sum(fragment => depth + fragment.Within.Size(depth + 1));
+    /// <summary>What reading one object may cost: the fields and the fragments written in it at any depth, a fragment once per fragment it is within.</summary>
+    internal int Size(int depth = 1) => Fields.Sum(field => 1 + field.Within.Size()) + Fragments.Sum(fragment => depth + fragment.Within.Size(depth + 1));
 
     /// <summary>The fields asked of an object of that type, its fragments unfolded: one per name in the answer, as the server merges them.</summary>
     internal IEnumerable<SelectedField> Of(string type, AnswerTypes types) => Unfolded(fragment => types.Holds(fragment.On, type))
