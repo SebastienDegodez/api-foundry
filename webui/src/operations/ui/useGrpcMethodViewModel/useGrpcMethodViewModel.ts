@@ -1,11 +1,12 @@
 // The ViewModel of a method of a gRPC service (FR-101, FR-103, FR-105): the method as Foundry read it, the message shown of those it takes and
-// of those it gives and the list of values shown, the first of each until the person chooses another, and what they copied. An answer that
+// of those it gives, the list of values and the example shown, the first of each until the person chooses another, and what they copied. An answer that
 // arrives once another method, API or gateway is asked, or after the end of the screen, is dropped; a refusal is shown by the shell.
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { GrpcMethodPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CopiedText } from '../../application/copiedText';
 import { grpcMethodView, type GrpcMessageView, type GrpcMethodView, type GrpcValuesView } from '../../application/grpc';
+import { shownExample, type MockExampleView } from '../../application/mockExamples';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 
 export type GrpcMethodViewModelInput = {
@@ -31,6 +32,9 @@ export type GrpcMethodViewModel = {
   received: GrpcMessageView | null;
   enumeration: GrpcValuesView | null;
   choose: (choice: GrpcChoice, key: string) => void;
+  // The example shown; none without example.
+  example: MockExampleView | null;
+  chooseExample: (key: string) => void;
   copy: (text: CopiedText) => void;
   // The last text copied; none before.
   copied: string | null;
@@ -45,14 +49,16 @@ export function useGrpcMethodViewModel({ api, name, method, labels, onRefusal, c
   const reportRefusal = useEffectEvent((refusal: Refusal) => onRefusal(refusal));
   const [page, setPage] = useState<GrpcMethodPage | null>(null);
   const [chosen, setChosen] = useState<Partial<Record<GrpcChoice, string>>>({});
+  const [chosenExample, setChosenExample] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  // What a copy belongs to: one that ends after the person left the method says nothing.
+  // What a copy belongs to: one that ends after the person left the method, or chose another example, says nothing.
   const reading = useRef(0);
 
   useEffect(() => {
     let asked = true;
     setPage(null);
     setChosen({});
+    setChosenExample(null);
     setCopied(null);
     api.grpcMethod(name, method).then(answer => asked && setPage(answer), error => asked && reportRefusal(refusalOf(error)));
     return () => {
@@ -69,6 +75,12 @@ export function useGrpcMethodViewModel({ api, name, method, labels, onRefusal, c
     received: shown(view?.read?.received.choices, chosen.received),
     enumeration: shown(view?.read?.enumerations, chosen.enumeration),
     choose: (choice, key) => setChosen(before => ({ ...before, [choice]: key })),
+    example: shownExample(view?.mock, chosenExample),
+    chooseExample: key => {
+      reading.current++;
+      setChosenExample(key);
+      setCopied(null);
+    },
     copy: ({ key, text }) => {
       const thisReading = reading.current;
       setCopied(null);

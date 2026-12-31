@@ -1,0 +1,118 @@
+# Each example is named by what Foundry says of it, then by what it tries: GrpcMocksInMicrocksTest compares it with what the mock answers to grpcurl.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata: { name: acme.lab.v1.LabService, version: v1 }
+operations:
+  One:
+    itself a: { request: { body: { id: a } }, response: { body: { name: one-a, kind: KIND_A } } }
+    itself b: { request: { body: { id: b, page: 2 } }, response: { body: { name: one-b } } }
+    another zero: { request: { body: { id: z, page: 0 } }, response: { body: { name: one-zero } } }
+    another dup: { request: { body: { id: a } }, response: { body: { name: one-dup } } }
+    itself notfound: { request: { body: { id: nf } }, response: { status: 5, body: { name: gone } } }
+    itself notfoundtext: { request: { body: { id: nft } }, response: { status: 5, body: "Unknown id" } }
+    itself notfoundnone: { request: { body: { id: nfn } }, response: { status: 5 } }
+    itself http404: { request: { body: { id: h404 } }, response: { status: 404, body: { name: one-404 } } }
+    itself http400: { request: { body: { id: h400 } }, response: { status: 400, body: { name: one-400 } } }
+    itself s99: { request: { body: { id: s99 } }, response: { status: 99, body: "text" } }
+    itself sword: { request: { body: { id: sword } }, response: { status: NOT_FOUND, body: "text" } }
+    itself szero: { request: { body: { id: szero } }, response: { status: 0, body: { name: one-szero } } }
+    failed badfield: { request: { body: { id: bad } }, response: { body: { nome: x } } }
+    unsent numstring: { request: { body: { id: 12 } }, response: { body: { name: 12 } } }
+    itself nobody: { request: { }, response: { body: { name: one-nobody } } }
+    failed noresp: { request: { body: { id: noresp } }, response: { } }
+    untold tpl: { request: { body: { id: tpl } }, response: { body: { name: "{{ request.body/id }}" } } }
+    unsent unknownreq: { request: { body: { id: u, foo: 1 } }, response: { body: { name: one-unknownreq } } }
+    itself header: { request: { headers: { x-a: b }, body: { id: hd } }, response: { body: { name: one-header } } }
+    unsent several: { request: { body: '{"id":"m1"} {"id":"m2"}' }, response: { body: { name: one-several } } }
+  Snake:
+    another s1: { request: { body: { payment_id: p1 } }, response: { body: { name: snake-1 } } }
+    another s2: { request: { body: { payment_id: p2, lang: fr } }, response: { body: { name: snake-2 } } }
+    itself s3: { request: { body: { paymentId: p3 } }, response: { body: { name: snake-3 } } }
+    itself s4: { request: { body: { paymentId: p4, lang: en } }, response: { body: { name: snake-4 } } }
+  Scalars:
+    itself first: { request: { body: { s: zz } }, response: { body: { name: scalars-first } } }
+    itself int: { request: { body: { i: 5 } }, response: { body: { name: scalars-int } } }
+    itself long: { request: { body: { l: 7 } }, response: { body: { name: scalars-long } } }
+    itself longs: { request: { body: { l: "8" } }, response: { body: { name: scalars-longs } } }
+    itself bool: { request: { body: { b: true } }, response: { body: { name: scalars-bool } } }
+    another boolfalse: { request: { body: { b: false } }, response: { body: { name: scalars-boolfalse } } }
+    itself dbl: { request: { body: { d: 1.5 } }, response: { body: { name: scalars-dbl } } }
+    another dblint: { request: { body: { d: 3 } }, response: { body: { name: scalars-dblint } } }
+    itself dblzero: { request: { body: { d: 4.0 } }, response: { body: { name: scalars-dblzero } } }
+    untold dblbig: { request: { body: { d: 12345678.5 } }, response: { body: { name: scalars-dblbig } } }
+    itself enum: { request: { body: { k: KIND_B } }, response: { body: { name: scalars-enum } } }
+    another enumnum: { request: { body: { k: 1 } }, response: { body: { name: scalars-enumnum } } }
+    itself optzero: { request: { body: { o: 0 } }, response: { body: { name: scalars-optzero } } }
+    itself flt: { request: { body: { f: 0.1 } }, response: { body: { name: scalars-flt } } }
+    itself uint: { request: { body: { u: 4294967295 } }, response: { body: { name: scalars-uint } } }
+    another custom: { request: { body: { custom: c } }, response: { body: { name: scalars-custom } } }
+    itself other: { request: { body: { other: c2 } }, response: { body: { name: scalars-other } } }
+    itself choice: { request: { body: { x: "" } }, response: { body: { name: scalars-choice } } }
+    another empty: { request: { body: { s: "" } }, response: { body: { name: scalars-empty } } }
+    another nul: { request: { body: { s: null, i: 9 } }, response: { body: { name: scalars-nul } } }
+    itself accent: { request: { body: { s: "l'été & <x>=1?" } }, response: { body: { name: scalars-accent } } }
+    itself intstr: { request: { body: { i: "15" } }, response: { body: { name: scalars-intstr } } }
+    unsent intdot: { request: { body: { i: 16.0 } }, response: { body: { name: scalars-intdot } } }
+  Listed:
+    itself l0: { request: { body: { id: l0 } }, response: { body: { name: listed-0 } } }
+    another l1: { request: { body: { id: l1, tags: [a] } }, response: { body: { name: listed-1 } } }
+    another l2: { request: { body: { id: l2, tags: [b] } }, response: { body: { name: listed-2 } } }
+    itself l3: { request: { body: { id: l3 } }, response: { body: { name: listed-3 } } }
+  Nested:
+    itself n1: { request: { body: { id: n1, in: { name: x, kind: KIND_A, more: [ { name: y } ] } } }, response: { body: { name: nested-1, more: [ { name: q, kind: 2 } ] } } }
+    another n2: { request: { body: { id: n2 } }, response: { body: { name: nested-2 } } }
+    another n3: { request: { body: { id: n3 } }, response: { dispatchCriteria: "zzz", body: { name: nested-3 } } }
+  Nothing:
+    itself e1: { request: { body: { } }, response: { body: { name: nothing-1 } } }
+  Watch:
+    itself w1: { request: { body: { id: w1 } }, response: { body: { name: watch-1 } } }
+    itself w2: { request: { body: { id: w2 } }, response: { body: { name: watch-2 } } }
+  Send:
+    itself c1: { request: { body: { id: c1 } }, response: { body: { name: send-1 } } }
+    itself c2: { request: { body: { id: c2 } }, response: { body: { name: send-2 } } }
+    failed several: { request: { body: '{"id":"c3"} {"id":"c4"}' }, response: { body: { name: send-several } } }
+    unsent severalbad: { request: { body: '{"id":"c5"} {"foo":1}' }, response: { body: { name: send-severalbad } } }
+  Ruled:
+    untold r1: { request: { body: { id: r1 } }, response: { body: { name: ruled-1 } } }
+    untold r2: { request: { body: { id: r2 } }, response: { body: { name: ruled-2 } } }
+  Constrained:
+    itself k1: { request: { body: { id: k1 } }, response: { body: { name: constrained-1 } } }
+  Rich:
+    itself ok: { request: { body: { id: ok } }, response: { body: { s: x, i: 1, l: 2, b: true, d: 1.5, k: KIND_A, y: "Ynl0ZXM=", t: "2026-01-01T00:00:00.25Z", w: hello, m: { a: 1 }, u: 3, f: 1.5 } } }
+    itself snum: { request: { body: { id: snum } }, response: { body: { s: 5 } } }
+    itself sbool: { request: { body: { id: sbool } }, response: { body: { s: true } } }
+    itself istr: { request: { body: { id: istr } }, response: { body: { i: "5" } } }
+    itself idot: { request: { body: { id: idot } }, response: { body: { i: 5.0 } } }
+    failed ifrac: { request: { body: { id: ifrac } }, response: { body: { i: 5.5 } } }
+    failed ibig: { request: { body: { id: ibig } }, response: { body: { i: 3000000000 } } }
+    failed ibool: { request: { body: { id: ibool } }, response: { body: { i: true } } }
+    itself bstr: { request: { body: { id: bstr } }, response: { body: { b: "true" } } }
+    failed bnum: { request: { body: { id: bnum } }, response: { body: { b: 1 } } }
+    failed kbad: { request: { body: { id: kbad } }, response: { body: { k: KIND_Z } } }
+    untold knum: { request: { body: { id: knum } }, response: { body: { k: 42 } } }
+    untold kstr: { request: { body: { id: kstr } }, response: { body: { k: "2" } } }
+    untold ybad: { request: { body: { id: ybad } }, response: { body: { y: "é!" } } }
+    untold tbad: { request: { body: { id: tbad } }, response: { body: { t: "2026-01-01" } } }
+    untold tnooff: { request: { body: { id: tnooff } }, response: { body: { t: "2026-01-01T00:00:00" } } }
+    failed mbad: { request: { body: { id: mbad } }, response: { body: { m: [ 1 ] } } }
+    failed mnull: { request: { body: { id: mnull } }, response: { body: { m: { a: null } } } }
+    itself nul: { request: { body: { id: nul } }, response: { body: { s: null, m: null, t: null } } }
+    failed sobj: { request: { body: { id: sobj } }, response: { body: { s: { a: 1 } } } }
+    untold sarr: { request: { body: { id: sarr } }, response: { body: { s: [ x ] } } }
+    itself dstr: { request: { body: { id: dstr } }, response: { body: { d: "1.5" } } }
+    itself dnan: { request: { body: { id: dnan } }, response: { body: { d: "NaN" } } }
+    failed fbig: { request: { body: { id: fbig } }, response: { body: { f: 1e300 } } }
+    failed uneg: { request: { body: { id: uneg } }, response: { body: { u: -1 } } }
+    failed rarr: { request: { body: { id: rarr } }, response: { body: [ 1 ] } }
+    failed rtext: { request: { body: { id: rtext } }, response: { body: "not json" } }
+    failed rempty: { request: { body: { id: rempty } }, response: { body: "" } }
+    failed numname: { request: { body: { id: numname } }, response: { body: { "1": x } } }
+  Typed:
+    itself dates: { request: { body: { t: "2026-01-01T00:00:00.5+01:00", length: 1.5s, w: x, n: "5", flag: true, none: {} } }, response: { body: { name: typed-1 } } }
+    another maps: { request: { body: { y: "Ynl0ZXM=", m: { a: 1 }, kinds: { "1": KIND_A }, ds: [ 1, 2.5 ], replies: [ { name: a } ] } }, response: { body: { name: typed-2 } } }
+    untold badday: { request: { body: { t: "2026-01-01" } }, response: { body: { name: typed-3 } } }
+    untold badduration: { request: { body: { length: long } }, response: { body: { name: typed-4 } } }
+    unsent badkey: { request: { body: { kinds: { one: KIND_A } } }, response: { body: { name: typed-5 } } }
+    unsent baditem: { request: { body: { replies: [ { nome: a } ] } }, response: { body: { name: typed-6 } } }
+    unsent mapaslist: { request: { body: { m: [ 1 ] } }, response: { body: { name: typed-7 } } }
+    untold flagtext: { request: { body: { flag: maybe } }, response: { body: { name: typed-8 } } }

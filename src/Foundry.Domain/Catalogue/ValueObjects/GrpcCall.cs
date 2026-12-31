@@ -5,8 +5,7 @@ using System.Text.Json.Nodes;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The call of a gRPC method to copy (FR-103, FR-105): an example of its message, and a <c>grpcurl</c> command that sends it. Foundry does
-/// not know where Microcks answers gRPC, on a port of its own: the command reads the address in <c>MOCK_GRPC</c>, which the person gives.
+/// The call of a gRPC method to copy (FR-103, FR-105): an example of its message, and a <c>grpcurl</c> command that sends it.
 /// </summary>
 public sealed record GrpcCall
 {
@@ -43,6 +42,6 @@ public sealed record GrpcCall
         return example is null || allowance.IsExceeded() ? null : new(example, service.PathOf(method.Name()));
     }
 
-    /// <summary>The command, each text of the contract within one word of the shell.</summary>
-    public string Command() => $"grpcurl -plaintext \\\n  -d {ShellWord.Of(message.ToJsonString(Compact))} \\\n  \"$MOCK_GRPC\" {ShellWord.Of(Path)}";
+    /// <summary>The call as a command to copy.</summary>
+    public string CommandTo(GrpcMockAddress? mock) => GrpcCommand.Of(mock, Path, message.ToJsonString(Compact));
 }

@@ -1,4 +1,4 @@
-import type { EventChannelPage, GraphQlExample, GraphQlField, GraphQlOperationPage, GraphQlOperations, GrpcField, GrpcMethodPage, GrpcMethods, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, AuditSummary, TypeTally, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
+import type { EventChannelPage, GraphQlExample, GraphQlField, GraphQlOperationPage, GraphQlOperations, GrpcExample, GrpcField, GrpcMethodPage, GrpcMethods, ClientCommands, GeneratorProof, ApiPage, MockAnswer, OperationTrial, AuditOverview, AuditSummary, TypeTally, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
 
@@ -109,8 +109,15 @@ export function aGrpcDetail(overrides: Partial<GrpcDetail> = {}): GrpcDetail {
   };
 }
 
+export function aGrpcExample(overrides: Partial<GrpcExample> = {}): GrpcExample {
+  return {
+    name: 'un remboursement', request: '{"payment_id":"PAY-1"}', response: '{"refund_id":"REF-1"}', error: null, answered: 'itself', given: null,
+    command: "grpcurl -plaintext -d '{}' 'mocks.acme.test:9090' 'acme.payments.v1.RefundService/CreateRefund'", reviewed: false, microcksUrl: null, ...overrides
+  };
+}
+
 export function aGrpcMethod(overrides: Partial<GrpcMethodPage> = {}): GrpcMethodPage {
-  return { api: 'acme.payments.v1.RefundService', version: 'v1', method: 'CreateRefund', reading: 'read', detail: aGrpcDetail(), microcksUrl: null, ...overrides };
+  return { api: 'acme.payments.v1.RefundService', version: 'v1', method: 'CreateRefund', reading: 'read', detail: aGrpcDetail(), mock: null, mockAddress: null, microcksUrl: null, ...overrides };
 }
 
 // The trial of refunds.create on the mock of acme-payments (EP-001-S08): its target and « remboursement-nominal », reviewed,

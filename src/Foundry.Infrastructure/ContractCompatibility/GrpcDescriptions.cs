@@ -25,12 +25,12 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
 
     public ContractGrpc Service(GrpcContractSource source)
     {
-        if (source.Descriptor.Length > LongestDescriptor || source.Texts.Sum(text => (long)text.Length) > ReadingLimits.Characters)
+        if (source.Texts.Sum(text => (long)text.Length) > ReadingLimits.Characters)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        var files = Parsed(source.Descriptor);
+        var files = Files(source.Descriptor);
         var (file, service) = files.SelectMany(file => file.Service.Select(service => (file, service)))
             .FirstOrDefault(held => GrpcDeclaredTypes.Under("." + held.file.Package, held.service.Name) == "." + source.Service);
         if (service is null || file.Syntax != "proto3")
@@ -41,8 +41,14 @@ internal sealed class GrpcDescriptions : IGrpcDescriptions
         return Described(files, file, service, ProtoComments.Of(source.Texts));
     }
 
-    private static RepeatedField<FileDescriptorProto> Parsed(string descriptor)
+    /// <summary>The files of a descriptor in base 64; <see cref="ContractNotReadableException"/> for one too long or that is none.</summary>
+    internal static RepeatedField<FileDescriptorProto> Files(string descriptor)
     {
+        if (descriptor.Length > LongestDescriptor)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
+        }
+
         try
         {
             return FileDescriptorSet.Parser.ParseFrom(Convert.FromBase64String(descriptor)).File;

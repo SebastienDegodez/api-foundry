@@ -4,7 +4,7 @@
 // in .NET, a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
 import type { ApiPage, CatalogueApi, ClientGenerator, ClientLanguage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
-import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
+import { auditText, countText, divergencesText, hasOpenApiContract } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
 import { commandOf, mentionsOf, packagesOf, type ClientPackages, type LanguageMentions } from '../../shared/kernel/clientCommands';
@@ -100,19 +100,21 @@ export function sdkLines(label: Label, api: SdkApi, generator: ClientGenerator, 
   };
 }
 
-export type OriginRow = { name: string; value: string };
+// No value for what Foundry never says of the API.
+export type OriginRow = { name: string; value: string | null };
 
 // « D'où vient ce code » (EP-004-S02, EP-004-S03, FR-404): the contract and its version in force, the dated summary of its
-// audit and its contract / traffic divergences as the catalogue keeps them, never their detail; the generator and its
+// audit and its contract / traffic divergences as the catalogue keeps them, never their detail, without value for an API that is not REST, which Foundry never reads; the generator and its
 // version pinned, with the date of its last successful proof in the language chosen, the reference contract and its verified
 // examples, « ancienne » beyond the staleness threshold of the portal, or « pas encore éprouvé »; the operations generated, those the person uses
 // (EP-004-S04); generated on demand in the repository, its version following the contract's.
 export function originRows(label: Label, version: string | null, generator: ClientGenerator | null, entry: CatalogueApi | null = null, asked: string | null = null): OriginRow[] {
+  const openApi = hasOpenApiContract(entry?.protocol);
   return [
     ...(version ? [{ name: label('ui.sdk.origin.contract'), value: label('ui.sdk.origin.contractValue', version) }] : []),
     ...(entry ? [
-      { name: label('ui.sdk.origin.audit'), value: auditText(label, entry.audit) },
-      { name: label('ui.sdk.origin.divergences'), value: divergencesText(label, entry.divergences) },
+      { name: label('ui.sdk.origin.audit'), value: openApi ? auditText(label, entry.audit) : null },
+      { name: label('ui.sdk.origin.divergences'), value: openApi ? divergencesText(label, entry.divergences) : null },
     ] : []),
     ...(generator ? [
       { name: label('ui.sdk.origin.generator'), value: `${generator.generator} ${generator.version}` },

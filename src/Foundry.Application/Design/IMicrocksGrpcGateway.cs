@@ -11,4 +11,11 @@ public interface IMicrocksGrpcGateway
 {
     /// <summary>None when Microcks holds no such gRPC service.</summary>
     ValueTask<PublishedGrpcService?> GrpcServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The examples Microcks holds of each method, and how its mock chooses among them, by this contract of the service (<see cref="PublishedGrpcService.Descriptor"/>),
+    /// none when it holds none; none when it tells nothing of them.
+    /// </summary>
+    ValueTask<IReadOnlyList<GrpcMethodMock>?> GrpcMocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<GrpcMethodMock>?>(null);
 }

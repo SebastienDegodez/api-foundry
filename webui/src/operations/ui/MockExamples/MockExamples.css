@@ -1,6 +1,6 @@
-/* The examples of a GraphQL operation: the one chosen named beside its chip, « relu » in the green of what a person accepted, and a call the
+/* The examples of the mock of an operation: the one chosen named beside its chip, « relu » in the green of what a person accepted, and a call the
    mock does not answer said in the ink of a warning; the texts of its call are those of the page. */
-@scope (.graphql-examples) {
+@scope (.mock-examples) {
   .notes,
   .answer {
     margin: 0 0 0.8em;

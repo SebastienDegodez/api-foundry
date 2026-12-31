@@ -150,7 +150,7 @@ kubectl -n microcks rollout status deployment/microcks --timeout=5m
 kubectl -n oidc rollout status deployment/keycloak --timeout=5m
 forward oidc svc/keycloak 18180:8080
 forward microcks svc/microcks 18585:8080
-# The mocks of the gRPC services, for the command the smoke test copies where grpcurl is installed.
+# The mocks of the gRPC services, at the address Foundry gives in its commands (microcks.grpcUrl): the smoke test runs them where grpcurl is installed.
 forward microcks deployment/microcks 19090:9090
 
 echo "== Microcks: the OpenAI-compatible simulation and the sample contracts (as microcks/import.sh does in compose)"
@@ -200,7 +200,7 @@ jq -n --argjson items "$items" --arg issuer "$issuer" --arg microcks "$microcks_
   oidc: {authServerUrl: $issuer, personClients: ["foundry-smoke"]},
   teamSpaces: {volume: {configMap: {name: "foundry-team-spaces", items: $items}}},
   decisions: {volume: {persistentVolumeClaim: {claimName: "foundry-decisions"}}},
-  microcks: {url: $microcks, consoleUrl: "http://localhost:18585"},
+  microcks: {url: $microcks, consoleUrl: "http://localhost:18585", grpcUrl: "http://localhost:19090"},
   otlp: {endpoint: "http://localhost:14318"},
   traffic: {tokens: {existingSecret: "foundry-traffic-tokens"}},
   ai: {openai: {url: ($microcks + "/rest/OpenAI-compatible+AI+engine/1.0.0"), model: "gpt-4o-mini", spaces: "payments-team"}}
@@ -240,7 +240,7 @@ done <"$sample/delivered-examples/api-assignments.jsonl"
 status=0
 NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}" \
   FOUNDRY_API=http://127.0.0.1:18088 KEYCLOAK_URL=http://127.0.0.1:18180 FOUNDRY_OTLP_HTTP=http://127.0.0.1:14318 \
-  MICROCKS_URL=http://127.0.0.1:18585 MICROCKS_GRPC=127.0.0.1:19090 \
+  MICROCKS_URL=http://127.0.0.1:18585 \
   bash "$sample/smoke.sh" || status=$?
 for p in $(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry -o name); do
   restarts=$(kubectl -n "$namespace" get "$p" -o jsonpath='{.status.containerStatuses[0].restartCount}')

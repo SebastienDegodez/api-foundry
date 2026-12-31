@@ -5,8 +5,8 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { GraphQlOperationPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CopiedText } from '../../application/copiedText';
-import type { GraphQlExampleView } from '../../application/graphQlMock';
 import { graphQlOperationView, type OperationView, type TypesView, type TypeView } from '../../application/graphQl';
+import { shownExample, type MockExampleView } from '../../application/mockExamples';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 
 export type GraphQlOperationViewModelInput = {
@@ -30,7 +30,7 @@ export type GraphQlOperationViewModel = {
   input: TypeView | null;
   chooseInput: (key: string) => void;
   // The example shown; none without example.
-  example: GraphQlExampleView | null;
+  example: MockExampleView | null;
   chooseExample: (key: string) => void;
   copy: (text: CopiedText) => void;
   // The last text copied; none before.
@@ -67,7 +67,6 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
   }, [api, name, operation]);
 
   const view = useMemo(() => page && graphQlOperationView(label, page), [label, page]);
-  const examples = view?.mock?.examples ?? [];
   return {
     label,
     operation: view,
@@ -75,7 +74,7 @@ export function useGraphQlOperationViewModel({ api, name, operation, labels, onR
     chooseType: setChosenType,
     input: shown(view?.inputs, chosenInput),
     chooseInput: setChosenInput,
-    example: examples.find(one => one.key === chosenExample) ?? examples[0] ?? null,
+    example: shownExample(view?.mock, chosenExample),
     chooseExample: key => {
       reading.current++;
       setChosenExample(key);

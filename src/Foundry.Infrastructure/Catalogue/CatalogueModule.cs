@@ -414,8 +414,9 @@ public static class CatalogueModule
         services.TryAddSingleton<IContractGrpc, ContractGrpcDescriptions>();
         services.TryAddSingleton(provider => (IKeptGrpcGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
         services.TryAddSingleton<ListGrpcMethodsUseCase>();
+        var microcks = new MicrocksAddresses(MocksOf(configuration), GrpcMockSettings.AddressOf(configuration));
         services.TryAddSingleton(provider => new ReadGrpcMethodUseCase(provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
-            provider.GetRequiredService<IKeptGrpcGateway>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IKeptGrpcGateway>(), microcks, provider.GetRequiredService<IUserAuthorization>()));
         // The contract a person downloads is read as them (PRD-access A1.5), as that of a REST API.
         services.TryAddSingleton<IEventContractTextsGateway>(provider => new EventContractTexts(
             new EventContractsOfDesign(MicrocksEventContractsOf(configuration, provider.GetService<PersonMicrocksToken>()))));

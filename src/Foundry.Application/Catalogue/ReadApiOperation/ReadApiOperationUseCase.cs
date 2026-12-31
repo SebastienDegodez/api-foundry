@@ -113,7 +113,7 @@ public sealed class ReadApiOperationUseCase(
         };
     }
 
-    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers, nor for a gRPC service, which Microcks serves on a port Foundry does not know.</summary>
+    /// <summary>The address that answers a call of the API; none when Foundry knows no Microcks, nor for an Events API, whose messages no address answers, nor for a gRPC service, which Microcks serves on a port of its own, given on the page of each method.</summary>
     private MockAddress? MockOf(CatalogueEntry entry)
     {
         if (mocks is null || entry.Api.ServesEvents() || entry.Api.ServesGrpc())

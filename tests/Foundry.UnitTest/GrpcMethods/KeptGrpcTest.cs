@@ -232,7 +232,7 @@ public sealed class KeptGrpcTest : IDisposable
     private Task<GrpcMethodViewModel> ReadAsync(CatalogueOf catalogue)
     {
         var operations = new FileApiOperationsStore(directory);
-        return new ReadGrpcMethodUseCase(catalogue, operations, operations, null, Karim).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), Stop);
+        return new ReadGrpcMethodUseCase(catalogue, operations, operations, new MicrocksAddresses(null, null), Karim).HandleAsync(new ReadGrpcMethodQuery(Refunds.Name, "CreateRefund"), Stop);
     }
 
     private (IApiOperationsStoreGateway Store, IKeptGrpcGateway Contracts) Store(bool files)

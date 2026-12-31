@@ -175,6 +175,13 @@ describe('the SDK panel of an API', () => {
       .toBe('ui.sdk.origin.proofStale|ui.sdk.origin.proved|2026-12-08|order-api-1.3|12');
   });
 
+  it.each(['GRAPHQL', 'GRPC', 'EVENT'])('says neither audit nor divergences of an API Foundry audits not: %s', protocol => {
+    expect(originRows(label, null, null, { ...entry, protocol, audit: null, divergences: null }).slice(0, 2)).toEqual([
+      { name: 'ui.sdk.origin.audit', value: null },
+      { name: 'ui.sdk.origin.divergences', value: null },
+    ]);
+  });
+
   it('counts the examples of the API verified on its mock, and flags an API without any as not verified (AC-04, AC-05)', () => {
     expect(verifiedLine(label, entry)).toEqual({ text: 'ui.sdk.verified.many|7', unverified: null });
     expect(verifiedLine(label, { ...entry, examples: null })).toEqual({ text: 'ui.sdk.verified.zero|0', unverified: 'ui.sdk.unverified' });

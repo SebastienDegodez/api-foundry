@@ -271,6 +271,10 @@ spec:
             - name: FOUNDRY_MICROCKS_PARTNERS_URL
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.microcks.grpcUrl }}
+            - name: FOUNDRY_MICROCKS_GRPC_URL
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.clients.languages }}
             - name: FOUNDRY_CLIENTS_LANGUAGES
               value: {{ join "," . | quote }}

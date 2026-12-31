@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GrpcMethodPage } from '../../../shared/kernel/foundry';
-import { aGrpcDetail, aGrpcField, aGrpcMethod, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { aGrpcDetail, aGrpcExample, aGrpcField, aGrpcMethod, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { GrpcMethodScreen } from '../GrpcMethodScreen/GrpcMethodScreen';
 
 afterEach(cleanup);
@@ -58,5 +58,28 @@ describe('GrpcMethodPanel', () => {
     await shown(aGrpcMethod({ reading: 'undescribed', detail: null }));
     expect(screen.getByRole('status').textContent).toBe('ui.grpc.reading.undescribed');
     expect(screen.queryByRole('article')).toBeNull();
+  });
+
+  it('shows the example the person chooses with what the mock answers, and forgets the copy of the one before', async () => {
+    const mock = { dispatch: 'same' as const, compared: [], examples: [aGrpcExample(), aGrpcExample({ name: 'un autre', answered: 'another', given: 'un remboursement', command: null })], leftOut: 0 };
+    const copyText = await shown(aGrpcMethod({ mock, mockAddress: { address: 'mocks.acme.test:9090', tls: false } }));
+    expect(screen.getByRole('region', { name: 'ui.grpc.mock.title' }).textContent).toContain('ui.grpc.address.known mocks.acme.test:9090');
+    const examples = within(screen.getByRole('region', { name: 'ui.grpc.examples' }));
+    fireEvent.click(examples.getByRole('button', { name: 'ui.grpc.examples.copy.command' }));
+    await waitFor(() => expect(within(examples.getByRole('figure', { name: 'ui.grpc.examples.command' })).getByRole('status').textContent).toBe('ui.grpc.call.copied'));
+    expect(copyText).toHaveBeenCalledWith(expect.stringContaining('mocks.acme.test:9090'));
+    fireEvent.click(examples.getByRole('radio', { name: 'un autre' }));
+    expect(examples.getByText('ui.grpc.answered.another')).toBeTruthy();
+    expect(examples.queryByRole('figure', { name: 'ui.grpc.examples.command' })).toBeNull();
+    fireEvent.click(examples.getByRole('radio', { name: 'un remboursement' }));
+    expect(examples.getAllByRole('status').map(status => status.textContent)).toEqual(['', '', '']);
+  });
+
+  it('names the setting of a missing address, and keeps the examples beside a contract it could not read', async () => {
+    await shown(aGrpcMethod({ reading: 'unreadable', detail: null, mock: { dispatch: 'untold', compared: [], examples: [aGrpcExample()], leftOut: 0 } }));
+    expect(screen.getByText('ui.grpc.reading.unreadable')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'ui.grpc.mock.title' }).textContent).toBe('ui.grpc.mock.titleui.grpc.address.unknownui.grpc.address.variable');
+    expect(screen.getByRole('region', { name: 'ui.grpc.examples' }).textContent).toContain('un remboursement');
+    expect(screen.queryByRole('region', { name: 'ui.grpc.call' })).toBeNull();
   });
 });

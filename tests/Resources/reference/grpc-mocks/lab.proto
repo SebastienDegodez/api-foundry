@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package acme.lab.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+service LabService {
+  rpc One (OneRequest) returns (Reply);
+  rpc Snake (SnakeRequest) returns (Reply);
+  rpc Scalars (ScalarsRequest) returns (Reply);
+  rpc Listed (ListedRequest) returns (Reply);
+  rpc Nested (NestedRequest) returns (Reply);
+  rpc Nothing (Empty) returns (Reply);
+  rpc Bare (OneRequest) returns (Reply);
+  rpc Ruled (OneRequest) returns (Reply);
+  rpc Constrained (OneRequest) returns (Reply);
+  rpc Watch (OneRequest) returns (stream Reply);
+  rpc Send (stream OneRequest) returns (Reply);
+  rpc Rich (OneRequest) returns (RichReply);
+  rpc Typed (TypedRequest) returns (Reply);
+  rpc Unused (OneRequest) returns (Reply);
+}
+
+message Empty {}
+
+message OneRequest {
+  string id = 1;
+  int32 page = 2;
+}
+
+message SnakeRequest {
+  string payment_id = 1;
+  string lang = 2;
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_A = 1;
+  KIND_B = 2;
+}
+
+message ScalarsRequest {
+  string s = 1;
+  int32 i = 2;
+  int64 l = 3;
+  bool b = 4;
+  double d = 5;
+  Kind k = 6;
+  optional int32 o = 7;
+  float f = 8;
+  uint32 u = 9;
+  string custom = 10 [json_name="other"];
+  oneof c {
+    string x = 11;
+    int32 y = 12;
+  }
+}
+
+message ListedRequest {
+  string id = 1;
+  repeated string tags = 2;
+}
+
+message NestedRequest {
+  string id = 1;
+  Reply in = 2;
+}
+
+message Reply {
+  string name = 1;
+  Kind kind = 2;
+  repeated Reply more = 3;
+}
+
+message RichReply {
+  string s = 1;
+  int32 i = 2;
+  int64 l = 3;
+  bool b = 4;
+  double d = 5;
+  Kind k = 6;
+  bytes y = 7;
+  google.protobuf.Timestamp t = 8;
+  google.protobuf.StringValue w = 9;
+  map<string,int32> m = 10;
+  uint32 u = 11;
+  float f = 12;
+}
+
+message TypedRequest {
+  google.protobuf.Timestamp t = 1;
+  google.protobuf.Duration length = 2;
+  google.protobuf.StringValue w = 3;
+  google.protobuf.Int64Value n = 4;
+  google.protobuf.BoolValue flag = 5;
+  google.protobuf.Empty none = 6;
+  google.protobuf.Struct free = 7;
+  bytes y = 8;
+  map<string, int32> m = 9;
+  map<int32, Kind> kinds = 10;
+  repeated double ds = 11;
+  repeated Reply replies = 12;
+}

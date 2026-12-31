@@ -5,32 +5,9 @@ import type { GraphQlExample, GraphQlMock } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CopiedText } from './copiedText';
 import { indentedJson } from './jsonScalars';
+import { leftOutText, standingText, type MockExamplesView, type MockExampleView } from './mockExamples';
 
-export type GraphQlExampleView = {
-  key: string;
-  name: string;
-  reviewed: boolean;
-  // « relu », or « pas relu dans Foundry ».
-  standing: string;
-  // What the mock answers to its call, and false when it is surely not this example.
-  answer: string;
-  answered: boolean;
-  // Its query, its variables, its response and its command, in this order, those it has.
-  texts: CopiedText[];
-  microcksUrl: string | null;
-};
-export type GraphQlMockView = {
-  examples: GraphQlExampleView[];
-  // How the mock chooses its answer; that it has nothing to answer, or that the next pass tells it, when there is no example.
-  notes: string[];
-  leftOut: string | null;
-};
-
-const LEFT_OUT = 'ui.channels.examples.leftOut';
-
-const leftOutText = (label: Label, count: number) => (count > 1 ? label(`${LEFT_OUT}.many`, count) : label(`${LEFT_OUT}.one`));
-
-function exampleView(label: Label, example: GraphQlExample, index: number): GraphQlExampleView {
+function exampleView(label: Label, example: GraphQlExample, index: number): MockExampleView {
   const text = (name: string, written: string | null): CopiedText[] => (
     written ? [{ key: `example-${name}`, title: label(`ui.graphql.examples.${name}`), copy: label(`ui.graphql.examples.copy.${name}`), text: written }] : []
   );
@@ -38,7 +15,7 @@ function exampleView(label: Label, example: GraphQlExample, index: number): Grap
     key: String(index),
     name: example.name,
     reviewed: example.reviewed,
-    standing: label(example.reviewed ? 'ui.channels.examples.reviewed' : 'ui.channels.examples.notReviewed'),
+    standing: standingText(label, example.reviewed),
     answer: label(`ui.graphql.answered.${example.answered}`, ...(example.given === null ? [] : [example.given])),
     answered: example.answered !== 'another' && example.answered !== 'nothing',
     texts: [
@@ -49,7 +26,7 @@ function exampleView(label: Label, example: GraphQlExample, index: number): Grap
   };
 }
 
-export function graphQlMockView(label: Label, mock: GraphQlMock | null): GraphQlMockView {
+export function graphQlMockView(label: Label, mock: GraphQlMock | null): MockExamplesView {
   if (!mock) {
     return { examples: [], notes: [label('ui.graphql.examples.awaited')], leftOut: null };
   }
@@ -57,7 +34,7 @@ export function graphQlMockView(label: Label, mock: GraphQlMock | null): GraphQl
   return {
     examples: examples.map((example, index) => exampleView(label, example, index)),
     notes: examples.length + leftOut === 0 ? [label('ui.graphql.examples.none')] : [label(`ui.graphql.mock.${dispatch}`), label('ui.graphql.mock.fields')],
-    leftOut: leftOut > 0 ? leftOutText(label, leftOut) : null
+    leftOut: leftOutText(label, leftOut)
   };
 }
 

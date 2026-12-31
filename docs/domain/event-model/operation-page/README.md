@@ -19,12 +19,12 @@ timeline
     IDesignEventMocks : Test design, the examples Microcks holds for an Events API and how it sends them
     IDesignGraphQl : Test design, the queries and mutations Microcks serves for a GraphQL API, its schema and the examples of its mock
     IContractGraphQl : Contract governance, the types a GraphQL schema text describes
-    IDesignGrpc : Test design, the methods Microcks serves for a gRPC service and the contract it holds
+    IDesignGrpc : Test design, the methods Microcks serves for a gRPC service, the contract it holds and the examples of its mock
     IContractGrpc : Contract governance, the methods, the messages and the enumerations a gRPC contract describes
     ListGraphQlOperations : the queries, the mutations and the subscriptions of a GraphQL API
     ReadGraphQlOperation : a query or a mutation of a GraphQL API, its arguments, the types of its result, its call and the examples of its mock
     ListGrpcMethods : the methods of a gRPC service, which come in a stream
-    ReadGrpcMethod : a method of a gRPC service, its messages, what the mock serves of its stream and its command
+    ReadGrpcMethod : a method of a gRPC service, its messages, what the mock serves of its stream, its command and the examples of its mock
     DownloadContract : the contract in force of an API as a file, its text unchanged
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
@@ -335,6 +335,27 @@ Rules:
 - **One API never stops the others**, as for the other protocols.
 - **A document kept before** has no contract: the page says the next pass reads it. An older version of Foundry reads the catalogue, where a protocol is a plain text, and the document without the contract; it lists the service and has no page of its methods.
 
+## Keep the examples and the mock of a gRPC service
+
+In the same pass, the examples Microcks holds for each method are kept beside the contract, with what the mock answers to the message of each.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | Test design's published `IDesignGrpc.MocksOfAsync`, through `IMicrocksGrpcGateway` (adapter `MicrocksRestGrpc`, read only) | `GET /api/services/{name}:{version}?messages=true`, and the descriptor already read → per method, `GrpcMethodMock`: its choice (`fields` with the fields compared, `same`, `untold`) and its examples (`Name`, `Request`, `Response`, `Error: text?`, and what the mock answers: `itself`, `another` with its name, `failed`, `unsent`, `untold`) |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (extended) | `Mocks: list of CatalogueGrpcMock?`, last in `CatalogueGrpc` |
+
+Rules:
+
+- **How the mock chooses** (observed on Microcks 1.16.0). When every field of the message is a scalar, an enumeration or a list of them, Microcks writes the rule `QUERY_ARGS` itself: it compares the values of the fields. A message with a message, a map or `bytes`, or without field, has no rule: the mock always gives the same example. Any other rule was set by a person in Microcks: Foundry does not read it, and says so.
+- **It never says it recognises nothing.** To a message of no example, the mock gives an example all the same: the first one Microcks could not tell apart, else the first. Only a method without example answers an error, `NotFound`.
+- **What it compares is not what the example says.** The mock writes the message it receives again before it compares it: by the JSON names of the fields, without those that hold the default value of their type. A field whose JSON name differs from its name in the contract (`payment_id`) is therefore never compared, and an example with `page: 0` is never recognised. Foundry follows the same rule, and a test compares each prediction with what `grpcurl` receives from a real Microcks.
+- **A message or a response outside the contract.** `grpcurl` refuses to send a message with an unknown field or a number for a text (`unsent`); the mock answers with an error of its own when the response it chooses does not follow the contract (`failed`). Several messages in one example are sent to a method that takes a stream alone, and its mock answers `Internal: Too many requests` (`failed`); to any other method, `grpcurl` refuses to send them (`unsent`). What depends on the version of a reader, a value Microcks computes (`{{ }}`) and a contract Foundry cannot read are not told.
+- **Statuses.** 0 and those of HTTP are a success for the gRPC mock, 404 included; 1 to 16 are the error of this code, the response being its text; any other is `UNKNOWN`. A header an example requires is not checked, unlike REST and GraphQL.
+- **Bounded before being read.** 50 examples by method and 500,000 characters by service, names of 500 characters: the others are counted, and what the mock answers with one of them is not told.
+- **One API never stops the others**, as for GraphQL.
+- **A document kept before** has no example: the page says the next pass reads them. An older version of Foundry reads the document without them, and one word it does not know is told as unknown.
+
 ## Read a method of a gRPC service
 
 Context: Catalogue. Trigger: a signed-in person opens the operations of a gRPC service (`GET /api/portal/apis/{name}/grpc`), then chooses one (`GET /api/portal/apis/{name}/grpc/method?method=CreateRefund`).
@@ -345,7 +366,7 @@ Context: Catalogue. Trigger: a signed-in person opens the operations of a gRPC s
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` | the API as the caller sees it, and its operations |
 | Reads | Gateway | `IKeptGrpcGateway.GrpcOfAsync` | the contract the pass kept; none in a document kept before |
 | Outcome | Read Model | `GrpcMethodsViewModel` | `Api`, `Reading` (`read`, `awaited`, `unreadable`), `Description`, `Deprecated`, `Methods: list` of `Method`, `Description`, `Deprecated`, `Streams` (`Sent`, `Received`), and `Imports: list of text` |
-| Outcome | Read Model | `GrpcMethodViewModel` | `Api`, `Method`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Detail` (`Description`, `Deprecated`, `Sent`, `Received`, `Mock`, `Call`, `Enumerations`, `MissingFiles`), `MicrocksUrl: text?` |
+| Outcome | Read Model | `GrpcMethodViewModel` | `Api`, `Method`, `Reading` (`read`, `awaited`, `unreadable`, `undescribed`, `tooLarge`), `Detail` (`Description`, `Deprecated`, `Sent`, `Received`, `Mock`, `Call`, `Enumerations`, `MissingFiles`), `Mock: GrpcMockViewModel?` (`Dispatch`, `Compared`, `Examples`: `Name`, `Request`, `Response`, `Error: text?`, `Answered`, `Given: text?`, `Command: text?`, `Reviewed`, `MicrocksUrl: text?`; `LeftOut`), `MockAddress: GrpcMockAddressViewModel?` (`Address`, `Tls`), `MicrocksUrl: text?` |
 
 Rules:
 
@@ -353,9 +374,11 @@ Rules:
 - **A page that ends.** The person chooses the message to read, one at a time: that of the method, then those its fields name, each once. At most 20 messages each way and 1,000 fields each, the others counted. Beyond 5,000,000 characters, those that wrap each value in the answer included, the page says it is too large.
 - **A stream, and what the mock does of it** (observed on Microcks 1.16.0). The page says who sends several messages: the caller, the service, or both. The mock takes one message and gives one: it serves a method without stream whole (`whole`), gives a single message of a stream received then ends it (`oneReceived`), refuses a second message of a stream sent (`oneSent`), or both (`oneEachWay`). It needs an example in Microcks, without which it answers `NotFound`.
 - **The command to copy.** `grpcurl`, with an example of the message sent. The JSON of the message and the name of the method are each one quoted word of the shell (`ShellWord`): no text of a contract leaves it. Of an exclusive choice, only the first field is given. Beyond 500 values, or 62 levels of messages, there is no command, and the page says so.
-- **An address Foundry does not know.** Microcks answers gRPC on a port of its own, which it tells nobody: the command reads it in `MOCK_GRPC`, and the page says to give it. It relies on the reflection of the server, which the mock offers.
+- **The address of the mock.** Microcks answers gRPC on a port of its own, which its API does not tell: the administrator gives it in `foundry.microcks.grpc-url` ([deployment](../../../architecture/deployment.md)), `http` for a plain call and `https` for TLS. The page shows it, and the commands call it, with `-plaintext` unless it is in TLS. Without it, the page says so and names the setting, and the commands read the address in `MOCK_GRPC`: none is ever made up. They rely on the reflection of the server, which the mock offers.
+- **The examples of the mock.** Each with its message, its response or its error, « relu » as for GraphQL, and its command when the mock answers it with this example or when Foundry does not know. Otherwise the page says what the mock gives: another example, an error, or nothing because the message cannot be sent. They stay readable when the contract is not.
+- **A method without example.** The page says that its mock has nothing to answer, and the call written from the contract has no command.
 - **For signed-in persons only**, with the rights of the page of a REST API. The views of the partners and the public view name the methods and read nothing of the contract: its port is apart from theirs, as for GraphQL.
-- **What the other features do of a gRPC service.** The search finds it by its name, its teams and its methods. The Markdown an agent reads names the method and links to the `.proto` file, and says Foundry does not write its messages there yet. « Changements » says its versions are not compared, « Qualité » shows a dash for its audit and its divergences, the score gives no points, and « Générer » says it writes no example of it yet.
+- **What the other features do of a gRPC service.** The search finds it by its name, its teams and its methods. The Markdown an agent reads names the method and links to the `.proto` file, and says Foundry does not write its messages nor its examples there yet: the page has them, with the address of the mock. « Changements » says its versions are not compared, « Qualité » shows a dash for its audit and its divergences, the score gives no points, and « Générer » says it writes no example of it yet.
 
 Refusals: `ApiNotInCatalogue` (404), for an API of another protocol or private to another team too; `ApiWithoutOwner` (403); `OperationNotFound` (404).
 
@@ -455,6 +478,7 @@ Observed: `GET /api/portal/apis/acme-payments/contract` answers the text with `C
 | Describe the schema of a GraphQL API; Read a query or a mutation of a GraphQL API | #1146 AC-01 (two groups, each with its description), AC-02 (arguments, then the fields of the result), AC-03 (a type that holds itself, a union, an interface: the type to read is chosen), AC-04 (the query with its variables, and the same as `curl`, answered by the real Microcks), AC-06 (an unreadable schema told, no field made up) |
 | Download the contract in force of an API | #1146 AC-05 (the GraphQL schema) |
 | Describe the contract of a gRPC service; Read a method of a gRPC service | #1151 AC-02 (the message sent and the message received: number, name, type, list, exclusive choice, meaning), AC-03 (who sends the stream, and what the mock serves of it), AC-04 (the `grpcurl` command, answered by the real Microcks), AC-05 (private and ownerless as a REST API) |
+| Keep the examples and the mock of a gRPC service; Read a method of a gRPC service | #1152 AC-01 (the message, the response and the review of each example), AC-02 (the command of an example, answered by the real Microcks with this example; one it answers otherwise told, without command), AC-03 (an address the administrator did not give: said, with the setting to fill) |
 | Download the contract in force of an API | #1151 AC-04 (the `.proto` file) |
 | Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |
 | Read the page of an API and of an operation | #674 AC-01 (the card: owner, contract with its repository and its version, traffic, audit, last pass), AC-02 (the dated divergences of the operation over its fields, never « conforme »), AC-03 (« v2.3.0 » on a field the version in force added) |
