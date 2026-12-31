@@ -11,6 +11,9 @@ public sealed record SelectedField(AnsweredField Field, AskedSelection Within)
     /// <summary>Its name in the schema.</summary>
     internal string Name() => Field.Called.Name;
 
+    /// <summary>Whether the schema allows it where that type is expected: the type of a field it has, and something asked of an object alone.</summary>
+    internal bool Fits(string? type, AnswerTypes types) => type is not null && types.IsObject(type) != Within.IsEmpty() && Within.Fits(type, types);
+
     internal bool TakesArguments() => Field.Called.Arguments.Count > 0;
 
     /// <summary>The field that gives the type of an object.</summary>

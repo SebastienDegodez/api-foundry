@@ -7,6 +7,11 @@ public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<A
 {
     internal bool IsEmpty() => Fields.Count == 0 && Fragments.Count == 0;
 
+    /// <summary>Whether the schema allows all of it on that type, whatever is answered: a server refuses the query otherwise. A
+    /// fragment on a type it does not have holds for no object, and is left aside.</summary>
+    internal bool Fits(string type, AnswerTypes types) => Fields.All(field => field.Fits(types.OfField(type, field.Name()), types))
+        && Fragments.All(fragment => !types.IsObject(fragment.On ?? type) || fragment.Within.Fits(fragment.On ?? type, types));
+
     /// <summary>What reading one object may cost: the fields and the fragments written in it at any depth, a fragment once per fragment it is within.</summary>
     internal int Size(int depth = 1) => Fields.Sum(field => 1 + field.Within.Size()) + Fragments.Sum(fragment => depth + fragment.Within.Size(depth + 1));
 

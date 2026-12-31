@@ -52,13 +52,16 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
             new ExampleExchange(example.Request(), example.Response() with { Payload = new Payload(Json, answer) }), whole.Traced(example.Values())));
     }
 
+    /// <summary>The type of its answer, its lists left aside.</summary>
+    internal string Answered(AnswerTypes types) => types.OfField(Query.Called.Root(), Query.Called.Name())!;
+
     /// <summary>
     /// Counts what a client asked and was answered in its case (E2.3, E2.16): the arguments read as the body of a request, the answer
     /// as the body of its response, under the names of the schema. Nothing for a call that does not fit the schema.
     /// </summary>
     internal void Observe(SelectedField asked, AnswerTypes types, ExampleValue answered, ObservedCases cases)
     {
-        var type = types.OfField(Query.Called.Root(), Query.Called.Name())!;
+        var type = Answered(types);
         if (!Query.Called.Declares(asked.Field.Called.Arguments) || (long)asked.Within.Size() * answered.Json.Count(Opening) > MostRead
             || new AnswerReader(types).Read(type, asked.Within, answered) is not { } answer)
         {

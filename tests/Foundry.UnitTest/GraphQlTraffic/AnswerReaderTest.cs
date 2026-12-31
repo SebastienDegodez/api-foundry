@@ -20,6 +20,27 @@ public sealed class AnswerReaderTest
         Assert.Equal(kept, new AnswerReader(types).Read("Claim", Asked("{ number }"), new ExampleValue(answered))?.Value?.Json);
     }
 
+    /// <summary>What a query asks that the schema does not have is refused even where the answer gives no value to see it on.</summary>
+    [Theory]
+    [InlineData("{ claim { number } }", 1)]
+    [InlineData("{ claim { nope } }", 0)]
+    [InlineData("{ claim { nope { x } } }", 0)]
+    [InlineData("{ claim { status { x } } }", 0)]
+    [InlineData("{ claim { policy } }", 0)]
+    [InlineData("{ claim { policy { nope } } }", 0)]
+    [InlineData("{ claim { ... on Nope { nope } } }", 1)]
+    [InlineData("{ claim { ... on Claim { nope } } }", 0)]
+    [InlineData("{ claim { ... { number __typename } } }", 1)]
+    [InlineData("{ claim }", 0)]
+    [InlineData("{ claim { owner { siret } } }", 0)]
+    [InlineData("{ claim { owner { name ... on Company { siret } } } }", 1)]
+    public async Task A_query_the_schema_does_not_allow_gives_no_example_whatever_is_answered(string query, int candidates)
+    {
+        var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(ClaimsGraph.Schema(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(candidates, contract.CasesFor([Observed(query, """{"data":{"claim":null}}""")]).Stream().Count());
+    }
+
     [Theory]
     [InlineData(2_000, 1)]
     [InlineData(2_001, 0)]

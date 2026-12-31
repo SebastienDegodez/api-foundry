@@ -50,7 +50,7 @@ public sealed class GraphQlCalls
         from field in observed.Asked.Selection.Of(observed.Asked.Root, types)
         let answered = observed.Request.Answer(field.Field.Alias)
         let call = served.GetValueOrDefault(OperationKey.OfGraphQl(field.Name(), observed.Asked.Root == MutationRoot))
-        where answered is not null && call is not null
+        where answered is not null && call is not null && field.Fits(call.Answered(types), types)
         select (field, answered, call);
 
     /// <summary>

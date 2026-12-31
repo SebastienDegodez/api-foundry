@@ -2,18 +2,13 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// Reads an answer as the schema names it (E2.3): walks it with what the query selects, so that a field nobody asked is left aside, undoes
-/// the aliases and unfolds the fragments on the type of each object. Gives none for a query the schema does not allow, and for an object
-/// whose type cannot be known. The answer is well-formed JSON, of bounded depth.
+/// the aliases and unfolds the fragments on the type of each object. The schema allows the query
+/// (<see cref="AskedSelection.Fits"/>). Gives none for an object whose type cannot be known. The answer is well-formed JSON, of bounded depth.
 /// </summary>
 internal sealed class AnswerReader(AnswerTypes types)
 {
     internal ReadAnswer? Read(string type, AskedSelection asked, ExampleValue answer)
     {
-        if (types.IsObject(type) == asked.IsEmpty())
-        {
-            return null;
-        }
-
         if (!types.IsObject(type))
         {
             return ReadAnswer.Whole(answer);
@@ -48,11 +43,6 @@ internal sealed class AnswerReader(AnswerTypes types)
 
     private ReadAnswer? Field(string type, SelectedField field, OrderedDictionary<string, ExampleValue> members)
     {
-        if (types.OfField(type, field.Name()) is not { } answered)
-        {
-            return null;
-        }
-
         if (field.TakesArguments())
         {
             return ReadAnswer.Without(AnswerPlaceKind.WithArguments);
@@ -63,6 +53,6 @@ internal sealed class AnswerReader(AnswerTypes types)
             return ReadAnswer.Whole(new ExampleValue(JsonText.Quoted(type)));
         }
 
-        return members.TryGetValue(field.Field.Alias, out var value) ? Read(answered, field.Within, value) : ReadAnswer.Without(AnswerPlaceKind.Missing);
+        return members.TryGetValue(field.Field.Alias, out var value) ? Read(types.OfField(type, field.Name())!, field.Within, value) : ReadAnswer.Without(AnswerPlaceKind.Missing);
     }
 }
