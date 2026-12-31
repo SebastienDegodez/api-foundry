@@ -1,43 +1,38 @@
 using System.Net;
 using System.Text.Json;
-using Foundry.Application.Design;
-using Foundry.Domain.Design;
-using Foundry.IntegrationTest.Cli;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
+using Foundry.IntegrationTest.Containers;
+using Foundry.IntegrationTest.Forges;
 
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The generations of a team space that switched <c>boundary.values</c> off, from an API of Microcks and from a contract of a
-/// repository: the answered proposal names the technique it did not run (E1.12).
+/// The generations of a team space that switched <c>boundary.values</c> off, from an API of the shared Microcks of the run and from a
+/// contract of a repository of the GitHub it simulates: the answered proposal names the technique it did not run (E1.12).
 /// </summary>
-public sealed class DisabledTechniqueSourcesApiTest : IDisposable
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class DisabledTechniqueSourcesApiTest : IClassFixture<StartedContainers>, IDisposable
 {
     private const string Team = "payments-team";
 
+    private readonly SharedInfrastructure infrastructure;
     private readonly DirectoryInfo teamSpaces = Directory.CreateTempSubdirectory("foundry-disabled-technique-sources-");
-    private readonly LocalAnswers microcks = new(DeletedApiWiringTest.Answer);
-    private readonly SourcesHost host;
 
-    public DisabledTechniqueSourcesApiTest()
+    public DisabledTechniqueSourcesApiTest(SharedInfrastructure infrastructure)
     {
+        this.infrastructure = infrastructure;
         var settings = Directory.CreateDirectory(Path.Combine(teamSpaces.FullName, Team, ".foundry"));
         File.WriteAllText(Path.Combine(settings.FullName, "config.yaml"), "seed: 4211\ndisabledAlgorithms:\n  - boundary.values\nrepositories:\n  github:\n    - payments/order-api\n");
-        host = new SourcesHost(microcks.Address, teamSpaces.FullName);
     }
 
-    public void Dispose()
-    {
-        host.Dispose();
-        microcks.Dispose();
-        teamSpaces.Delete(recursive: true);
-    }
+    public void Dispose() => teamSpaces.Delete(recursive: true);
 
     [Fact]
-    public async Task A_generation_from_an_imported_API_names_the_technique_the_team_switched_off() =>
-        await AssertNamesBoundaryValuesAsync("/api/proposals/microcks", new() { ["name"] = "api-paiement", ["version"] = "1.0.0" });
+    public async Task A_generation_from_an_imported_API_names_the_technique_the_team_switched_off()
+    {
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/order-api-1.3-microcks/order-api-1.3.yaml"));
+
+        await AssertNamesBoundaryValuesAsync("/api/proposals/microcks", new() { ["name"] = "Order API", ["version"] = "1.3" });
+    }
 
     [Fact]
     public async Task A_generation_from_a_repository_names_the_technique_the_team_switched_off() =>
@@ -45,6 +40,7 @@ public sealed class DisabledTechniqueSourcesApiTest : IDisposable
 
     private async Task AssertNamesBoundaryValuesAsync(string route, Dictionary<string, string> source)
     {
+        using var host = new SourcesHost(infrastructure, teamSpaces.FullName);
         using var client = host.CreateClient();
         using var request = ContractApiTest.Request(HttpMethod.Post, route, Team);
         request.Content = new FormUrlEncodedContent([.. source, new("technique", "boundary-values"), new("technique", "nominal")]);
@@ -59,29 +55,19 @@ public sealed class DisabledTechniqueSourcesApiTest : IDisposable
                 .Select(note => (note.GetProperty("reason").GetString(), string.Join(",", note.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString())))));
     }
 
-    private sealed class SourcesHost(string microcks, string teamSpaces) : FoundryHost
+    /// <summary>The host reading the shared Microcks, and as the GitHub App the GitHub it simulates.</summary>
+    private sealed class SourcesHost(SharedInfrastructure infrastructure, string teamSpaces) : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
-            ["foundry.microcks.url"] = microcks,
+            ["foundry.microcks.url"] = infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'),
+            ["foundry.github-app.id"] = GitHubSimulation.AppId,
+            ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
+            ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
             ["foundry.team-spaces.directory"] = teamSpaces,
             ["foundry.github.team-bindings"] = Team + "=payments/order-api",
         };
 
-        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["api-paiement"] = Team };
-
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.ConfigureTestServices(services => services.AddSingleton<IRepositoryContractsGateway, ContractOnGitHub>());
-        }
-    }
-
-    /// <summary>GitHub as the host reads it: every file asked is the contract of one operation.</summary>
-    private sealed class ContractOnGitHub : IRepositoryContractsGateway
-    {
-        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ContractDocument?>(new ContractDocument("openapi.yaml",
-                "openapi: 3.0.3\ninfo: { title: Order API, version: '1.3' }\npaths:\n  /orders: { get: { operationId: orders.list, responses: { '200': { description: ok } } } }\n"));
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["Order API"] = Team };
     }
 }
