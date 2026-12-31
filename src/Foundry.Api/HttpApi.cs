@@ -85,7 +85,7 @@ internal static class HttpApi
         _ = app.Services.GetRequiredService<IProposalRepository>();
         app.UseBrowserProtection();
         app.UseExceptionHandler();
-        app.UseStatusCodePages(RefusalHandler.SayOtherContentAsync);
+        app.UseStatusCodePages(RefusalHandler.SayWhyUnreadAsync);
         // The page's files come before the sign-in: the page itself asks who is signed in.
         app.UseFoundryWebPage();
         app.UseFoundrySecurity();

@@ -20,6 +20,9 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
     private const int LeastServed = 220;
     private static readonly FoundryContract Contract = FoundryContract.Read();
 
+    /// <summary>What the server answers when it gives up reading a body.</summary>
+    private static readonly string[] Abandoned = ["408", "413"];
+
     /// <summary>What an operation answers when it does not read what it is sent.</summary>
     private static readonly HttpStatusCode[] Unread = [HttpStatusCode.BadRequest, HttpStatusCode.RequestEntityTooLarge, HttpStatusCode.UnsupportedMediaType, HttpStatusCode.UnprocessableEntity];
 
@@ -53,6 +56,15 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
     public async Task Each_operation_that_refuses_what_it_is_sent_says_why()
     {
         var silent = await EachAnswerAsync((_, answer) => Unread.Contains(answer.StatusCode) && answer.Content.Headers.ContentType?.MediaType != "application/problem+json");
+
+        AssertNone(silent);
+    }
+
+    [Fact]
+    public void Each_operation_that_reads_a_body_tells_that_it_may_come_too_long_or_too_slowly()
+    {
+        var silent = Served().Where(one => Contract.TakesABody(one.Method, one.Path))
+            .SelectMany(one => Abandoned.Where(status => Contract.AnswerOf(one.Method, one.Path, status) is null).Select(status => $"{one.Method} {one.Path}: {status}"));
 
         AssertNone(silent);
     }

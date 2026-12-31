@@ -74,7 +74,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - A cleartext `Http1AndHttp2` Kestrel endpoint speaks only HTTP/1.1, because there is no ALPN. `Http2PriorKnowledge` peeks for the HTTP/2 preface, sets the TLS features and needs `AllowAlternateSchemes`. Grpc.AspNetCore reads the whole message before the service runs, so `OtlpGrpc` is a raw HTTP/2 endpoint.
 - Kestrel refuses a bad `Content-Length` (400) before the handler runs. Turn `MinRequestBodyDataRate` off so the receiver's own timeout answers 408. Set reason phrases through `IHttpResponseFeature.ReasonPhrase`.
 - `UseExceptionHandler` with an `IExceptionHandler` needs `AddProblemDetails`. JwtBearer needs `MapInboundClaims = false` to keep `sub` and `groups`. Without an issuer, every `/api` call answers 401.
-- Read forms with `ReadFormAsync` in the handler (no `IFormFile` binding, so no antiforgery). Past `RequestSizeLimit`, the read throws `InvalidDataException`, which the host maps to 413. Route values decode `%20` but keep `%2F`.
+- Read forms with `ReadFormAsync` in the handler (no `IFormFile` binding, so no antiforgery). Past `RequestSizeLimit`, the read throws `InvalidDataException`, which `MultipartUpload` maps to 413. Route values decode `%20` but keep `%2F`.
 - `TryAdd` keeps the first registration and `AddSingleton` the last, so composition order decides whether a real adapter or a placeholder wins.
 - On Unix, `FileShare` takes a `flock`. A named pipe looks like a regular file, and opening it blocks, so check it with `StoreFiles.IsRegularFile`. A `SemaphoreSlim` released after `Dispose` throws, so do not dispose caps that in-flight calls may still release.
 

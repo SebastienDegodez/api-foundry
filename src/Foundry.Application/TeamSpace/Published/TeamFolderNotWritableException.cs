@@ -1,7 +1,7 @@
 namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
-/// Refusal: the team folder cannot be written (a folder Foundry may only read, a full disk): nothing was written.
+/// Refusal: the team folder cannot be written (a folder Foundry may only read, a full disk).
 /// The application cannot name an I/O exception: <c>System.IO</c> is for the adapters.
 /// </summary>
 public sealed class TeamFolderNotWritableException(Exception cause) : Exception(Reason, cause)

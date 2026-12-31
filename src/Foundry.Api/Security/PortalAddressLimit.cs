@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using Foundry.Api.Shared;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +16,7 @@ namespace Foundry.Api.Security;
 /// (<c>/api/partner/portals/{company}</c>) and those of its sign-in (<c>/bff/partners/{company}/…</c>), so that the companies are
 /// not guessed name after name. The way back from the provider (<c>callback</c>, <c>signed-out</c>) has a measure of its own, so
 /// that guesses never keep out the people who are signing in. The rest of what <c>/api</c> answers without sign-in is measured too, far
-/// higher: the front of API Foundry MCP asks it (<c>/api/agent-presence</c>) for every agent, from one address. Past it, <c>TooManyRequests</c> (429) says when to ask again; every
+/// higher: the front of API Foundry MCP asks it (<c>/api/agent-presence</c>) for every agent, from one address, so each token has its own. Past it, <c>TooManyRequests</c> (429) says when to ask again; every
 /// other route is unlimited. The client is the address of the connection, as the host knows it: never what a header says, unless
 /// the platform declares its proxy to ASP.NET Core (<c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>), which then reads the last
 /// address of <c>X-Forwarded-For</c> alone (its <c>ForwardLimit</c> is 1), the one that proxy wrote. Behind a proxy that is not
@@ -31,7 +33,7 @@ internal static class PortalAddressLimit
     {
         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => MeasureOf(context.Request.Path) is { } measure
             ? AtMost(Requests, measure, context)
-            : IsOpen(context) ? AtMost(OpenRequests, "open", context) : RateLimitPartition.GetNoLimiter(string.Empty));
+            : IsOpen(context) ? AtMost(OpenRequests, "open " + PrintOf(context.Request.Headers.Authorization.ToString()), context) : RateLimitPartition.GetNoLimiter(string.Empty));
         options.OnRejected = async (rejected, cancellationToken) =>
         {
             var wait = rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var left) ? left : Window;
@@ -43,6 +45,9 @@ internal static class PortalAddressLimit
     /// <summary>So many requests in a minute, for the client of this one.</summary>
     private static RateLimitPartition<string> AtMost(int requests, string measure, HttpContext context) =>
         RateLimitPartition.GetFixedWindowLimiter(measure + " " + ClientOf(context.Connection.RemoteIpAddress), _ => new FixedWindowRateLimiterOptions { PermitLimit = requests, Window = Window });
+
+    /// <summary>The digest of the token a caller shows, so that no token stays in memory: whoever floods the front of API Foundry MCP spends the measure of its own token alone.</summary>
+    private static string PrintOf(string authorization) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(authorization)));
 
     /// <summary>Whether anyone may ask it of the API: neither the page nor the probes of the platform.</summary>
     private static bool IsOpen(HttpContext context) =>

@@ -79,9 +79,9 @@ internal sealed class MalformedRequestException(params string[] fields) : Except
     public static void RequireNamed(params (string Field, string? Value)[] fields) =>
         Refuse([.. fields.Where(field => field.Value is null).Select(field => field.Field)]);
 
-    /// <summary>Whether this field is asked: not when absent, and refused when it says neither <c>true</c> nor <c>false</c>.</summary>
+    /// <summary>Whether this field is asked: not when absent or empty, and refused when it says neither <c>true</c> nor <c>false</c>.</summary>
     public static bool Flag(string? value, string field) =>
-        value is not null && (bool.TryParse(value, out var asked) ? asked : throw new MalformedRequestException(field));
+        !string.IsNullOrEmpty(value) && (bool.TryParse(value, out var asked) ? asked : throw new MalformedRequestException(field));
 
     private static void Refuse(string[] missing)
     {

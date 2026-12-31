@@ -317,6 +317,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the catalogue has no API api-inconnue to assign", reason: "AssignedApiUnknown", parameters: ["api-inconnue"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ApiAlreadyAssigned, ApiOpenToPartners, SpaceArchived"
           content:
@@ -331,6 +333,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "this API is already assigned to this space", reason: "ApiAlreadyAssigned", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -621,6 +625,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared, PartnerPortalAddressTaken"
           content:
@@ -635,6 +641,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "this issuer is already the one of Norda Bank", reason: "PartnerIssuerTaken", parameters: ["Norda Bank"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -782,6 +790,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no partner company unknown-bank is declared", reason: "PartnerCompanyUnknown", parameters: ["unknown-bank"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared, PartnerPortalAddressTaken, PartnerCompanySeeded, PartnerCompanyChanged"
           content:
@@ -796,6 +806,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "this issuer is already the one of Norda Bank", reason: "PartnerIssuerTaken", parameters: ["Norda Bank"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -978,6 +990,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared, PartnerPortalAddressTaken"
           content:
@@ -993,7 +1007,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "Lumen Bank is already a partner company", reason: "PartnerCompanyAlreadyDeclared", parameters: ["Lumen Bank"]}
         "413":
-          description: "PartnerFileTooLarge"
+          description: "PartnerFileTooLarge. RequestTooLarge past what the server reads at all"
           content:
             application/problem+json:
               schema:
@@ -1002,7 +1016,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerFileTooLarge"]
+                        enum: ["PartnerFileTooLarge", "RequestTooLarge"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Payload Too Large", status: 413, detail: "this file is larger than 256 KiB: it is not the one of a partner company exported by Foundry", reason: "PartnerFileTooLarge", parameters: ["256"]}
@@ -1305,8 +1319,12 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "412":
           $ref: "#/components/responses/SettingChanged"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -1630,6 +1648,10 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAnAdministrator"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -1799,6 +1821,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SdkRepositoryAlreadyGiven: the repository serves another API or language. SdkTargetAlreadyServed: the API has another repository in that language. ClientLanguageNotOffered: the instance does not offer the language"
           content:
@@ -1806,6 +1830,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "the repository payments-team/acme-payments-sdk-dotnet is already the .NET SDK repository of acme-payments: a repository serves one API in one language", reason: "SdkRepositoryAlreadyGiven", parameters: ["payments-team/acme-payments-sdk-dotnet", "acme-payments", ".NET"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -2006,6 +2032,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ForgeOrganisationAlreadyDeclared, ForgeOrganisationNameTaken"
           content:
@@ -2020,6 +2048,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "this organisation is already declared, under the name contoso", reason: "ForgeOrganisationAlreadyDeclared", parameters: ["contoso"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -2372,6 +2402,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ApiAlreadyDeleted, DeletedApiReadByPartners"
           content:
@@ -2386,6 +2418,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "this API is already deleted from the catalogue", reason: "ApiAlreadyDeleted", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -2700,6 +2734,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the catalogue has no API api-inconnue", reason: "ClaimedApiUnknown", parameters: ["api-inconnue"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ApiClaimAlreadyWaiting, ClaimedApiOwned"
           content:
@@ -2714,6 +2750,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "a claim is already waiting", reason: "ApiClaimAlreadyWaiting", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -3080,6 +3118,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this claim no longer waits for an answer: it was answered or withdrawn, or the API received an owner", reason: "ApiClaimNotWaiting", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ApiOpenToPartners"
           content:
@@ -3094,6 +3134,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "open to Lumen Bank: this access follows the API", reason: "ApiOpenToPartners", parameters: ["Lumen Bank"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -3514,8 +3556,12 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "a claim is made, taken back and answered by a person signed in to the web page of Foundry, whose address the provider verified: not with a token, nor by an agent or a pipeline", reason: "ClaimNeedsAPerson", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "412":
           $ref: "#/components/responses/SettingChanged"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -3843,6 +3889,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -4004,6 +4054,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this agent is not connected, or is not one of yours", reason: "AgentNotFound", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -4372,6 +4426,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this agent no longer waits for you: ask it to try again, then come back to this page", reason: "AgentNotWaiting", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -4482,6 +4540,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this agent no longer waits for you: ask it to try again, then come back to this page", reason: "AgentNotWaiting", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -4753,6 +4815,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "Foundry knows no space inconnu", reason: "SpaceUnknown", parameters: ["inconnu"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "AlreadyInTeamSpace, JoinRequestAlreadyWaiting"
           content:
@@ -4767,6 +4831,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "a request of yours already waits for this space: take it back to make another one", reason: "JoinRequestAlreadyWaiting", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -5079,6 +5145,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "this request no longer waits for an answer: it was answered or taken back", reason: "JoinRequestNotWaiting", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -5384,6 +5454,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are not a member of team space livraison", reason: "NotATeamSpaceMember", parameters: ["livraison"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SecretShownOnce: a first request with this Idempotency-Key created the token, shown that once and never kept. FirstCallRunning: it has no answer yet"
           content:
@@ -5391,6 +5463,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "The first request with this Idempotency-Key succeeded, and its answer held a secret Foundry shows once: revoke what it created, then create another with a new key", reason: "SecretShownOnce", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -5725,6 +5799,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "Foundry knows no space inconnu", reason: "SpaceUnknown", parameters: ["inconnu"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SpaceAlreadyArchived, SpaceOwnsOneApi, SpaceOwnsApis, SpaceOwnsPrivateApis, SpaceOwnsPrivateApisToo"
           content:
@@ -5739,6 +5815,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "the space paiements is already archived", reason: "SpaceAlreadyArchived", parameters: ["paiements"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -5987,6 +6065,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "only an administrator of the instance may do this", reason: "NotAnAdministrator", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SpaceIdentifierTaken"
           content:
@@ -6001,6 +6081,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "this identifier is already taken", reason: "SpaceIdentifierTaken", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -6130,6 +6212,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "Foundry knows no space ghost-team", reason: "SpaceUnknown", parameters: ["ghost-team"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SpaceArchived"
           content:
@@ -6144,6 +6228,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -6340,6 +6426,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "Foundry knows no space ghost", reason: "SpaceUnknown", parameters: ["ghost"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "RepositoryAlreadyAttached, RepositoryAttachedElsewhere, RepositoryCoveredByArchived, RepositoryCoveredElsewhere, RepositoryNotedByArchived, SpaceArchived"
           content:
@@ -6354,6 +6442,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "already attached to checkout", reason: "RepositoryAttachedElsewhere", parameters: ["checkout"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -6735,6 +6825,8 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you do not manage the members of payments-team: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "MembersManagementMissing", parameters: ["payments-team"]}
         "404":
           $ref: "#/components/responses/TeamSpaceUnknown"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SpaceArchived"
           content:
@@ -6749,6 +6841,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -7192,6 +7286,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments is not an API of payments-team, or Foundry does not know it: a right on a single API is given in the team space that owns it", reason: "ApiNotOwnedBySpace", parameters: ["acme-payments", "payments-team"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "SpaceArchived"
           content:
@@ -7206,6 +7302,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "space paiements is archived: nothing changes in it until it is restored", reason: "SpaceArchived", parameters: ["paiements"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -8734,6 +8832,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "413":
           $ref: "#/components/responses/BodyTooLarge"
         "415":
@@ -9188,6 +9288,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CANCELLED of status is not proposed from this team space's traffic", reason: "ObservedValueNotFound", parameters: ["status", "CANCELLED"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -11159,6 +11263,8 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you do not manage the APIs of payments-team: the right « API: Manage » is missing, an administrator can give it to you", reason: "ApiManagementMissing", parameters: ["payments-team"]}
         "404":
           $ref: "#/components/responses/ApiUnknown"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "PipelineAlreadyAuthorised"
           content:
@@ -11173,6 +11279,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Conflict", status: 409, detail: "payments-team/acme-payments-docs is already authorised for this API", reason: "PipelineAlreadyAuthorised", parameters: ["payments-team/acme-payments-docs"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -12100,6 +12208,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "413":
           $ref: "#/components/responses/BodyTooLarge"
         "415":
@@ -13120,6 +13230,10 @@ paths:
           $ref: "#/components/responses/NotAllowedToSubscribe"
         "404":
           $ref: "#/components/responses/ApiUnknown"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -13543,8 +13657,12 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no migration guide 3f9c2a71b04e8d15 to review for acme-payments", reason: "MigrationGuideNotFound", parameters: ["acme-payments", "3f9c2a71b04e8d15"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/MigrationGuideAlreadyReviewed"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -13890,6 +14008,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "acme-payments has no version 2.4.1 that a proposed version replaces: no end of service to announce for it", reason: "ServiceEndVersionUnknown", parameters: ["acme-payments", "2.4.1"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -14895,6 +15017,10 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments chooses who may read it", reason: "VisibilityReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
           $ref: "#/components/responses/ApiUnknown"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -15065,6 +15191,10 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "reserved to the owner team: only the team that owns acme-payments declares, changes or withdraws its recette address", reason: "RecetteReservedToOwnerTeam", parameters: ["acme-payments"]}
         "404":
           $ref: "#/components/responses/ApiUnknown"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -15929,6 +16059,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "the contract in force has no such part of DELETE /methods to mask", reason: "PartnerMaskTargetUnknown", parameters: ["DELETE /methods"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -17864,7 +17998,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "429":
-          $ref: "#/components/responses/TooManyChanges"
+          $ref: "#/components/responses/TooManyReads"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/operations/{operation}/context.md:
@@ -17949,7 +18083,7 @@ paths:
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "no API of this name in the catalogue", reason: "ApiNotInCatalogue", parameters: ["acme-unknown"]}
         "429":
-          $ref: "#/components/responses/TooManyChanges"
+          $ref: "#/components/responses/TooManyReads"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
@@ -18052,8 +18186,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Not Found", status: 404, detail: "The operation CatalogueResource_catalogue of acme-payments offers no trial of the example remboursement-nominal", reason: "ExampleNotTryable", parameters: ["acme-payments", "CatalogueResource_catalogue", "remboursement-nominal"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "413":
-          description: "TrialBodyTooLong"
+          description: "TrialBodyTooLong. RequestTooLarge past what the server reads at all"
           content:
             application/problem+json:
               schema:
@@ -18062,7 +18198,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TrialBodyTooLong"]
+                        enum: ["RequestTooLarge", "TrialBodyTooLong"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Payload Too Large", status: 413, detail: "The body is longer than 256 KB: nothing was sent", reason: "TrialBodyTooLong", parameters: ["256"]}
@@ -18205,8 +18341,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -18322,8 +18462,12 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -18483,8 +18627,12 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/RepositoryContractNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -18638,6 +18786,8 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
         "413":
@@ -18740,6 +18890,8 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ImportedApiNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "413":
           description: "ScenarioFileTooLong: the file is longer than Foundry reads, and the parameters give the limit. RequestTooLarge: the whole body is"
           content:
@@ -19388,8 +19540,12 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/ProposalAlreadyApproved"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -19531,6 +19687,8 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "AutomaticAcceptanceNotFound: no team rule accepted this example, or its acceptance is already cancelled. ProposalChangedMeanwhile: the proposal changed since it was read"
           content:
@@ -19538,6 +19696,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "this example was not accepted by the team rule, or its acceptance is already cancelled", reason: "AutomaticAcceptanceNotFound", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -19661,8 +19821,12 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/ProposalAlreadyApproved"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -19792,8 +19956,12 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/ProposalAlreadyApproved"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -19846,6 +20014,10 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/ProposalNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -20006,8 +20178,12 @@ paths:
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -20121,6 +20297,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "PullRequestDescriptionFrozen: the proposal is approved, and its description no longer changes. ProposalChangedMeanwhile: the proposal changed since it was read"
           content:
@@ -20128,6 +20306,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "the proposal is approved: its pull request description no longer changes", reason: "PullRequestDescriptionFrozen", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -20678,8 +20858,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no proposed contract has this identifier in your team space", reason: "ProposedContractNotFound", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/ProposedContractAlreadyDecided"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -20937,8 +21121,12 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/ConfigurationNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/DeliveryBlocked"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21006,8 +21194,12 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21081,8 +21273,12 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/DictionaryNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/DeliveryBlocked"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21161,8 +21357,12 @@ paths:
           $ref: "#/components/responses/NotAllowed"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21229,6 +21429,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CANCELLED of status is not proposed from this team space's traffic", reason: "ObservedValueNotFound", parameters: ["status", "CANCELLED"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -21295,8 +21499,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CANCELLED of status is not proposed from this team space's traffic", reason: "ObservedValueNotFound", parameters: ["status", "CANCELLED"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21361,8 +21569,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CUS-99999 of customer.id is not proposed by this team space's memory", reason: "LearnedValueNotFound", parameters: ["customer.id", "CUS-99999"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/DeliveryBlocked"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21429,8 +21641,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21540,8 +21756,12 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of checkout-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["checkout-team"]}
         "404":
           $ref: "#/components/responses/ConfigurationNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/DeliveryBlocked"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21624,8 +21844,12 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PullRequestNotOpened"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -21725,6 +21949,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "value CANCELLED of status is not proposed by this team space's memory", reason: "LearnedValueNotFound", parameters: ["status", "CANCELLED"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "TeamMemoryFull: the memory of the team space keeps no more discarded values"
           content:
@@ -21732,6 +21958,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "values-team has discarded as many values as its memory keeps (16 MiB): this value is not discarded; an administrator can make room in this team space's memory journal", reason: "TeamMemoryFull", parameters: ["values-team"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -21905,6 +22133,8 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
         "404":
           $ref: "#/components/responses/RepositoryNotReached"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "TeamSpaceConfiguredInRepository: the team space has its configuration in its repository, and changes it there"
           content:
@@ -21912,6 +22142,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "this team space already has a .foundry/config.yaml, written by hand or unreadable (empty, not YAML, not a mapping): its first launch is over; fix that file in its repository", reason: "TeamSpaceConfiguredInRepository", parameters: []}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -21919,7 +22151,7 @@ paths:
         default:
           description: "Error answered by the host"
         "503":
-          description: "RepositoryUnavailable: the forge does not answer. TeamRepositoriesUnreadable: Foundry no longer knows which space each repository belongs to. TeamFolderNotWritable: the .foundry folder of the team space cannot be written, and nothing was"
+          description: "RepositoryUnavailable: the forge does not answer. TeamRepositoriesUnreadable: Foundry no longer knows which space each repository belongs to. TeamFolderNotWritable: the .foundry folder of the team space cannot be written"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -22231,8 +22463,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "traffic gave no candidate for order-api 1.3", reason: "TrafficCandidatesNotFound", parameters: ["order-api 1.3"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -22856,6 +23092,8 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
         "404":
           $ref: "#/components/responses/DivergenceNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "DivergenceDecisionsFull: the team space keeps no more decisions"
           content:
@@ -22863,6 +23101,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Conflict", status: 409, detail: "this team space already keeps 1000 divergence decisions: no more can be added", reason: "DivergenceDecisionsFull", parameters: ["1000"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23159,8 +23399,10 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "413":
-          description: "A file past one of the bounds of the import, the bound in the parameters: its size (HarTooLarge), its entries (HarTooManyEntries), a value (HarValueTooLong), its JSON values (HarTooManyTokens)"
+          description: "A file past one of the bounds of the import, the bound in the parameters: its size (HarTooLarge), its entries (HarTooManyEntries), a value (HarValueTooLong), its JSON values (HarTooManyTokens). RequestTooLarge, without parameter, past what the server reads at all"
           content:
             application/problem+json:
               schema:
@@ -23169,7 +23411,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["HarTooLarge", "HarTooManyEntries", "HarValueTooLong", "HarTooManyTokens"]
+                        enum: ["HarTooLarge", "HarTooManyEntries", "HarValueTooLong", "HarTooManyTokens", "RequestTooLarge"]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Payload Too Large", status: 413, detail: "the HAR file is too large: at most 8 MiB, and 32 MiB once decompressed", reason: "HarTooLarge", parameters: ["8", "32"]}
@@ -23342,8 +23584,12 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
         "404":
           $ref: "#/components/responses/PathPatternNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PathDecisionsFull"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23434,8 +23680,12 @@ paths:
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « Traffic: Modify » is missing, an administrator can give it to you", reason: "TrafficChangeMissing", parameters: ["payments-team"]}
         "404":
           $ref: "#/components/responses/PathPatternNotFound"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/PathDecisionsFull"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -23624,8 +23874,12 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           $ref: "#/components/responses/FirstCallRunning"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
@@ -23799,6 +24053,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "413":
           $ref: "#/components/responses/BodyTooLarge"
         "415":
@@ -23905,6 +24161,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ContractLinksOutdated: the links changed since the preview"
           content:
@@ -24004,6 +24262,8 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
         "409":
           description: "ScenarioWorkflowOutdated: the workflow changed since the preview"
           content:
@@ -24142,6 +24402,10 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -24222,6 +24486,10 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
@@ -24402,6 +24670,20 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Too Many Requests", status: 429, detail: "too many requests: try again in a moment", reason: "TooManyRequests", parameters: []}
+    TooManyReads:
+      description: "TooManyRequests: this caller asked more than 600 changes in a minute, or this agent made more than 600 calls. TooManyTokenCalls: this personal token calls too often; RateLimit and RateLimit-Policy are then absent. TooManyRequests too, without RateLimit nor RateLimit-Policy, for a client that makes more than 60,000 calls in a minute without sign-in"
+      headers:
+        "Retry-After":
+          $ref: "#/components/headers/RetryAfter"
+        "RateLimit":
+          $ref: "#/components/headers/RateLimit"
+        "RateLimit-Policy":
+          $ref: "#/components/headers/RateLimitPolicy"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Too Many Requests", status: 429, detail: "too many requests: try again in a moment", reason: "TooManyRequests", parameters: []}
     SettingChanged:
       description: "SettingChanged: the setting changed since the version If-Match names; read it again, then decide"
       content:
@@ -24489,6 +24771,13 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Conflict", status: 409, detail: "the proposal is approved: its examples can no longer be decided", reason: "ProposalAlreadyApproved", parameters: []}
+    BodyTooSlow:
+      description: "RequestTooSlow: the body came too slowly to be read; send it again"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Request Timeout", status: 408, detail: "the request came too slowly to be read: send it again", reason: "RequestTooSlow", parameters: []}
     BodyTooLarge:
       description: "RequestTooLarge: the body is longer than Foundry reads"
       content:
@@ -24497,7 +24786,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Payload Too Large", status: 413, detail: "the request is longer than Foundry reads: send less at once", reason: "RequestTooLarge", parameters: []}
     TooManyOpenCalls:
-      description: "TooManyRequests: this client made more than 60,000 calls in a minute to what the API answers without sign-in"
+      description: "TooManyRequests: this client made more than 60,000 calls in a minute, with the same token or none, to what the API answers without sign-in"
       headers:
         "Retry-After":
           $ref: "#/components/headers/RetryAfter"
@@ -24507,7 +24796,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Too Many Requests", status: 429, detail: "too many requests: try again in a moment", reason: "TooManyRequests", parameters: []}
     TeamFolderNotWritable:
-      description: "TeamFolderNotWritable: the .foundry folder of the caller's team space cannot be written, and nothing was"
+      description: "TeamFolderNotWritable: the .foundry folder of the caller's team space cannot be written"
       headers:
         "Retry-After":
           $ref: "#/components/headers/RetryAfter"
@@ -24515,7 +24804,7 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
-          example: {title: "Service Unavailable", status: 503, detail: "the .foundry folder of your team space cannot be written: nothing was written, an operator must let Foundry write there", reason: "TeamFolderNotWritable", parameters: []}
+          example: {title: "Service Unavailable", status: 503, detail: "the .foundry folder of your team space cannot be written: an operator must let Foundry write there, then try again", reason: "TeamFolderNotWritable", parameters: []}
     ArchivedSpacesUnreadable:
       description: "ArchivedSpacesUnreadable: Foundry no longer knows which spaces are archived, so nobody works in any"
       headers:

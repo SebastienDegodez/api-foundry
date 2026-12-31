@@ -181,19 +181,21 @@ internal static class Refusals
     private static string Checks(IEnumerable<string> items) => string.Join(" ; ", items);
 
     /// <summary>
-    /// What the host does not read, said as the entry point says its own refusals: a body too long (<c>RequestTooLarge</c>, 413), a type of
+    /// What the host does not read, said as the entry point says its own refusals: a body that comes too slowly (<c>RequestTooSlow</c>,
+    /// 408), one too long (<c>RequestTooLarge</c>, 413), a type of
     /// content the operation does not read (<c>UnsupportedMediaType</c>, 415), and any other body as a <c>MalformedRequest</c> that names the
     /// field where the reading of the JSON stopped, or else <c>body</c>.
     /// </summary>
     private static RefusalAnswer OfTheHost(BadHttpRequestException unreadable, Language language) => unreadable.StatusCode switch
     {
+        StatusCodes.Status408RequestTimeout => Answer(StatusCodes.Status408RequestTimeout, "RequestTooSlow", [], language),
         StatusCodes.Status413PayloadTooLarge => Answer(StatusCodes.Status413PayloadTooLarge, "RequestTooLarge", [], language),
         StatusCodes.Status415UnsupportedMediaType => Answer(StatusCodes.Status415UnsupportedMediaType, "UnsupportedMediaType", [], language),
         _ => Of(new MalformedRequestException(StoppedAt(unreadable.InnerException as JsonException)), language)!,
     };
 
     /// <summary>The field a JSON path leads to: <c>query[0].name</c> for <c>$.query[0].name</c>.</summary>
-    private static string StoppedAt(JsonException? json) => json?.Path?.TrimStart('$', '.') is { Length: > 0 } field ? field : "body";
+    private static string StoppedAt(JsonException? json) => json?.Path?[1..].TrimStart('.') is { Length: > 0 } field ? field : "body";
 
     /// <summary>
     /// A refusal that names several items: its parameters the leading ones then each item, its detail the reason's text
