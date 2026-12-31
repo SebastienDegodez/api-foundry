@@ -54,6 +54,12 @@ describe('useGrpcMethodViewModel', () => {
     expect(result.current.copied).toBe('command');
     act(() => result.current.copy(command!));
     expect(result.current.copied).toBeNull();
+    await act(async () => written());
+    expect(result.current.copied).toBe('command');
+    rerender({ method: 'Refunds' });
+    expect(result.current.copied).toBeNull();
+    await waitFor(() => expect(result.current.method).not.toBeNull());
+    act(() => result.current.copy(command!));
     rerender({ method: 'WatchRefunds' });
     await act(async () => written());
     expect(result.current.copied).toBeNull();
@@ -72,6 +78,27 @@ describe('useGrpcMethodViewModel', () => {
     expect([result.current.example?.name, result.current.copied]).toEqual(['b', null]);
     rerender({ method: 'B' });
     await waitFor(() => expect(result.current.example?.name).toBe('a'));
+  });
+
+  it('says nothing of the refusal about a method the person left', async () => {
+    const refusals: Record<string, (error: Error) => void> = {};
+    const onRefusal = vi.fn();
+    const api = fakeFoundryApi({ grpcMethod: (_, method) => new Promise((__, reject) => { refusals[method] = reject; }) });
+    const { rerender } = renderHook(({ method }) => useGrpcMethodViewModel({ ...input, api, onRefusal, method }), { initialProps: { method: 'A' } });
+    rerender({ method: 'B' });
+    await act(async () => refusals['A']?.(new FoundryRefusal('404', 'OperationNotFound', ['A'])));
+    expect(onRefusal).not.toHaveBeenCalled();
+  });
+
+  it('writes a text in the clipboard of the browser when no other place is given', async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useGrpcMethodViewModel({ ...input, api }));
+    await waitFor(() => expect(result.current.method).not.toBeNull());
+    await act(async () => result.current.copy(result.current.method!.read!.call[0]!));
+    expect(writeText).toHaveBeenCalledWith(result.current.method!.read!.call[0]!.text);
+    vi.unstubAllGlobals();
   });
 
   it('reports a refusal of Foundry, and one of the clipboard', async () => {
