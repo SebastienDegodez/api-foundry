@@ -398,3 +398,8 @@ Fonctionnalité: Archiver un espace dont les API sont transférées, puis le ré
     Et personne ne peut dire à qui est api-colis
     Quand Nadia tente d'archiver paiements
     Alors elle lit « Foundry ne sait plus quels espaces sont archivés : le journal des archivages ne se lit plus, personne n'y travaille donc. Réessayez ; si cela dure, un opérateur doit le réparer »
+
+  Scénario: un administrateur de l'instance consulte encore un espace archivé
+    Étant donné livraison archivé par Nadia
+    Quand Nadia consulte livraison
+    Alors elle lit « (aucun refus) »

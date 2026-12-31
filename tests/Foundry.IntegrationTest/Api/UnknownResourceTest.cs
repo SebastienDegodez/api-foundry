@@ -20,7 +20,6 @@ public sealed class UnknownResourceTest(FoundryHost host) : IClassFixture<Foundr
     [InlineData("GET", "changes")]
     [InlineData("GET", "subscriptions")]
     [InlineData("POST", "subscriptions", """{"operation":"GET /payments"}""")]
-    [InlineData("DELETE", "subscriptions?operation=GET%20%2Fpayments")]
     [InlineData("GET", "migration-guides")]
     [InlineData("GET", "migration-guides/review")]
     [InlineData("GET", "calendar")]
@@ -34,6 +33,13 @@ public sealed class UnknownResourceTest(FoundryHost host) : IClassFixture<Foundr
     [InlineData("DELETE", "recette")]
     [InlineData("GET", "partners")]
     [InlineData("GET", "partner-mocks")]
+    [InlineData("PUT", "partners/lumen-bank")]
+    [InlineData("DELETE", "partners/lumen-bank")]
+    [InlineData("PUT", "partners/lumen-bank/proposal")]
+    [InlineData("DELETE", "partners/lumen-bank/proposal")]
+    [InlineData("GET", "partner-masks?operation=GET%20%2Fpayments")]
+    [InlineData("PUT", "partner-masks", """{"operation":"GET /payments","masked":true}""")]
+    [InlineData("POST", "sdk-repositories/csharp/initialisation")]
     public Task An_API_the_catalogue_does_not_hold_is_unknown_whatever_is_asked_of_it(string method, string route, string? body = null) =>
         AssertUnknownAsync("ApiNotInCatalogue", method, "/api/portal/apis/acme-absent/" + route, Proposals.TeamSpace, body);
 

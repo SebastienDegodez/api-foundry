@@ -157,6 +157,11 @@ Fonctionnalité: Créer l'espace d'une équipe et le renommer
     Quand Karim, du groupe checkout, demande quelque chose dans l'espace checkout
     Alors elle lit « (aucun refus) »
 
+  Scénario: Un membre agit dans son espace même quand Foundry ne peut plus lire tous les espaces
+    Étant donné des dossiers d'équipe que Foundry ne peut plus lire
+    Quand Karim, du groupe checkout, demande quelque chose dans l'espace checkout
+    Alors elle lit « (aucun refus) »
+
   Plan du Scénario: Une personne étrangère à un espace n'apprend pas s'il existe
     Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25
     Quand Karim, du groupe checkout, demande quelque chose dans l'espace <espace>

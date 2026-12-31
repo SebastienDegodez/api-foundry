@@ -268,6 +268,9 @@ public sealed class SpaceArchivesSteps : IDisposable
     public Task TriesToRestore(string person, string space) =>
         TryAsync(person, () => Port<RestoreTeamSpaceUseCase>().HandleAsync(new RestoreTeamSpaceCommand(NewId(), space, person), Token));
 
+    [When(@"^Nadia consulte (\S+)$")]
+    public Task Consults(string space) => TryAsync("Nadia", () => Port<CheckSpaceKnownUseCase>().HandleAsync(new CheckSpaceKnownQuery(new TeamSpaceId(space)), Token));
+
     [When(@"^Inès tente de lire les espaces archivés$")]
     public Task TriesToList() => TryAsync("Inès", () => ArchivedAsync());
 
