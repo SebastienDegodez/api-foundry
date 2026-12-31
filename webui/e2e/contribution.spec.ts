@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // What Foundry and Microcks add to an API, in the tab « Qualité » of its page under the points of its contract, against the mock
 // of e2e/foundry-api.yaml: acme-orders is read by another team, acme-payments by its owner team, orders-events is an API of
@@ -38,7 +39,7 @@ test.describe('what Foundry and Microcks add', () => {
     await expect(points(page)).toContainText('72% · 76 / 105');
     await expect(added(page).getByRole('list')).toHaveCount(0);
     await page.screenshot({ path: 'e2e-captures/contribution-total-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contribution-total-dark.png', fullPage: true });
   });
@@ -61,7 +62,7 @@ test.describe('what Foundry and Microcks add', () => {
     await expect(added(page).getByRole('list', { name: 'Why this total moved' }).getByRole('listitem'))
       .toHaveText(['2026-12-09 at 10:20 · Foundry or Microcks +20 → +23Examples reviewed by a person for each operation: +3']);
     await page.screenshot({ path: 'e2e-captures/contribution-needs-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contribution-needs-dark.png', fullPage: true });
   });

@@ -1,0 +1,34 @@
+@scope (.agent-link) {
+  p {
+    margin: 0;
+    padding: 0.5em 0.75em;
+  }
+  .copied-part {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.35em 0.75em;
+    align-items: center;
+    margin: 0.25em 0.75em 0.75em;
+  }
+  .part-name {
+    grid-column: 1 / -1;
+    font-size: 0.9em;
+    font-weight: 600;
+  }
+  code {
+    padding: 0.6em 0.75em;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+    background: var(--soft);
+    border-radius: 6px;
+  }
+  .copied-part button {
+    min-height: 44px;
+  }
+  .done {
+    font-weight: 600;
+  }
+  .done:empty {
+    padding: 0;
+  }
+}

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { inDarkColours } from './topBar';
 
 // The tab « Guides » of the page of an API, against the mock of e2e/foundry-api.yaml: acme-payments has two guides and one too long,
 // acme-orders has none. The scenarios are tests/Foundry.UnitTest/Guides/api-guides.feature; Foundry reads the repositories, so
@@ -32,7 +33,7 @@ test.describe('the guides of an API', () => {
     await expect(page.getByRole('region', { name: 'Guides kept from other teams' })).toContainText('Another API of this folder is private: only people who see it read these guides.');
     await expect(page.getByRole('region', { name: 'Guides not shown' })).toContainText('Longer than 200 KB: 03-every-case.md.');
     await page.screenshot({ path: 'e2e-captures/api-guides-light.png', fullPage: true });
-    await page.locator('#theme').click();
+    await inDarkColours(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/api-guides-dark.png', fullPage: true });
 

@@ -1,4 +1,4 @@
-// The page « Pour les agents » (EP-002-S03, FR-206, NFR-04) as pure functions: the accesses an agent the person connects
+// The page « Connecter un agent » (EP-002-S03, FR-206, NFR-04) as pure functions: the accesses an agent the person connects
 // receives, the tools API Foundry MCP exposes, what else an agent reads of the portal, and the command that adds the server
 // to Claude Code. Foundry decides each of them: the page only writes its answer, and never shows a token.
 import type { AgentConnection } from '../../shared/kernel/foundry';

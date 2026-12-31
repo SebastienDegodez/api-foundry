@@ -1,41 +1,59 @@
 @scope (section.overview > section.zone.waiting) {
-  .waiting,
-  :scope.waiting {
+  :scope {
+    max-width: 45em;
+    overflow: hidden;
+  }
+  .first {
     display: flex;
     flex-wrap: wrap;
     gap: 1em;
     align-items: center;
     justify-content: space-between;
-    padding: 1em 1.25em;
-    background: var(--banner);
-    border-color: var(--banner-line);
+    padding: 1.25em;
   }
-  h2 {
+  h3 {
     margin: 0;
     color: var(--ink);
-    font-size: 1.2em;
-    font-weight: 600;
+    font-size: 1.3em;
+    font-weight: 700;
   }
   p {
+    margin: 0.25em 0 0;
+  }
+  ul {
+    list-style: none;
     margin: 0;
+    padding: 0;
   }
-  .waiting-text {
-    flex: 1 1 22em;
+  li button {
+    display: flex;
+    gap: 1em;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5em 1.25em;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
   }
-  .tile {
-    display: grid;
-    min-width: 9em;
-    padding: 0.75em 1em;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
+  li button:hover {
+    background: var(--soft);
   }
-  .tile strong {
-    font-size: 1.5em;
-    line-height: 1.2;
+  li button:hover span {
+    text-decoration: underline;
   }
-  .tile span {
+  li button:focus-visible {
+    outline-offset: -3px;
+  }
+  .note {
+    margin: 0;
+    padding: 0.75em 1.25em;
+    border-top: 1px solid var(--line);
     color: var(--muted);
-    font-size: 0.85em;
   }
 }

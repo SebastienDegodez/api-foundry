@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
+import { entryOf } from './menu';
 
 // « Quality », the findings of the audit (those for the agents are in quality-agents.spec.ts, those of the traffic in traffic.spec.ts), against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
 // example, served whatever the request. So the audits read are always the three Acme Payments contracts (the first one
@@ -8,7 +9,6 @@ import { expect, test } from './a11ylint';
 // addresses are the ones the HTTP API contract names.
 
 const KEY = 'git:contracts/payments.yaml';
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
 const screenOf = (page: Page) => page.getByRole('tabpanel', { name: 'Findings' });
 const contracts = (page: Page) => page.getByRole('region', { name: 'Contracts', exact: true });
 const rows = (page: Page) => contracts(page).getByRole('button');
@@ -23,8 +23,8 @@ test.describe('standalone Quality, the audit', () => {
   });
 
   test('is an entry of the navigation that counts the findings of the audit, for the agents and of the traffic', async ({ page }) => {
-    await page.goto('/');
-    const entry = nav(page).getByRole('button', { name: /^Quality/ });
+    await page.goto('/#overview');
+    const entry = entryOf(page, 'Quality');
     await expect(entry).toHaveText(/11$/);
     await entry.click();
     await expect(entry).toHaveAttribute('aria-current', 'page');
@@ -110,7 +110,7 @@ test.describe('standalone Quality, the audit', () => {
     await expect(screenOf(page)).toContainText('Ruleset: acme-payments v3');
     await expect(screenOf(page)).not.toContainText('Disabled in');
     await expect(screenOf(page)).not.toContainText('did not answer');
-    await expect(nav(page).getByRole('button', { name: /^Quality/ })).toHaveText(/10$/);
+    await expect(entryOf(page, 'Quality')).toHaveText(/10$/);
     await expect(page.getByRole('button', { name: 'Run audit' })).toBeEnabled();
   });
 

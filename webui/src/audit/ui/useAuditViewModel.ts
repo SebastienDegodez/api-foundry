@@ -32,6 +32,8 @@ export type AuditViewModelInput = {
   labels: Labels;
   // The contract another screen leads here for; the first one otherwise.
   opening?: { name: string; version: string } | null | undefined;
+  // The type another screen leads here for: the filter starts on it, and shows every type when it has no finding.
+  openingType?: string | null | undefined;
   // The findings the audit does not make, kept by the caller, and what it could not read of them.
   others?: OtherFindings[] | undefined;
   notices?: string[] | undefined;
@@ -120,13 +122,14 @@ export const FIX = 'fix';
 const NO_OTHERS: OtherFindings[] = [];
 const lineOf = (key: string) => `finding ${key}`;
 
-export const useAuditViewModel = ({ api, labels, opening, others = NO_OTHERS, notices = [], onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
+export const useAuditViewModel = ({ api, labels, opening, openingType = null, others = NO_OTHERS, notices = [], onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onAudited, onRefusal });
   useLayoutEffect(() => {
     notify.current = { onAudited, onRefusal };
   }, [onAudited, onRefusal]);
   const openingNow = useRef(opening);
+  const openingTypeNow = useRef(openingType);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -142,7 +145,7 @@ export const useAuditViewModel = ({ api, labels, opening, others = NO_OTHERS, no
   const [switching, setSwitching] = useState(false);
   const [previewing, setPreviewing] = useState<CorrectionPreview | null>(null);
   const [examining, setExamining] = useState<string | null>(null);
-  const [wantedType, setWantedType] = useState<TypeFilter>(null);
+  const [wantedType, setWantedType] = useState<TypeFilter>(openingType);
   const [reading, setReading] = useState(Boolean(opening));
   const { nodeOf, focusOn } = useFocus();
 
@@ -244,7 +247,7 @@ export const useAuditViewModel = ({ api, labels, opening, others = NO_OTHERS, no
     setSwitching(false);
     setPreviewing(null);
     setExamining(null);
-    setWantedType(null);
+    setWantedType(openingTypeNow.current);
     setReading(Boolean(openingNow.current));
     api.auditOverview().then(
       answer => {

@@ -20,7 +20,7 @@ The script starts Foundry, Keycloak and Microcks if they are not up.
 
 ## 3. Generate without AI
 
-The team of `karim` has no AI. Sign in as `karim` (password `karim-password`) and open **Generate**. Give the file of
+The team of `karim` has no AI. Sign in as `karim` (password `karim-password`) and open **Examples**. Give the file of
 step 2 as the contract, then click **Generate examples**. The price is `1.00` and its origin is `generator`.
 
 ## 4. Generate with AI
