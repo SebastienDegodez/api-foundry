@@ -34,7 +34,7 @@ export function proposers(labels: Labels, changes: Pick<PreviewChange, 'algorith
 }
 
 // The status of a file that would leave (zone 2): added when the target holds none of its lines, modified otherwise.
-export function fileStatus(file: Pick<PreviewFile, 'removedLines'> & { diff: { kind: string }[] }): 'added' | 'modified' {
+export function fileStatus(file: Pick<PreviewFile, 'path' | 'removedLines'> & { diff: { kind: string }[] }): 'added' | 'modified' | 'replaced' {
   return file.removedLines === 0 && file.diff.every(line => line.kind === 'added') ? 'added' : 'modified';
 }
 

@@ -309,9 +309,19 @@ public sealed partial class GrpcExamplesSteps
         Assert.Equal([Examples, Dispatchers], Assert.Single(forge.Opened()).Files().Select(file => file.Path));
     }
 
-    [Then("elle prévient que le fichier des dispatchers remplace celui que le dépôt aurait déjà")]
-    public void TheDispatchersReplace() => Assert.Contains(
-        "refundservice-v1.metadata.yaml` replaces the file of the same name the repository may already hold", Assert.Single(forge.Opened()).Description().Body.Value, StringComparison.Ordinal);
+    [Then("elle prévient que le fichier des dispatchers remplace celui que le dépôt aurait déjà, avec tout ce qu'il porte")]
+    public void TheDispatchersReplace()
+    {
+        Assert.Contains("refundservice-v1.metadata.yaml` replaces the file of the same name the repository may already hold", Assert.Single(forge.Opened()).Description().Body.Value, StringComparison.Ordinal);
+        Assert.Equal("remplace le fichier du même nom que le dépôt aurait déjà, avec tout ce qu'il porte (labels, dispatchers, autres opérations) : reprenez-y ce que l'équipe a écrit", French.Text("pr.replaces"));
+    }
+
+    [Then("l'écran le dit avant l'ouverture, et dit de fusionner à la main le fichier du ZIP")]
+    public static void TheScreenSaysItReplaces()
+    {
+        Assert.Equal("Si le dépôt a déjà refund.metadata.yaml, la pull request le remplace avec tout ce qu'il porte : labels, dispatchers, autres opérations. Foundry ne lit pas le dépôt. Pour les garder, téléchargez le ZIP et fusionnez ce fichier à la main.", French.Text("ui.preview.replaces", "refund.metadata.yaml"));
+        Assert.EndsWith("Si votre dépôt a déjà un fichier .metadata.yaml, fusionnez à la main celui du ZIP : la pull request, elle, le remplace en entier.", French.Text("ui.generate.grpc.dispatcher"), StringComparison.Ordinal);
+    }
 
     [Then(@"^le dispatcher livré de « ([^»]+) » choisit entre « ([^»]+) »$")]
     public void TheDispatcherChooses(string operation, string examples) =>
@@ -420,7 +430,7 @@ public sealed partial class GrpcExamplesSteps
     public void TheSyntaxIsRefused()
     {
         Assert.Equal("ProtoSyntaxNotImported", refusal?.Message);
-        Assert.Contains("Microcks n'importe qu'un fichier .proto dont une ligne commence par « syntax = \"proto3\" »", French.Text("ProtoSyntaxNotImported"), StringComparison.Ordinal);
+        Assert.Contains("Microcks n'importe qu'un fichier .proto dont une ligne commence par « syntax = \"proto3\"; »", French.Text("ProtoSyntaxNotImported"), StringComparison.Ordinal);
     }
 
     [Then("aucun exemple n'est proposé")]

@@ -159,6 +159,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
       | syntax = "proto2";                       |
       | syntax = 'proto3';                       |
       | syntax  =  "proto3" ;                    |
+      | syntax = "proto3" ;                      |
       | syntax = "proto2"; // syntax = "proto3"; |
 
   @AC-03 @edge-case
@@ -224,7 +225,8 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     And elle ouvre la pull request
     Then les contrôles de la livraison sont passés
     And la pull request porte le fichier des exemples et celui des dispatchers
-    And elle prévient que le fichier des dispatchers remplace celui que le dépôt aurait déjà
+    And elle prévient que le fichier des dispatchers remplace celui que le dépôt aurait déjà, avec tout ce qu'il porte
+    And l'écran le dit avant l'ouverture, et dit de fusionner à la main le fichier du ZIP
     And le fichier livré donne la ville « Metz » à « nominal » de « CreateRefund »
     And le fichier livré ne garde pas « equivalence.partitions reason REFUND_REASON_DAMAGED » de « CreateRefund »
     And le dispatcher livré de « CreateRefund » choisit entre « equivalence.partitions reason REFUND_REASON_UNSPECIFIED, nominal »

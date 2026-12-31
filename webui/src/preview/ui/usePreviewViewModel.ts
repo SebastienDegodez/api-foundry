@@ -52,6 +52,8 @@ export type PreviewViewModel = {
   refused: string | null;
   // Why the pull request is not offered: its repository refused, nothing to open yet, or a failing check.
   banner: { id: string; reason: 'refused' | 'unavailable' | 'blocked'; alert: boolean; text: string } | null;
+  // The file of dispatchers the pull request replaces when the repository already holds it, said before it is opened.
+  replaces: string | null;
   chips: { proposedBy: string; noAi: boolean };
   target: {
     value: string;
@@ -331,6 +333,7 @@ export const usePreviewViewModel = ({
     opened: opened ? { address: opened.address } : null,
     refused: refused ? refusalText(labels, refused) : null,
     banner: blocker,
+    replaces: null,
     chips: { proposedBy: algorithms.join(' · ') || '—', noAi: noAi(preview?.checks.checks ?? []) },
     target: repositories?.length
       ? {

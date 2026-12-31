@@ -35,9 +35,13 @@ describe('the checks before delivery', () => {
 
 describe('the files and checks of the preview', () => {
   it('tells an added file from a modified one', () => {
-    expect(fileStatus({ removedLines: 0, diff: [{ kind: 'added' }] })).toBe('added');
-    expect(fileStatus({ removedLines: 0, diff: [{ kind: 'unchanged' }, { kind: 'added' }] })).toBe('modified');
-    expect(fileStatus({ removedLines: 2, diff: [{ kind: 'removed' }] })).toBe('modified');
+    expect(fileStatus({ path: 'a.examples.yaml', removedLines: 0, diff: [{ kind: 'added' }] })).toBe('added');
+    expect(fileStatus({ path: 'a.examples.yaml', removedLines: 0, diff: [{ kind: 'unchanged' }, { kind: 'added' }] })).toBe('modified');
+    expect(fileStatus({ path: 'a.examples.yaml', removedLines: 2, diff: [{ kind: 'removed' }] })).toBe('modified');
+  });
+
+  it('never calls the file of dispatchers added: it replaces the one the repository may hold, which Foundry does not read', () => {
+    expect(fileStatus({ path: 'examples/refund.metadata.yaml', removedLines: 0, diff: [{ kind: 'added' }] })).toBe('replaced');
   });
 
   it('counts each operation of the changes once', () => {
