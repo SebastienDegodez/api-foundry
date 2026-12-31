@@ -7,6 +7,8 @@
 // of a flow without contract: previewed with its checks, then downloaded as previewed. An API the search of the top
 // bar found (picked) is chosen as soon as Microcks listed it, among all its APIs.
 // Zone 3 lists each API Microcks serves with its protocol, from the catalogue of the portal, five rows a page.
+// A technique whose algorithm the team switched off is shown unchecked and not selectable (E1.12); while the algorithms
+// are not read, every technique is offered.
 // « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
 // already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
 // The contract of an events API (AsyncAPI, E1.11) gets the examples of its messages, a GraphQL schema those of its queries
@@ -163,7 +165,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const [described, setDescribed] = useState<ContractOverview | null>(null);
   const [ready, setReady] = useState(false);
   const [chosenTechniques, setChosenTechniques] = useState(PROTOCOL_TECHNIQUES);
-  // The techniques the team stopped, asked with the first contract that is not REST.
+  // The techniques the team stopped.
   const [off, setOff] = useState<string[]>([]);
   const [kind, setKind] = useState('contract-examples');
   const [flows, setFlows] = useState<string[]>([]);
@@ -196,8 +198,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const checking = !notRest && scenarioFiles.some(entry => entry.state === 'checking');
   const source = contractSource(chosenApi, contractFile);
   const techniques = chosenTechniques[protocol];
-  const stoppedTechniques = notRest ? off : [];
-  const techniqueCodes = asked(techniques, stoppedTechniques);
+  const techniqueCodes = asked(techniques, off);
 
   // Each check carries its own number: only the answer of the latest check of a file replaces it, never one sent for
   // an earlier contract.
@@ -382,17 +383,17 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
     };
   }, [api, labelsRead]);
 
-  // Said once a contract that is not REST is chosen; unread, the techniques stay as they are.
+  // Said as soon as the screen opens; unread, the techniques stay as they are.
   useEffect(() => {
-    if (!notRest) {
+    if (!labelsRead) {
       return;
     }
     let current = true;
-    api.algorithms().then(read => current && setOff(stopped(read.algorithms)), () => undefined);
+    api.algorithms().then(read => current && setOff(stopped(read.algorithms))).catch(() => undefined);
     return () => {
       current = false;
     };
-  }, [api, notRest]);
+  }, [api, labelsRead]);
 
   // Every team's APIs: the table says what each protocol holds in Microcks, not what the person may change.
   useEffect(() => {
@@ -512,7 +513,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       toggle: toggleScenario
     },
     techniques: {
-      items: techniqueRows(label, techniques, stoppedTechniques),
+      items: techniqueRows(label, techniques, off),
       toggle: code => setChosenTechniques(current => ({ ...current, [protocol]: toggled(current[protocol], code) })),
       toKnow: toKnow(label, protocol),
       toKnowLabel: notRest ? label(`ui.generate.${protocol}.leftOut`) : '',

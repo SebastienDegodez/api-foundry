@@ -36,7 +36,7 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
         var dispatchers = await ExampleGenerations.DispatchersAsync(metadataWriter, contract.Api, plan, cancellationToken);
         return new PipelineExamples(
-            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, [.. files, .. dispatchers]), contract)
+            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, settings.Disabled, [.. files, .. dispatchers]), contract)
         {
             Dispatchers = DispatchersViewModel.Of(plan, design.Unreachable()),
         };

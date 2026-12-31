@@ -14,10 +14,13 @@ namespace Foundry.Application.Design;
 /// of PRD §9, the team's dictionaries at rank 3 and its generators drawing from the seeded draws, gets the gaps of the design
 /// filled by the gap filling (rank 6, E4.4, E4.5), writes them as the API's APIExamples file and submits the file, one review
 /// item per example with its values and their origins (E1.8), what no technique could cover, the design notices and a note
-/// for each dictionary whose field the contract lacks (<c>UnusedDictionary</c>, story #55) as a proposal.
+/// for each dictionary whose field the contract lacks (<c>UnusedDictionary</c>, story #55) and for each selected technique the
+/// team switched off (<c>DisabledTechnique</c>, E1.12) as a proposal.
 /// </summary>
 internal static class ExampleGenerations
 {
+    private const string DisabledTechnique = "DisabledTechnique";
+
     internal static ExampleDesigner DesignerOf(GenerateExamplesQuery command, IExampleContract contract, AlgorithmCatalog catalog, GenerationSettings settings) =>
         catalog.DesignerFor(contract.Selected(command.Techniques), settings.Disabled);
 
@@ -27,7 +30,8 @@ internal static class ExampleGenerations
             .With(TeamDictionaryDrafts.Memory(settings, draws));
 
     internal static ProposedExamples Submission(
-        GenerateExamplesQuery command, IExampleContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, ValueList<SubmittedFile> files) =>
+        GenerateExamplesQuery command, IExampleContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, DisabledAlgorithms disabled,
+        ValueList<SubmittedFile> files) =>
         new(
             command.ProposalId,
             command.TeamSpaceId,
@@ -38,8 +42,11 @@ internal static class ExampleGenerations
             [.. design.Examples.Stream().Select(ExampleDrafts.Draft)],
             [.. design.Gaps().Select(Draft)],
             [.. design.Notices().Select(Notice)],
-            TeamDictionaryDrafts.UnusedIn(dictionaries, contract),
+            [.. TeamDictionaryDrafts.UnusedIn(dictionaries, contract), .. LeftOut(contract.Selected(command.Techniques), disabled)],
             new SubmittedFile(command.Contract.Name, command.Contract.Content));
+
+    private static IEnumerable<ProposalNoteDraft> LeftOut(IReadOnlyList<Technique> selected, DisabledAlgorithms disabled) =>
+        AlgorithmCatalog.LeftOut(selected, disabled).Select(technique => new ProposalNoteDraft(DisabledTechnique, new ValueList<string>(new[] { technique.Text })));
 
     private static CoverageGapDraft Draft(CoverageGap gap) =>
         new(gap.Operation(), gap.Field(), gap.Label().Technique.Text, gap.Label().Algorithm(), gap.Reason().Text());

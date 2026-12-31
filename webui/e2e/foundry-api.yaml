@@ -2586,6 +2586,7 @@ paths:
                       "ui.preview.title": "Title",
                       "ui.preview.why": "Why each change",
                       "ui.proposalNote.AutomaticAcceptanceWithdrawn": "withdrawal of {0} · {1}, auto-accepted by the team rule in proposal {2}: open its pull request to remove the example",
+                      "ui.proposalNote.DisabledTechnique": "{0} did not run: your team switched it off",
                       "ui.proposalNote.MaskedValuesWithoutSeed": "masked values kept to complete: the team space has no seed (foundry.seed) to draw their replacement",
                       "ui.proposalNote.ScenarioWithoutExample": "scenario {0}: linked, but gives no example",
                       "ui.proposalNote.UncoveredScenario": "scenario {0}: linked to no operation of the contract",

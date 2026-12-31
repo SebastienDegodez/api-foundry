@@ -592,7 +592,10 @@ export const useReviewViewModel = ({
     })),
     thresholdInvalid: proposal?.thresholdInvalid ? label('ui.review.score.thresholdInvalid', proposal.threshold) : null,
     rows: visible.map(rowOf),
-    proposalNotes: (proposal?.notes ?? []).map(note => label(`ui.proposalNote.${note.reason}`, ...note.parameters)),
+    // The note of a switched-off technique carries its code: it is written by the name the person reads.
+    proposalNotes: (proposal?.notes ?? []).map(note => label(`ui.proposalNote.${note.reason}`, ...(note.reason === 'DisabledTechnique'
+      ? note.parameters.map(code => techniqueLabel(labels, code))
+      : note.parameters))),
     notices: (proposal?.notices ?? []).map(notice => label('ui.notice', notice.operation, notice.message)),
     uncovered: {
       heading: label('ui.uncovered.count', proposal?.uncovered.length ?? 0),

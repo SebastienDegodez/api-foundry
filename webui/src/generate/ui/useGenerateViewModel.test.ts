@@ -114,8 +114,6 @@ describe('useGenerateViewModel', () => {
       const algorithms = vi.fn(async () => ({ algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'OFF' as const }], ignored: [] }));
       const generate = vi.fn(async () => proposal('p1'));
       const hook = events({ algorithms, generate });
-      await choose(hook, '0');
-      expect(algorithms).not.toHaveBeenCalled();
       await choose(hook, '1');
       await waitFor(() => expect(hook.result.current.techniques.items[1]).toMatchObject({ checked: false, off: 'ui.generate.techniques.off' }));
       expect(hook.result.current.pipelineCommand).not.toContain('boundary-values');
@@ -648,6 +646,52 @@ describe('useGenerateViewModel', () => {
       expect(hook.result.current.protocols.page).toBe(1);
       act(() => hook.result.current.turnProtocolPage(-1));
       expect(hook.result.current.protocols.page).toBe(0);
+    });
+  });
+
+  describe('the techniques the team switched off', () => {
+    const algorithmsWithBoundaryValuesOnAndOthers = (state: 'ON' | 'OFF') => ({
+      algorithms: [
+        { algorithm: 'equivalence.partitions', version: 1, state },
+        { algorithm: 'boundary.values', version: 1, state: 'ON' as const },
+        { algorithm: 'state.transitions', version: 1, state }
+      ],
+      ignored: []
+    });
+    const techniqueStates = (hook: ReturnType<typeof setup>) =>
+      hook.result.current.techniques.items.map(item => [item.code, item.checked, item.off !== null]).slice(2);
+
+    it('are unchecked, not selectable and left out of the generation and of the pipeline command', async () => {
+      let answer = (_: ReturnType<typeof algorithmsWithBoundaryValuesOnAndOthers>) => {};
+      const generate = vi.fn(async () => proposal('p1'));
+      const hook = setup({ algorithms: () => new Promise(resolve => (answer = resolve)), generate });
+      await choose(hook);
+      act(() => hook.result.current.techniques.toggle('boundary-values'));
+      act(() => hook.result.current.techniques.toggle('equivalence-partitions'));
+      await act(async () => answer(algorithmsWithBoundaryValuesOnAndOthers('OFF')));
+
+      expect(techniqueStates(hook)).toEqual([
+        ['boundary-values', true, false],
+        ['equivalence-partitions', false, true],
+        ['state-transitions', false, true]
+      ]);
+      expect(hook.result.current.pipelineCommand).not.toContain('equivalence-partitions');
+      await act(async () => hook.result.current.actions.generate());
+      expect(generate).toHaveBeenCalledWith(expect.anything(), ['nominal', 'declared-error', 'boundary-values'], false);
+    });
+
+    it('are offered as before when the algorithms cannot be read', async () => {
+      const algorithms = vi.fn(async () => { throw new FoundryRefusal('Down', 'Unavailable', []); });
+      const hook = setup({ algorithms });
+      await apisListed(hook);
+      await waitFor(() => expect(algorithms).toHaveBeenCalled());
+
+      expect(techniqueStates(hook)).toEqual([
+        ['boundary-values', false, false],
+        ['equivalence-partitions', false, false],
+        ['state-transitions', false, false]
+      ]);
+      expect(hook.onRefusal).not.toHaveBeenCalled();
     });
   });
 });

@@ -21,17 +21,19 @@ Activate the repository's Git hooks once after checkout:
 git config core.hooksPath .githooks
 ```
 
-`pre-push` runs `dotnet format Foundry.slnx --verify-no-changes`; never bypass it.
+`pre-push` runs `dotnet format Foundry.slnx --verify-no-changes --exclude-diagnostics IL2026 IL3050`; never bypass it.
 
 ## Validate changes
 
 Format C# sources before committing (`.editorconfig` holds the rules), then build and test:
 
 ```shell
-dotnet format Foundry.slnx
+dotnet format Foundry.slnx --exclude-diagnostics IL2026 IL3050
 dotnet build Foundry.slnx -c Release
 dotnet test --solution Foundry.slnx -c Release
 ```
+
+`dotnet format` reads Map calls without the replacement the ASP.NET Core Request Delegate Generator makes at build time; the build and the Native AOT job still refuse both warnings.
 
 Production projects are Native AOT compatible and every warning is an error. Check that the entry points still publish
 with Native AOT, without a trimming or AOT warning, and run the Native AOT check (`tests/Foundry.AotCheck`):

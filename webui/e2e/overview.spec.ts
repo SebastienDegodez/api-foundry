@@ -50,6 +50,15 @@ test.describe('standalone Overview', () => {
     await expect(chosenType(page)).toHaveText('All 11');
   });
 
+  test('places the deliveries beside what waits, without an empty space on a computer', async ({ page }) => {
+    await page.goto('/#overview');
+    await expect(waitingOf(page)).toBeVisible();
+    const waiting = (await waitingOf(page).boundingBox())!;
+    const deliveries = (await page.getByRole('region', { name: 'Deliveries' }).boundingBox())!;
+    expect(Math.abs(deliveries.y - waiting.y)).toBeLessThanOrEqual(1);
+    expect(deliveries.x - (waiting.x + waiting.width)).toBeLessThanOrEqual(24);
+  });
+
   test('AC-03 says in one sentence that nothing waits', async ({ page }) => {
     await nothingWaits(page);
     await page.goto('/#overview');

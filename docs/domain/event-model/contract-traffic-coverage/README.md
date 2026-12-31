@@ -2,7 +2,7 @@
 
 A contract and its traffic cover each other in two directions (E2.18): an operation the contract documents that nobody called while the traffic was kept, and an operation or a query parameter the callers use that the contract does not document. Foundry lists both for each contract a team owns or shares, from the traffic of its flows, so that its owner sees what her contract does not say and what the traffic has not exercised yet. An operation nobody called is shown « not observed », never as a divergence nor as an alert (E2.10): nobody can tell from silence that it is gone. No score, no percentage (principle 7).
 
-Contexts: [Test design](../design.md) (the coverage of each contract), [Traffic observation](../traffic.md) (the exchanges, unchanged; the window they cover). Tactical design: [design.md](../../../architecture/design.md) § Contract coverage by traffic, [traffic.md](../../../architecture/traffic.md) § Use cases. PRD: E2.18, E2.10, E2.4, E2.8, E2.12, E2.13, §11 Isolation and Données, principle 7, §19 (Contract vs traffic, zone 3; Overview, zone 6).
+Contexts: [Test design](../design.md) (the coverage of each contract), [Traffic observation](../traffic.md) (the exchanges, unchanged; the window they cover). Tactical design: [design.md](../../../architecture/design.md) § Contract coverage by traffic, [traffic.md](../../../architecture/traffic.md) § Use cases. PRD: E2.18, E2.10, E2.4, E2.8, E2.12, E2.13, §11 Isolation and Données, principle 7, §19 (Contract vs traffic, zone 3).
 
 ```mermaid
 timeline
