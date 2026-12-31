@@ -54,6 +54,33 @@ public sealed class MessageChecksTest
     public void An_example_that_names_no_message_is_not_judged() =>
         Assert.Empty(Findings(DeliveryCheck.BodiesConform, Created, "elsewhere", "payload: {amount: 5000}"));
 
+    [Theory]
+    [InlineData("properties: {a: {type: string}}, additionalProperties: false", "{a: x}", "")]
+    [InlineData("properties: {a: {type: string}}, additionalProperties: false", "{a: x, b: y}", "payload.b")]
+    [InlineData("additionalProperties: {type: integer}", "{b: 1}", "")]
+    [InlineData("additionalProperties: {type: integer}", "{b: y}", "payload.b")]
+    [InlineData("properties: {a: {const: x}}", "{a: y}", "payload.a")]
+    [InlineData("properties: {a: {const: x, enum: [x, y]}}", "{a: y}", "payload.a")]
+    [InlineData("properties: {a: {enum: [x, y], const: x}}", "{a: y}", "payload.a")]
+    public void What_the_contract_says_of_other_properties_and_constants_is_held(string rules, string payload, string refused) =>
+        Assert.Equal(refused, Refused($"payload: {{type: object, {rules}}}", $"payload: {payload}"));
+
+    [Fact]
+    public void A_header_written_without_value_is_held_as_an_empty_text() =>
+        Assert.Equal("headers.trace", Refused("headers: {type: object, properties: {trace: {type: string, minLength: 1}}}, payload: {type: object}", "headers: {trace: null}, payload: {}"));
+
+    [Fact]
+    public void A_header_whose_rule_cannot_be_evaluated_is_not_refused() =>
+        Assert.Equal(string.Empty, Refused("headers: {type: object, properties: {trace: {type: string, pattern: '('}}}, payload: {type: object}", "headers: {trace: x}, payload: {}"));
+
+    private static string Refused(string declared, string message)
+    {
+        var contract = new ContractDocument("orders-events.yaml",
+            "asyncapi: 2.6.0\ninfo: {title: orders-events, version: 1.0.0}\nchannels: {orders: {subscribe: {message: {name: M, " + declared + "}}}}\n");
+        var report = new ParsedDeliveryChecks().Check(Candidate(contract, "SUBSCRIBE orders", "M nominal", message));
+        return string.Join(", ", report.Results().Single(result => result.Check == DeliveryCheck.BodiesConform).Findings.Select(finding => finding.Detail()));
+    }
+
     private static ValueList<CheckFinding> Findings(DeliveryCheck check, string operation, string example, string message) =>
         Check(operation, example, message).Results().Single(result => result.Check == check).Findings;
 
