@@ -147,6 +147,8 @@ public sealed class CatalogueResponseTimeTest
     /// </summary>
     private sealed class StoppedMicrocksHost(string decisions, string microcks, string? database) : FoundryHost
     {
+        protected override bool Witnessed => false;
+
         protected override IReadOnlyDictionary<string, string> Settings => database is null
             ? Common()
             : new Dictionary<string, string>(Common())
