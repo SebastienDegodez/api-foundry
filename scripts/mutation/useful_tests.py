@@ -22,8 +22,8 @@ tests cover which file, so:
 
 Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one (for
 an internal type, which few tests name, also those that cover a file of the project that uses it), and those of a changed
-test file (the scenarios that use a file of steps, the tests that name a helper), unless its comments alone changed since
-<commit>. A few rows of a test of hundreds that cover a file the others do not are left out unless they kill something there: Stryker counts a test that hangs as
+test file (the scenarios that use a file of steps, the tests that name a helper), unless its documentation (///) alone
+changed since <commit>. A few rows of a test of hundreds that cover a file the others do not are left out unless they kill something there: Stryker counts a test that hangs as
 covering everything, and the filter, which goes by method, would bring back every row. <list> is what the test assembly prints with
 `-list full/json -preEnumerateTheories`; an id depends on the path of the assembly, so the report of CI is recognised in CI.
 The mutants: every one of a changed source file; in the other files, those whose verdict a changed test may change, as the
@@ -53,7 +53,6 @@ UNDETECTED = {"Survived", "NoCoverage"}
 GAP = "\0"
 GROUPS = (r"(?<!\\)\((?:\\.|[^()\\])*\)", r"(?<!\\)\[(?:\\.|[^\]\\])*\]", r"\{[^{}]*\}")  # of a step pattern
 NO_CODE = re.compile(r"""//.*|/\*[\s\S]*?\*/|("{3,})[\s\S]*?\1|@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'""")  # comments, then the forms of a text
-COMMENT = ("//", "/*")
 BROAD = 0.1  # covered by more than this share of the tests (shared or static code): only its killers tell something
 MANY_ROWS = 100  # a test of so many rows (one per seed) runs the same code in each
 STRAY = 0.1  # under this share of its rows, those that cover a file do not tell that the test uses it
@@ -84,13 +83,9 @@ def text_of(root, path):
         return text.read()
 
 
-def code_of(text):
-    """The words of a C# text and its literals as they are written, without its comments nor its layout."""
-    words, end = [], 0
-    for match in NO_CODE.finditer(text):
-        words += text[end:match.start()].split() + ([] if match[0].startswith(COMMENT) else [match[0]])
-        end = match.end()
-    return words + text[end:].split()
+def without_documentation(text):
+    """The lines of a C# text without those of its documentation (///), the only comments told apart from a text with certainty."""
+    return [line for line in text.splitlines() if not line.lstrip().startswith("///")]
 
 
 def text_at(base, path):
@@ -99,11 +94,11 @@ def text_at(base, path):
     return shown.stdout.decode("utf-8-sig") if shown.returncode == 0 else None
 
 
-def without_comments_alone(changed, root, before):
-    """The changed paths without the C# files of Foundry.UnitTest whose comments alone changed: they run as they did."""
+def without_documentation_alone(changed, root, before):
+    """The changed paths without the C# files of Foundry.UnitTest whose documentation alone changed: they run as they did."""
     def same(path):
         old = before(path) if path.startswith(UNIT) and path.endswith(".cs") else None
-        return old is not None and code_of(old) == code_of(text_of(root, path))
+        return old is not None and without_documentation(old) == without_documentation(text_of(root, path))
     return [path for path in changed if not same(path)]
 
 
@@ -430,7 +425,7 @@ def main(argv=None):
         for option in ("--tests", "--config", "--output"):
             command.add_argument(option, required=True, type=repository_path)
     commands.choices["select"].add_argument("--project", required=True, choices=("Foundry.Domain", "Foundry.Application"))
-    commands.choices["select"].add_argument("--base", help="commit the change starts from: a test file whose comments alone changed since is left out")
+    commands.choices["select"].add_argument("--base", help="commit the change starts from: a test file whose documentation (///) alone changed since is left out")
     commands.choices["doubts"].add_argument("--mutate", required=True, type=repository_path, help="the mutants to test again, one span per line")
     commands.choices["doubts"].add_argument("report", type=repository_path, help="report of the run")
     command = commands.add_parser("owned")
@@ -469,7 +464,7 @@ def main(argv=None):
         print(f"{arguments.project}: the report of main is not about the tests of this build, every test runs.")
         return EVERY_TEST
     if arguments.base:
-        changed = without_comments_alone(changed, REPOSITORY, lambda path: text_at(arguments.base, path))
+        changed = without_documentation_alone(changed, REPOSITORY, lambda path: text_at(arguments.base, path))
     selected = select(report, changed, tests, REPOSITORY, arguments.project)
     if not selected and sources_of(arguments.project, changed):
         print(f"{arguments.project}: no known test covers the change, every test runs.")
