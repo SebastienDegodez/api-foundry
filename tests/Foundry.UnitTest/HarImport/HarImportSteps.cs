@@ -68,7 +68,7 @@ public sealed class HarImportSteps
         trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources, new NoGraphQlTraffic(), Contributor.OfTheTeam);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficSources, new NoGraphQlTraffic(), new WrittenExamples(),
+            new TrafficCandidateSources(trafficSources, new NoGraphQlTraffic()), new WrittenExamples(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
     }
 

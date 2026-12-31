@@ -18,8 +18,7 @@ namespace Foundry.Application.Design;
 /// exchange matches the API, and with <c>ApiOwnedByAnotherTeam</c> for another team's API (API ownership rule).
 /// </summary>
 public sealed class ProposeTrafficExamplesUseCase(
-    ITrafficDesignSources sources,
-    IGraphQlTrafficSources graphQl,
+    ITrafficCandidateSources sources,
     IApiExamplesWriterGateway apiExamplesWriter,
     IGenerationSettings generationSettings,
     IDrawSource draws, IUserAuthorization authorization)
@@ -29,7 +28,7 @@ public sealed class ProposeTrafficExamplesUseCase(
     public async ValueTask<ProposedExamples> HandleAsync(ProposeTrafficExamplesQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireChange(query.TeamSpaceId, query.Api.Name);
-        var api = (await TrafficReads.Of(sources).CandidatesAsync(query.TeamSpaceId, graphQl.Asked, GraphQlTrafficReads.Of(graphQl), cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(query.Api))
+        var api = (await TrafficReads.Of(sources.Rest).CandidatesAsync(query.TeamSpaceId, sources.GraphQl.Asked, GraphQlTrafficReads.Of(sources.GraphQl), cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(query.Api))
             ?? throw new TrafficCandidatesNotFoundException(query.Api);
         api.Owner.RequireChangeBy(query.TeamSpaceId, api.Api);
         var observed = api.Cases;

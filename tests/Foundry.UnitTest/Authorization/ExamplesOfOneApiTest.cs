@@ -64,7 +64,7 @@ public sealed class ExamplesOfOneApiTest
 
     [Fact]
     public async Task The_examples_of_the_traffic_are_refused_to_a_reader_of_the_API_before_the_traffic_is_read() =>
-        await Assert.ThrowsAsync<ReaderMayNotChangeException>(() => new ProposeTrafficExamplesUseCase(null!, null!, null!, null!, new SeededDrawSource(), ReaderGiven("Acme Refunds"))
+        await Assert.ThrowsAsync<ReaderMayNotChangeException>(() => new ProposeTrafficExamplesUseCase(null!, null!, null!, new SeededDrawSource(), ReaderGiven("Acme Refunds"))
             .HandleAsync(new ProposeTrafficExamplesQuery("p-1", Payments, AcmePayments), Token).AsTask());
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

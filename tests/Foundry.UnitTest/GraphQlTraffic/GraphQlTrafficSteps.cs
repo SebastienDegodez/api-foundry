@@ -63,7 +63,7 @@ public sealed class GraphQlTrafficSteps
         var graphQl = TrafficProposalWiring.GraphQl(contracts);
         bindFlows = new BindTrafficFlowsUseCase(sources, graphQl, Contributor.OfTheTeam);
         listCandidates = new ListTrafficCandidatesUseCase(sources, graphQl, Contributor.OfTheTeam);
-        proposeExamples = new ProposeTrafficExamplesUseCase(sources, graphQl, new YamlApiExamplesWriter(),
+        proposeExamples = new ProposeTrafficExamplesUseCase(new TrafficCandidateSources(sources, graphQl), new YamlApiExamplesWriter(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
     }
 

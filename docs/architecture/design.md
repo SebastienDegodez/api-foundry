@@ -122,7 +122,7 @@ The engine of the REST candidates is reused after one translation: a GraphQL cal
 | `GraphQlCall.Observe` | Domain | Reads the call as one of its operation and counts it in its case. A field the call did not ask is never missing (`ObservedFields.Asking`). |
 | `FirstCall` | Value object, Domain | The first call of a case with the query that sent it: the candidate is told as GraphQL last, once its values are masked or stabilised. |
 
-`TrafficFlows.TableOf` builds a second `CorrespondenceTable` from the GraphQL APIs. `ListTrafficCandidatesUseCase` and `BindTrafficFlowsUseCase` take the new port, `ProposeTrafficExamplesUseCase` too, as its sixth dependency: nothing more may be added to that one.
+`TrafficFlows.TableOf` builds a second `CorrespondenceTable` from the GraphQL APIs. `ListTrafficCandidatesUseCase` and `BindTrafficFlowsUseCase` take the new port, `ProposeTrafficExamplesUseCase` takes both sides as one, `ITrafficCandidateSources`, to stay within five dependencies.
 
 To build, one value per reason of the event model: `UnreadReason`; the calls of several fields at the root, their fragments, aliases and literal arguments; the errors; the calls ordered by the fields they asked, and never twice the same arguments.
 

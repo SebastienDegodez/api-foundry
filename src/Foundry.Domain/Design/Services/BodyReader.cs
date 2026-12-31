@@ -11,7 +11,7 @@ namespace Foundry.Domain.Design;
 /// recursion. A member name longer than <see cref="LongestName"/> characters is skipped; a repeated name keeps its first
 /// value. A string its sender masked is <see cref="ObservedKind.Masked"/>.
 /// </summary>
-internal class BodyReader
+internal sealed class BodyReader
 {
     internal const int Longest = 1_048_576;
     internal const int Deepest = 16;
@@ -24,33 +24,35 @@ internal class BodyReader
     private const char LowestCharacter = (char)0x20;
     private const string Spaces = " \t\n\r";
 
-    private readonly string text;
+    private readonly Source source;
     private int position;
 
-    private BodyReader(string text)
+    private BodyReader(Source source)
     {
-        this.text = text;
+        this.source = source;
     }
 
+    private string Text => source.Text;
+
     /// <summary>The body's value, none when it is too long or not valid JSON.</summary>
-    internal static IBodyValue? Read(string text) => Read(new BodyReader(text));
+    internal static IBodyValue? Read(string text) => Read(new Source(text, Followed: false));
 
     /// <summary>
     /// Whether the body is valid JSON to its last level, what a reader that goes down into it needs: one nested deeper than
     /// <see cref="Deepest"/> levels is not, its deepest content never being checked.
     /// </summary>
-    internal static bool IsWhole(string text) => Read(new ToTheLastLevel(text)) is not null;
+    internal static bool IsWhole(string text) => Read(new Source(text, Followed: true)) is not null;
 
-    private static IBodyValue? Read(BodyReader reader)
+    private static IBodyValue? Read(Source source)
     {
-        if (reader.text.Length > Longest)
+        if (source.Text.Length > Longest)
         {
             return null;
         }
 
         try
         {
-            return reader.Whole();
+            return new BodyReader(source).Whole();
         }
         catch (Exception unreadable) when (unreadable is UnreadableBodyException or IndexOutOfRangeException)
         // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
@@ -63,14 +65,14 @@ internal class BodyReader
     {
         IBodyValue value = Value(0);
         SkipSpaces();
-        Require(position == text.Length);
+        Require(position == Text.Length);
         return value;
     }
 
     private IBodyValue Value(int depth)
     {
         SkipSpaces();
-        char first = text[position];
+        char first = Text[position];
         if (depth >= Deepest && first is '{' or '[')
         {
             return Skipped(first);
@@ -110,7 +112,7 @@ internal class BodyReader
     private void Member(int depth, OrderedDictionary<string, IBodyValue> members)
     {
         SkipSpaces();
-        Require(text[position] == '"');
+        Require(Text[position] == '"');
         string name = Name();
         Require(Next(':'));
         IBodyValue value = Value(depth + 1);
@@ -145,7 +147,7 @@ internal class BodyReader
         int start = position;
         Name();
         bool candidate = position - start <= MaskedText.Longest + 2;
-        bool masked = candidate && MaskedText.Masks(new ExampleValue(text[start..position]));
+        bool masked = candidate && MaskedText.Masks(new ExampleValue(Text[start..position]));
         return new BodyScalar(masked ? ObservedKind.Masked : ObservedKind.String);
     }
 
@@ -154,13 +156,13 @@ internal class BodyReader
     {
         position++;
         var name = new StringBuilder();
-        char current = text[position];
+        char current = Text[position];
         while (current != '"')
         {
             Require(current >= LowestCharacter);
             name.Append(current == '\\' ? EscapedCharacter() : current);
             position++;
-            current = text[position];
+            current = Text[position];
         }
 
         position++;
@@ -171,7 +173,7 @@ internal class BodyReader
     private char EscapedCharacter()
     {
         position++;
-        char escape = text[position];
+        char escape = Text[position];
         if (escape == 'u')
         {
             return Unicode();
@@ -189,7 +191,7 @@ internal class BodyReader
         for (int digit = 0; digit < UnicodeDigits; digit++)
         {
             position++;
-            int value = HexadecimalDigits.IndexOf(char.ToLowerInvariant(text[position]), StringComparison.Ordinal);
+            int value = HexadecimalDigits.IndexOf(char.ToLowerInvariant(Text[position]), StringComparison.Ordinal);
             Require(value >= 0);
             code = (code * Hexadecimal) + value;
         }
@@ -199,7 +201,7 @@ internal class BodyReader
 
     private BodyScalar Literal(string word, ObservedKind kind)
     {
-        Require(text.AsSpan(position).StartsWith(word, StringComparison.Ordinal));
+        Require(Text.AsSpan(position).StartsWith(word, StringComparison.Ordinal));
         position += word.Length;
         return new BodyScalar(kind);
     }
@@ -252,7 +254,7 @@ internal class BodyReader
     private int Digits()
     {
         int start = position;
-        while (position < text.Length && char.IsAsciiDigit(text[position]))
+        while (position < Text.Length && char.IsAsciiDigit(Text[position]))
         {
             position++;
         }
@@ -260,11 +262,12 @@ internal class BodyReader
         return position - start;
     }
 
-    private bool At(char expected) => position < text.Length && text[position] == expected;
+    private bool At(char expected) => position < Text.Length && Text[position] == expected;
 
     /// <summary>An object or an array nested too deep: its kind, its content skipped by counting brackets outside strings.</summary>
-    private protected virtual BodyScalar Skipped(char first)
+    private BodyScalar Skipped(char first)
     {
+        Require(!source.Followed);
         int depth = 0;
         do
         {
@@ -277,7 +280,7 @@ internal class BodyReader
     /// <summary>Moves past one character or one string; how much deeper it goes.</summary>
     private int Step()
     {
-        char current = text[position];
+        char current = Text[position];
         if (current == '"')
         {
             Name();
@@ -297,14 +300,14 @@ internal class BodyReader
     private bool Next(char expected)
     {
         SkipSpaces();
-        bool found = text.AsSpan(position).StartsWith(expected);
+        bool found = Text.AsSpan(position).StartsWith(expected);
         position += found ? 1 : 0;
         return found;
     }
 
     private void SkipSpaces()
     {
-        while (position < text.Length && Spaces.Contains(text[position], StringComparison.Ordinal))
+        while (position < Text.Length && Spaces.Contains(Text[position], StringComparison.Ordinal))
         {
             position++;
         }
@@ -318,9 +321,6 @@ internal class BodyReader
         }
     }
 
-    /// <summary>The same reader, which skips nothing.</summary>
-    private sealed class ToTheLastLevel(string text) : BodyReader(text)
-    {
-        private protected override BodyScalar Skipped(char first) => throw new UnreadableBodyException();
-    }
+    /// <summary>The body, and whether whoever reads it goes down to its last level: nothing of it is then skipped.</summary>
+    private sealed record Source(string Text, bool Followed);
 }
