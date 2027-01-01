@@ -171,6 +171,6 @@ Rules: it never tells who decided, nor that a rejection has a reason. The link o
 | Read the text of a contract | #550, what the agent needs to propose: `contract-text.feature` |
 | Propose a change of a contract | #550, AC-01, AC-02, AC-03, AC-05: `contract-evolutions.feature` |
 | Read what is proposed for its APIs | #550, AC-01, AC-04: `contract-evolutions.feature` |
-| Accept a change | #551, AC-01, AC-03: `contract-evolution-review.feature` |
-| Reject a change | #551, AC-02, AC-03: `contract-evolution-review.feature` |
-| Follow what its agents proposed | #551, AC-04: `contract-evolution-review.feature` |
+| Accept a change | #551, AC-01, AC-04: `contract-evolution-review.feature` |
+| Reject a change | #551, AC-02, AC-04: `contract-evolution-review.feature` |
+| Follow what its agents proposed | #551, AC-03: `contract-evolution-review.feature` |

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
-// The changes of contracts agents propose to the team, on the Overview (FR-204, #550 AC-01, #551 AC-01, AC-02, AC-04). The rules are in contract-evolutions.feature.
+// The changes of contracts agents propose to the team, on the Overview (FR-204, #550 AC-01, #551 AC-01, AC-02, AC-03). The rules are in contract-evolutions.feature.
 const zoneOf = (page: Page) => page.getByRole('region', { name: 'Changes agents propose', exact: true });
 
 // Microcks serves one answer per resource: once the decision is taken, the page reads the list Foundry would then answer.

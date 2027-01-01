@@ -79,7 +79,7 @@ describe('the changes of contracts agents propose', () => {
     expect(withDecidedEvolution([other, evolution], accepted)).toEqual([other, accepted]);
   });
 
-  it('tell the team whose agent proposed them what became of each, without the reason of a rejection (#551 AC-04)', () => {
+  it('tell the team whose agent proposed them what became of each, without the reason of a rejection (#551 AC-03)', () => {
     const rows = sentEvolutionRows(label, [evolution, accepted, rejected]);
     expect(rows[0]).toEqual({
       key: 'e1', api: 'acme-payments 2.3.0', by: 'Karim, with claude-code', proposed: 'proposed on 2027-01-12 at 09:00',
