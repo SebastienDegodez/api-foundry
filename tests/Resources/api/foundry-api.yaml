@@ -26032,9 +26032,11 @@ components:
       properties:
         api:
           type: "string"
+          maxLength: 20000000
           description: "The name of the API"
         version:
           type: "string"
+          maxLength: 20000000
           description: "The version in force, whose text it is"
         from:
           type: "integer"
@@ -26052,6 +26054,7 @@ components:
             type: "integer"
         text:
           type: "string"
+          maxLength: 20000000
           description: "These lines as the team wrote them, #… in the place of each comment"
     A2aAgentCard:
       type: "object"
