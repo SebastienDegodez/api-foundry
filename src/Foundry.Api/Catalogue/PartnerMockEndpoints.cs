@@ -28,7 +28,7 @@ internal static class PartnerMockEndpoints
         administration.MapPut("/sandbox-repository", async (HttpContext context, SandboxRepositoryGift? gift, DeclareSandboxRepositoryUseCase declare,
             ReadSandboxRepositoryUseCase read, IHostApplicationLifetime lifetime) =>
         {
-            var repository = new RepositoryName(Forge.Named(gift?.Forge ?? Forge.GitHub.Identifier), gift?.Repository!);
+            var repository = new RepositoryName(Forge.Named(gift?.Forge ?? Forge.GitHub.Identifier), MalformedRequestException.Required(gift?.Repository, "repository"));
             await declare.HandleAsync(new DeclareSandboxRepositoryCommand(
                 new SandboxDeclarationId(Guid.NewGuid()), repository, new PartnerDecider(CallerName.Of(context).Name)), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadSandboxRepositoryQuery(), context.RequestAborted);

@@ -1,5 +1,6 @@
 using Foundry.Api.Access;
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ internal static class ApiDeletionEndpoints
         deleted.MapGet("", async (ListDeletedApisUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(new ListDeletedApisQuery(), cancellationToken));
         deleted.MapPost("", async (ApiDeletionBody? body, HttpContext context, DeleteApiUseCase delete, ListDeletedApisUseCase list, IHostApplicationLifetime lifetime) =>
         {
-            await delete.HandleAsync(new DeleteApiCommand(NewId(), body?.Api, ToldIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
+            await delete.HandleAsync(new DeleteApiCommand(NewId(), MalformedRequestException.Required(body?.Api, "api"), ToldIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListDeletedApisQuery(), context.RequestAborted);
         });
         deleted.MapDelete("", async (string? api, string[]? confirmed, [FromBody] ConfirmedBody? body, HttpContext context, RestoreApiUseCase restore, ListDeletedApisUseCase list, IHostApplicationLifetime lifetime) =>

@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -35,13 +36,13 @@ internal static class TeamSpaceEndpoints
             return SetupPage.Of(await setup.RetrieveAsync(teamSpace, context.RequestAborted), installation);
         });
         space.MapGet("/setup/contracts", async (HttpContext context, CallerTeamSpace caller, FindRepositoryContractsUseCase find, string? forge, string? repository, string? files) =>
-            await find.FindAsync(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(files)), context.RequestAborted));
+            await find.FindAsync(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(MalformedRequestException.Required(files, "files"))), context.RequestAborted));
         return api;
     }
 
     private static SetUpTeamSpaceCommand SetUp(TeamSpaceId teamSpace, HttpContext context, SetupChoices chosen)
     {
-        // The domain refuses an absent repository or delivery with the text "null".
+        MalformedRequestException.RequireGiven(("repository", chosen.Repository), ("contractFiles", chosen.ContractFiles), ("delivery", chosen.Delivery));
         var contracts = new ContractSource(new RepositoryName(SetupChoices.ForgeNamed(chosen.Forge), chosen.Repository!), new ContractFilePattern(chosen.ContractFiles));
         var delivery = new DeliveryPlan(DeliveryChannel.Named(chosen.Delivery!),
             chosen.Microcks is { } microcks ? MicrocksLink.Of(microcks.Address!, microcks.ServiceAccount!) : null);
@@ -49,5 +50,5 @@ internal static class TeamSpaceEndpoints
     }
 
     private static RepositoryBranch Branch(string? forge, string? repository) =>
-        new(new RepositoryName(SetupChoices.ForgeNamed(forge), repository!), new BranchName(Main));
+        new(new RepositoryName(SetupChoices.ForgeNamed(forge), MalformedRequestException.Required(repository, "repository")), new BranchName(Main));
 }
