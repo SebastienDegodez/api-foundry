@@ -12,7 +12,7 @@ namespace Foundry.Application.Proposal;
 /// a repository an administrator bound more narrowly to another team is that team's
 /// (<c>RepositoryOwnedByAnotherTeamException</c>, API ownership rule). Then the edit is revised again, so an edit a
 /// generation could not read never reaches the forge, and the forge opens the pull request of the one revised file on its
-/// own branch. Foundry remembers nothing: the pull request is the record of the change. The command returns nothing and
+/// own branch. The pull request is the record of the change. The command returns nothing and
 /// publishes <see cref="PullRequestOpened"/>; the entry point reads the opening back with
 /// <see cref="RetrieveOpenedTeamFolderPullRequestQuery"/>, by the same identifier.
 /// </summary>
@@ -34,6 +34,6 @@ public sealed class OpenTeamFolderPullRequestUseCase(
         // the forge opened untold. A failing handler never fails the opening.
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
         var opened = await forge.OpenAsync(delivery, budget.Token);
-        await publisher.PublishAsync(new PullRequestOpened(delivery.Branch().Value, opened.Address.OriginalString), budget.Token);
+        await publisher.PublishAsync(new PullRequestOpened(command.TeamSpaceId, null, command.Change.Base, opened), budget.Token);
     }
 }

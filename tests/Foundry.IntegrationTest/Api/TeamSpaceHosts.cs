@@ -49,6 +49,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>What happens, once, while a change is checked; nothing unless a test says so.</summary>
     public Func<Task>? WhileChecking { get; set; }
 
+    /// <summary>The forge as it is asked to close what was opened.</summary>
+    internal ClosingForge Closings { get; } = new();
+
     private Task HappenAsync()
     {
         var happening = WhileChecking;
@@ -67,6 +70,7 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
             services.AddSingleton<IRepositoryContractFilesGateway, BranchFiles>();
             services.AddSingleton<ITeamRepositoriesGateway>(new NamedRepositories(HappenAsync));
             services.AddSingleton<IPullRequestForgeGateway>(new OpeningForge(PullRequests));
+            services.AddSingleton<IPullRequestMergesGateway>(Closings);
             services.AddSingleton<ITeamSkillFilesGateway, TeamSkillFiles>();
         });
     }
@@ -159,8 +163,37 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
             asked.Add(delivery);
-            return ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head));
+            return ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head, new PullRequestPin("43", new MergeCommit("a1b2c3d"))));
         }
+    }
+
+    /// <summary>The forge closes the pull requests it is asked to, unless the test says they are merged.</summary>
+    internal sealed class ClosingForge : IPullRequestMergesGateway
+    {
+        public List<string> Closed { get; } = [];
+
+        public bool Merged { get; set; }
+
+        /// <summary>What happens, once, before the forge closes.</summary>
+        public Action? WhenAsked { get; set; }
+
+        public async ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken)
+        {
+            var happening = WhenAsked;
+            WhenAsked = null;
+            happening?.Invoke();
+            await Task.Delay(1, cancellationToken);
+            if (!Merged)
+            {
+                Closed.Add(pullRequest.Pin().Number);
+            }
+
+            return !Merged;
+        }
+
+        public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     /// <summary>One skill of the team space.</summary>

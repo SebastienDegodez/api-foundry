@@ -49,7 +49,7 @@ public sealed class OpenPullRequestTests
             .HandleAsync(new RetrieveOpenedPullRequestQuery(Claims, ClaimsQa), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
-        Assert.Equal(new PullRequestOpened(opened.Branch.Value, opened.Address.ToString()), events.Published[0]);
+        Assert.Equal(new PullRequestOpened(ClaimsQa, new ApiName("Claims API"), RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), opened with { Pin = new PullRequestPin("7", new MergeCommit("abc123")) }), events.Published[0]);
         Assert.Equal(new PullRequestPin("7", new MergeCommit("abc123")), Assert.IsType<ProposalPullRequestOpened>(events.Published[1]).PullRequest.Pin());
     }
 
@@ -78,7 +78,7 @@ public sealed class OpenPullRequestTests
         await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
-        Assert.Equal("https://github.com/claims/claims-api/pull/42", Assert.IsType<PullRequestOpened>(Assert.Single(events.Published)).Url);
+        Assert.Equal("https://github.com/claims/claims-api/pull/42", Assert.IsType<PullRequestOpened>(Assert.Single(events.Published)).Opened.Address.ToString());
         Assert.Equal(Claims.Value, (await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => TraceDoubles.RetrieveOpenedPullRequest(proposals, full)
             .HandleAsync(new RetrieveOpenedPullRequestQuery(Claims, ClaimsQa), TestContext.Current.CancellationToken).AsTask())).Subject);
         Assert.Single(full.Asked);

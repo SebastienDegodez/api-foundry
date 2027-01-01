@@ -28,6 +28,7 @@ public static class StoresModule
 
     public static IServiceCollection AddStoresModule(this IServiceCollection services, IConfiguration configuration)
     {
+        services.TryAddSingleton<IOpenedPullRequestsGateway, FileOpenedPullRequests>();
         if (services.TryAddStateDatabase(configuration))
         {
             // foundry.storage.mode sqlite: the same stores in the database of the instance (PRD of the portal §12).

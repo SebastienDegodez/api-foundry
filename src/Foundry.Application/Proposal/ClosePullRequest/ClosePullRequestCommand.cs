@@ -1,0 +1,6 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Proposal;
+
+/// <summary>Command: a person takes back a pull request their team space opened through Foundry, by closing it on its forge.</summary>
+public sealed record ClosePullRequestCommand(TeamSpaceId TeamSpaceId, PullRequestId PullRequest);

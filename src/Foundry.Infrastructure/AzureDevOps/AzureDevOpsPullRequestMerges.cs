@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
 using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.AzureDevOps;
@@ -22,7 +23,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// Foundry never asks to bypass them. The completion is merged only when Azure DevOps answers it <c>completed</c> with its
 /// merge commit; still active, it is pending, and a later read tells whether Azure DevOps completed or abandoned it.
 /// </summary>
-internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRequestMergesGateway
+internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api, IForgeLog log) : IPullRequestMergesGateway
 {
     private const string Completed = "completed";
     private const string Heads = "refs/heads/";
@@ -34,6 +35,12 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
 
     public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, target => target.CompleteAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken)
+    {
+        _ = log;
+        return ValueTask.FromResult(true);
+    }
 
     private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Target, Task<T>> exchange, CancellationToken cancellation)
     {

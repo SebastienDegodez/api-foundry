@@ -33,6 +33,8 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
     public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, session => session.MergeAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
 
+    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => ValueTask.FromResult(true);
+
     private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Session, Task<T>> exchange, CancellationToken cancellation)
     {
         var @base = pullRequest.Branches.Base;

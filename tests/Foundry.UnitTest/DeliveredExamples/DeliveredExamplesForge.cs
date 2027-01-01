@@ -10,6 +10,8 @@ namespace Foundry.UnitTest.DeliveredExamples;
 /// </summary>
 internal sealed class DeliveredExamplesForge : IPullRequestForgeGateway, IPullRequestMergesGateway
 {
+    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException("It is never asked to close.");
+
     public static readonly MergeCommit Pushed = new("8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b");
 
     private readonly Dictionary<string, MergeReadiness> readiness = [];

@@ -104,6 +104,8 @@ public sealed class PullRequestFollowUpCompositionTest
 
     private sealed class NoForge : IPullRequestMergesGateway
     {
+        public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException("It is never asked to close.");
+
         public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
             ValueTask.FromException<ForgePullRequestStatus>(new NotSupportedException());
 

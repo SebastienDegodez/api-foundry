@@ -219,7 +219,11 @@ public sealed class PersonalTokensSteps : IDisposable
         .HandleAsync(new AcceptItemCommand(new ProposalId("payments-api-1.0"), Paiements, Example, new Reviewer("Karim")), Token));
 
     [Then(@"^Foundry annonce la PR$")]
-    public void Announced() => Assert.Equal(new PullRequestOpened(forge.Branch!, "https://github.com/acme/checkout/pull/7"), Assert.Single(events.Published));
+    public void Announced() => Assert.Equal(
+        (Checkout, forge.Branch!, "https://github.com/acme/checkout/pull/7"),
+        Assert.IsType<PullRequestOpened>(Assert.Single(events.Published)) is var announced
+            ? (announced.TeamSpaceId, announced.Opened.Branch.Value, announced.Opened.Address.OriginalString)
+            : default);
 
     [Then(@"^aucune PR n'est ouverte$")]
     public void NoPullRequest() => Assert.Equal(0, forge.Opened);

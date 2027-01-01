@@ -231,6 +231,21 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.Equal(0, host.Forge.Opened);
     }
 
+    // #1207: closing a pull request asks what opening it did.
+    [Theory]
+    [InlineData("/api/proposals/p-1/pull-request")]
+    [InlineData("/api/audits/correction/pull-request")]
+    public async Task A_token_that_proposes_closes_a_pull_request_and_one_that_only_generates_does_not(string asked)
+    {
+        var host = await StartedAsync("file");
+
+        var (proposes, unknown, _) = await host.WithAsync(await host.CreateAsync("proposal"), HttpMethod.Delete, $"{asked}/never-opened");
+        var (generates, refusal, _) = await host.WithAsync(await host.CreateAsync("generation"), HttpMethod.Delete, $"{asked}/never-opened");
+
+        Assert.Equal((HttpStatusCode.NotFound, "PullRequestNotFound"), (proposes, Proposals.Refusal(unknown)));
+        Assert.Equal((HttpStatusCode.Forbidden, "TokenMayNotPropose"), (generates, Proposals.Refusal(refusal)));
+    }
+
     // #1207: taking back a proposal is deciding on it, whoever asked for it.
     [Theory]
     [InlineData("/api/proposals")]
