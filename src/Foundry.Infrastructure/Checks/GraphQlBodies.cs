@@ -77,9 +77,24 @@ internal static partial class GraphQlBodies
             ? [.. lacking.Select(field => "data." + operation + "." + field)]
             : null;
 
-    /// <summary>What Microcks would evaluate instead of giving it.</summary>
+    /// <summary>What Microcks would evaluate instead of giving it, but the expressions Foundry writes for the fields that change at every call.</summary>
     private static string[] Evaluated(JsonObject exchange) =>
-        (exchange[Response] as JsonObject)?["body"] is { } answer && GraphQlAnswering.IsEvaluated(answer.ToJsonString()) ? [Response] : [];
+        ((exchange[Response] as JsonObject)?["body"]) switch
+        {
+            JsonObject body => body.Any(member => member.Key == "data" ? IsEvaluated(member.Value) : IsTemplate(member.Key) || member.Value is { } value && IsTemplate(value.ToJsonString())),
+            { } answer => IsTemplate(answer.ToJsonString()),
+            null => false,
+        } ? [Response] : [];
+
+    private static bool IsEvaluated(JsonNode? value) => value switch
+    {
+        JsonObject members => members.Any(member => IsTemplate(member.Key) || IsEvaluated(member.Value)),
+        JsonArray elements => elements.Any(IsEvaluated),
+        JsonValue text when text.TryGetValue<string>(out var written) => IsTemplate(written) && !GraphQlAnswering.IsWritten(written),
+        _ => false,
+    };
+
+    private static bool IsTemplate(string text) => GraphQlAnswering.IsEvaluated(text);
 
     /// <summary>Why the call of an example does not get its answer: a variable without value, else an earlier example with the same arguments.</summary>
     private static CheckFinding? Unanswered(string path, string operation, string name, JsonObject exchange, Dictionary<(string Operation, string Arguments), string> met)

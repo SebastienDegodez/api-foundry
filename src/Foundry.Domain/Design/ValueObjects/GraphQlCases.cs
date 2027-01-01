@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -93,7 +95,10 @@ internal sealed record CountedCall(AskedReading Asked, ToldCall Told);
 internal sealed record ToldCall(ComparedArguments Arguments, Func<ExampleName, FirstCall> Example);
 
 /// <summary>What tells an example apart for the mock: the name of the operation, which a query and a mutation share, and its arguments.</summary>
-internal sealed record ComparedArguments(string Operation, string Arguments);
+internal sealed record ComparedArguments(string Operation, string Arguments)
+{
+    internal static ComparedArguments Of(OperationKey operation, ExampleValue arguments) => new(operation.InExamplesFile(), GraphQlAnswering.Compared(arguments.Json));
+}
 
 /// <summary>What a call gave the fields of its operation, and what that tells of its case.</summary>
 internal sealed record AskedReading(CaseReading Reading, AskedPartitions Told);

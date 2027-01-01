@@ -67,13 +67,14 @@ internal sealed record ToldError(ObservedError Observed, IReadOnlyList<ExampleVa
         + (Path.Count == 0 ? string.Empty : ",\"path\":[" + string.Join(',', Path.Select(step => step.Json)) + "]")
         + (Observed.Detail.Code is { } code ? ",\"extensions\":{\"code\":" + code.Json + "}" : string.Empty) + "}";
 
-    /// <summary>The example with the texts kept of this error traced to the call, a masked message noted to complete.</summary>
+    /// <summary>The example with the texts kept of this error traced to the call, a masked message noted to complete, a text Microcks would evaluate noted too.</summary>
     internal Example Traced(Example example, ValuePath place)
     {
         var message = place.Property("message");
         var isMasked = MaskedText.Masks(Observed.Message);
         var traced = example.TracedAs(message, Observed.Message, isMasked ? ValueOrigin.Masked() : ValueOrigin.Observed());
         var noted = isMasked ? traced.Noted(new ValueNote(message, ValueNote.MaskedValueToComplete)) : traced;
-        return Observed.Detail.Code is { } code ? noted.TracedAs(place.Property("extensions").Property("code"), code, ValueOrigin.Observed()) : noted;
+        var told = Observed.Detail.Code is { } code ? noted.TracedAs(place.Property("extensions").Property("code"), code, ValueOrigin.Observed()) : noted;
+        return TemplateMembers.Of(new ExampleValue(Json()), place).Aggregate(told, (error, path) => error.Noted(new ValueNote(path, ValueNote.ObservedTemplate)));
     }
 }

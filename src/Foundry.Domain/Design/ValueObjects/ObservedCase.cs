@@ -25,6 +25,9 @@ public sealed record ObservedCase
     /// </summary>
     public Example Candidate() => first.Told(Tally.Variations.Observed(Tally.Variations.Stabilized(First)));
 
+    /// <summary>What the mock finds its example by when it is a call of GraphQL; none for a call of REST.</summary>
+    internal ComparedArguments? Arguments() => first.Sent is null ? null : ComparedArguments.Of(First.Operation(), First.Request().Body!);
+
     /// <summary>How many calls it stands for.</summary>
     public CallCount Calls() => Tally.Calls;
 
