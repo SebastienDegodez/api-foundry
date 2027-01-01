@@ -497,7 +497,7 @@ internal static class Refusals
         EvolutionEditsOverlapException refusal => (422, EvolutionEditsOverlapException.Reason, [refusal.Edits.Former, refusal.Edits.Next]),
         EvolutionBreaksContractException refusal => (422, EvolutionBreaksContractException.Reason, [refusal.Api.Value]),
         TooManyEvolutionsInReviewException refusal => (409, TooManyEvolutionsInReviewException.Reason, [refusal.Api.Value, EvolutionsInReview.Most]),
-        EvolutionReservedToOwnerTeamException => (403, EvolutionReservedToOwnerTeamException.Reason, []),
+        EvolutionReservedToOwnerTeamException => (404, EvolutionReservedToOwnerTeamException.Reason, []),
         EvolutionAlreadyDecidedException refusal => (409, EvolutionAlreadyDecidedException.Reason, [refusal.Api.Value]),
         EvolutionOutdatedException refusal => (409, EvolutionOutdatedException.Reason, [refusal.Api.Value]),
         ContractFileNotFoundException refusal => (409, ContractFileNotFoundException.Reason, [refusal.Api.Value]),

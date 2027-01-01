@@ -21345,7 +21345,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "EvolutionReservedToOwnerTeam: no such change is proposed for an API the team space owns. ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -21354,12 +21354,12 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: [EvolutionReservedToOwnerTeam, ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: [ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Forbidden", status: 403, detail: "no change to decide on here: only the team that owns the API accepts or rejects it", reason: "EvolutionReservedToOwnerTeam", parameters: []}
+              example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
         "404":
-          description: "ForgeRepositoryNotFound: Foundry does not reach the repository of the contract"
+          description: "EvolutionReservedToOwnerTeam: no such change is proposed for an API the team space owns. ForgeRepositoryNotFound: Foundry does not reach the repository of the contract"
           content:
             application/problem+json:
               schema:
@@ -21451,7 +21451,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "EvolutionReservedToOwnerTeam: no such change is proposed for an API the team space owns. ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
           content:
             application/problem+json:
               schema:
@@ -21460,10 +21460,17 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: [EvolutionReservedToOwnerTeam, ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: [ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Forbidden", status: 403, detail: "no change to decide on here: only the team that owns the API accepts or rejects it", reason: "EvolutionReservedToOwnerTeam", parameters: []}
+              example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          description: "EvolutionReservedToOwnerTeam: no such change is proposed for an API the team space owns"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "no change to decide on here: only the team that owns the API accepts or rejects it", reason: "EvolutionReservedToOwnerTeam", parameters: []}
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":

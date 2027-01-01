@@ -15,10 +15,9 @@ namespace Foundry.Application.Proposal;
 /// keep, its pull request is the one.
 /// </summary>
 public sealed class AcceptContractEvolutionUseCase(
-    IContractsOfTeamSpace contracts,
     IContractEvolutionRepository evolutions,
+    IEvolutionPullRequestContent content,
     IContractChangeSources sources,
-    IContractEvolutionWording wording,
     IPullRequestForgeGateway forge,
     IContractChangeJournal journal)
 {
@@ -29,7 +28,7 @@ public sealed class AcceptContractEvolutionUseCase(
     {
         var (space, id, reviewer) = command;
         EvolutionsToDecide.RequireDecider(sources.User(), space);
-        var evolution = EvolutionsToDecide.Of(await evolutions.AboutAsync(await contracts.OwnedByAsync(space, cancellationToken), cancellationToken), id, space, sources.User());
+        var evolution = EvolutionsToDecide.Of(await evolutions.AboutAsync(await content.OwnedByAsync(space, cancellationToken), cancellationToken), id, space, sources.User());
         var prepared = await PreparedAsync(command, evolution.File(), cancellationToken);
         var candidate = prepared.Candidate();
         var delivery = CorrectionPullRequests.Delivery(prepared, candidate, await sources.CheckAsync(candidate, cancellationToken));
@@ -46,7 +45,7 @@ public sealed class AcceptContractEvolutionUseCase(
     private async Task<ContractCorrections.PreparedCorrection> PreparedAsync(AcceptContractEvolutionCommand command, EvolutionFile evolution, CancellationToken cancellationToken)
     {
         var (api, rationale) = evolution.Subject;
-        var file = await contracts.FileOfAsync(command.TeamSpaceId, api, cancellationToken) ?? throw new ContractFileNotFoundException(api.Name);
+        var file = await content.FileOfAsync(command.TeamSpaceId, api, cancellationToken) ?? throw new ContractFileNotFoundException(api.Name);
         var (branch, path) = file.Place;
         if (!(await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(branch.Repository, await sources.BoundToAsync(command.TeamSpaceId, cancellationToken)))
         {
@@ -58,7 +57,7 @@ public sealed class AcceptContractEvolutionUseCase(
             new ContractCorrectionDraft(api.Name.Value, api, PublishedContractSources.Git, path.Value, branch, file.Text.Written, revised, []),
             await sources.ClassifyAsync(file.Text.Written, revised, cancellationToken),
             await sources.LanguageOfAsync(command.TeamSpaceId, cancellationToken),
-            (language, _, compatibility) => new PullRequestText(wording.Title(language, evolution.Subject), wording.Body(language, evolution, command.Reviewer, compatibility)));
+            (language, _, compatibility) => new PullRequestText(content.Title(language, evolution.Subject), content.Body(language, evolution, command.Reviewer, compatibility)));
     }
 
     private async Task<OpenedPullRequest> OpenedAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)

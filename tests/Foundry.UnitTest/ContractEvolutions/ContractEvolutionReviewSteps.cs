@@ -367,7 +367,7 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
         var reviewer = new Reviewer("Inès");
         var contracts = new RepositoryEvolvedContracts(ownership, repository, repository, Identities());
         refusal = await Record.ExceptionAsync(() => action == "accepte"
-            ? new AcceptContractEvolutionUseCase(contracts, kept, Sources(user), new MessagesContractEvolutionWording(), forge,
+            ? new AcceptContractEvolutionUseCase(kept, new EvolutionPullRequestContent(contracts, new MessagesContractEvolutionWording()), Sources(user), forge,
                 new ContractChangeJournal(journal, clock, TraceDoubles.SilentContractChangeLog(), events)).HandleAsync(new AcceptContractEvolutionCommand(space, id, reviewer), page.Token)
             : new RejectContractEvolutionUseCase(ownership, kept, clock, user).HandleAsync(new RejectContractEvolutionCommand(space, id, reviewer, new DecisionReason(reason)), Token));
     }

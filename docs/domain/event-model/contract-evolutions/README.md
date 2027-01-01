@@ -136,7 +136,7 @@ Rules:
   whether the change breaks a consumer.
 - **Decided once.** An acceptance Foundry could not keep is made again without a second pull request.
 
-Refusals: `EvolutionReservedToOwnerTeam`, `NotATeamSpaceMember`, `ReaderMayNotChange`, `ReviewNeedsAPerson` (403), `ForgeRepositoryNotFound` (404), `EvolutionAlreadyDecided`, `EvolutionOutdated`, `ContractFileNotFound`, `PullRequestBranchExists`, `DeliveryBlocked` (409), `ForgeUnavailable` (503). A change that does not exist answers like one of another team.
+Refusals: `NotATeamSpaceMember`, `ReaderMayNotChange`, `ReviewNeedsAPerson` (403), `EvolutionReservedToOwnerTeam`, `ForgeRepositoryNotFound` (404), `EvolutionAlreadyDecided`, `EvolutionOutdated`, `ContractFileNotFound`, `PullRequestBranchExists`, `DeliveryBlocked` (409), `ForgeUnavailable` (503). A change that does not exist answers like one of another team.
 
 ## Reject a change
 

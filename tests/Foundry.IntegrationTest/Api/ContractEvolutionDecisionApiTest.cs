@@ -100,7 +100,7 @@ public sealed class ContractEvolutionDecisionApiTest : IDisposable
         foreach (var asked in new[] { id, new string('0', 64), "nothing" })
         {
             var (status, refusal, _) = await Host.AsKarimAsync(HttpMethod.Post, $"{Listing}/{asked}/{decision}", headers: ("Foundry-Team-Space", "checkout"));
-            Assert.Equal((HttpStatusCode.Forbidden, "EvolutionReservedToOwnerTeam"), (status, Proposals.Refusal(refusal)));
+            Assert.Equal((HttpStatusCode.NotFound, "EvolutionReservedToOwnerTeam"), (status, Proposals.Refusal(refusal)));
         }
 
         var (_, listed, _) = await AsInesAsync(HttpMethod.Get, Listing);
