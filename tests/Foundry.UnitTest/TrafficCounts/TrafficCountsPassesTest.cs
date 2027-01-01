@@ -41,6 +41,24 @@ public sealed class TrafficCountsPassesTest
         Assert.Equal(1, foundry.Volume.Saves);
     }
 
+    // Microcks may answer one read of a pass and not the other: whichever is missing, the pass waits for the next one (#1234).
+    [Theory]
+    [InlineData("Contracts")]
+    [InlineData("Labels")]
+    public async Task A_pass_that_misses_the_contracts_or_the_labels_of_Microcks_leaves_its_receptions_to_the_next(string unanswered)
+    {
+        var foundry = Counting();
+        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(25), Enum.Parse<CountingFoundry.MicrocksReads>(unanswered));
+        await foundry.Start(Started);
+        await foundry.ReceiveRefunds(Started.AddMinutes(17), 3, Refund);
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        Assert.Equal(0, foundry.Volume.Saves);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Equal(3, (await foundry.RefundsShown()).Calls);
+    }
+
     [Fact]
     public async Task Of_more_than_64_response_header_names_the_first_64_in_ordinal_order_are_judged()
     {

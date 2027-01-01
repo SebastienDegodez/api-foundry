@@ -77,3 +77,40 @@ Feature: Garder les comptes du trafic de recette au-delà d'un redémarrage
     When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 10:30
     Then elle voit pour refunds.create 1 240 appels, reason présent dans 1 180 appels et 1 écart cassant (3 appels)
     And payments-legacy 1.0 n'a aucun appel compté dans l'espace d'équipe
+
+  @microcks-silent
+  Scenario Outline: S6_Les appels d'un flux rattaché par un label, reçus pendant que Microcks ne répond pas, sont comptés dès qu'il répond de nouveau
+    Given Microcks ne répond pas du 2026-12-09 à 09:55 au 2026-12-09 à 10:30
+    And 1 240 appels de recette à refunds.create d'acme-payments sur 7 jours, le dernier reçu le 2026-12-09 à 10:00, reason présent dans 1 180, 3 appels enfreignant une règle classée cassante
+      | reçus le         | appels | paymentId  | reason                | amount |
+      | 2026-12-05 14:00 | 60     | pay_31Fz9c |                       | 2500   |
+      | 2026-12-06 14:00 | 1 177  | pay_31Fz9c | requested_by_customer | 2500   |
+      | 2026-12-09 10:00 | 3      | pay_31Fz9c | requested_by_customer | 100001 |
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à <heure>
+    Then elle voit pour refunds.create <appels> appels
+
+    Examples: les passes ont lieu à 10:28, avant que Microcks réponde, puis à 10:38 et 10:48
+      | heure | appels |
+      | 10:37 | 1 237  |
+      | 10:38 | 1 240  |
+      | 10:48 | 1 240  |
+
+  @microcks-silent
+  Scenario: S7_Après le rattrapage, aucun appel n'est compté deux fois, que son flux soit rattaché par un label ou par le nom de l'API
+    Given payments-ledger 1.0, l'API de payments-team décrite par « ledger.yaml » dans son dépôt acme/payments-contracts, déclare « POST /refunds », et le flux « payments-ledger » porte son nom
+    And Microcks ne répond pas du 2026-12-09 à 09:59 au 2026-12-09 à 10:30
+    And 4 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 09:50
+    And 2 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 09:50
+    And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:00
+    And 3 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:00
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 11:30
+    Then elle voit « POST /refunds » compté 9 fois pour acme-payments 2.3.0 et 5 fois pour payments-ledger 1.0
+
+  @microcks-silent
+  Scenario: S8_Une panne de Microcks plus longue que la rétention n'empêche pas de compter les appels encore gardés
+    Given Microcks ne répond pas du 2026-12-03 à 09:00 au 2026-12-12 à 09:00
+    And 4 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-03 à 10:00
+    And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-11 à 10:00
+    And 2 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-12 à 10:00
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-12 à 10:30
+    Then elle voit pour refunds.create 7 appels

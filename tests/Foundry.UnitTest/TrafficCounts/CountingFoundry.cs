@@ -2,6 +2,7 @@ using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -36,6 +37,7 @@ internal sealed class CountingFoundry
     private Replica? replica;
     private int starts;
     private DateTimeOffset nextPass;
+    private Silence? silence;
 
     public CountingFoundry()
     {
@@ -53,7 +55,7 @@ internal sealed class CountingFoundry
         new TrafficDesignSourceReader(
             teamContracts,
             contractReader,
-            sources,
+            new MicrocksLabels(this),
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observed,
             new NoPathDecisions());
@@ -79,6 +81,20 @@ internal sealed class CountingFoundry
 
     /// <summary>Binds the flow of that service to that API by the label of its Microcks metadata.</summary>
     public void BindFlow(ApiIdentity api, string service) => sources.Label(api, "foundry-service-name=" + service);
+
+    /// <summary>Commits that contract at that path of that repository, which the team declared and its scope covers.</summary>
+    public void CommitApi(RestContract contract, TeamSpaceId team, RepositoryName repository, string path)
+    {
+        sources.Record(team, new TeamSetup(new ContractSource(repository, new ContractFilePattern(path)), new DeliveryPlan(DeliveryChannel.Named("zip"), null)));
+        sources.Commit(
+            new ContractLocation(new RepositoryBranch(repository, new BranchName("main")), new ContractPath(path)),
+            "contrat " + contract.Api.DisplayName(),
+            new ContractOutline(contract.Api, new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([])))));
+        contractReader.Prepare(path, contract);
+    }
+
+    /// <summary>Microcks leaves these reads of the counting passes unanswered from that moment until that other one.</summary>
+    public void SilenceMicrocks(DateTimeOffset from, DateTimeOffset until, MicrocksReads reads = MicrocksReads.Every) => silence = new Silence(from, until, reads);
 
     /// <summary>Starts a replica at that moment; the projector sums the counts at its start.</summary>
     public async Task Start(DateTimeOffset at)
@@ -110,7 +126,9 @@ internal sealed class CountingFoundry
         while (nextPass <= at)
         {
             Clock.Now = nextPass;
+            ApplySilence();
             await Started.CountThenForget();
+            sources.AnswerAgain();
             await Project();
             nextPass += Pass;
         }
@@ -121,7 +139,9 @@ internal sealed class CountingFoundry
     public async Task Restart(DateTimeOffset at)
     {
         await AdvanceTo(at);
+        ApplySilence();
         await Started.Count();
+        sources.AnswerAgain();
         await Start(at);
     }
 
@@ -129,7 +149,47 @@ internal sealed class CountingFoundry
     public async Task<TrafficCountsViewModel> Read(TeamSpaceId teamSpaceId) =>
         await new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader, Contributor.OfTheTeam).HandleAsync(new ReadTrafficCountsQuery(teamSpaceId), TestContext.Current.CancellationToken);
 
+    private bool Silent(MicrocksReads reads) => silence is { } period && period.Covers(Clock.Now) && period.Reads == reads;
+
+    private void ApplySilence()
+    {
+        if (Silent(MicrocksReads.Every))
+        {
+            sources.StopMicrocks();
+        }
+        if (Silent(MicrocksReads.Contracts))
+        {
+            sources.WithholdContracts();
+        }
+    }
+
     private Task Project() => new SumTrafficCountsUseCase(Volume, new TeamTrafficRetention(new TeamSpaceTrafficSettings(Settings)), Volume, Clock).HandleAsync(new SumTrafficCountsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+    /// <summary>The reads of Microcks a counting pass makes.</summary>
+    internal enum MicrocksReads
+    {
+        Every,
+        Contracts,
+        Labels,
+    }
+
+    private sealed record Silence(DateTimeOffset From, DateTimeOffset Until, MicrocksReads Reads)
+    {
+        public bool Covers(DateTimeOffset at) => From <= at && at < Until;
+    }
+
+    /// <summary>The labels of the imports, read apart from the contracts: Microcks may answer one read and not the other.</summary>
+    private sealed class MicrocksLabels(CountingFoundry foundry) : IMicrocksContractsGateway
+    {
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            foundry.Silent(MicrocksReads.Labels)
+                ? throw new MicrocksUnavailableException()
+                : foundry.sources.ImportedApisAsync(cancellationToken);
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) => foundry.sources.ServedApisAsync(cancellationToken);
+
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => foundry.sources.ContractOfAsync(api, cancellationToken);
+    }
 
     /// <summary>One start of a replica: its memory and its passes.</summary>
     private sealed class Replica
