@@ -21860,10 +21860,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openThreshold"
       summary: "Open the pull request of a confidence threshold"
-      description: "Opens the pull request that changes the confidence threshold of the team space; it holds once merged."
+      description: "Opens the pull request that changes the confidence threshold of the team space; it holds once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -21890,6 +21891,27 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/config.yaml"
+                branch: "foundry/confidence-threshold"
+                addedLines: 1
+                removedLines: 1
+                diff:
+                  - kind: "UNCHANGED"
+                    text: "ai:"
+                  - kind: "REMOVED"
+                    text: "  confidenceThreshold: 0.80"
+                  - kind: "ADDED"
+                    text: "  confidenceThreshold: 0.90"
+                title: "foundry: set the confidence threshold to 0.90"
+                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22015,7 +22037,7 @@ paths:
     post:
       operationId: "TeamFolderResource_openDictionary"
       summary: "Open the pull request of a dictionary"
-      description: "Opens the pull request that writes this dictionary of the team space; it holds once merged."
+      description: "Opens the pull request that writes this dictionary of the team space; it holds once merged. With dryRun, it is only tried."
       parameters:
         - name: "name"
           description: "The name of the dictionary"
@@ -22026,6 +22048,7 @@ paths:
             maxLength: 2000
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22057,6 +22080,31 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/dictionaries/currencies.yaml"
+                branch: "foundry/dictionary-currencies"
+                addedLines: 1
+                removedLines: 0
+                diff:
+                  - kind: "UNCHANGED"
+                    text: "field: currency"
+                  - kind: "UNCHANGED"
+                    text: "values:"
+                  - kind: "UNCHANGED"
+                    text: "  - EUR"
+                  - kind: "UNCHANGED"
+                    text: "  - USD"
+                  - kind: "ADDED"
+                    text: "  - CHF"
+                title: "foundry: update dictionary currencies.yaml"
+                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22165,10 +22213,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openDictionaryValue"
       summary: "Open the pull request of a value added to a dictionary"
-      description: "Opens the pull request that adds a value seen in the traffic to the dictionary it is proposed to; it holds once merged."
+      description: "Opens the pull request that adds a value seen in the traffic to the dictionary it is proposed to; it holds once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22196,6 +22245,29 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/dictionaries/order-status.yaml"
+                branch: "foundry/dictionary-order-status"
+                addedLines: 1
+                removedLines: 0
+                diff:
+                  - kind: "UNCHANGED"
+                    text: "field: status"
+                  - kind: "UNCHANGED"
+                    text: "values:"
+                  - kind: "UNCHANGED"
+                    text: "  - PAID"
+                  - kind: "ADDED"
+                    text: "  - SHIPPED"
+                title: "foundry: add SHIPPED to the dictionary order-status.yaml"
+                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22215,7 +22287,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "404":
-          description: "ObservedValueNotFound"
+          description: "ObservedValueNotFound: the traffic does not propose this value. ForgeRepositoryNotFound: the team space does not reach this repository, or the forge does not"
           content:
             application/problem+json:
               schema:
@@ -22316,10 +22388,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openMemory"
       summary: "Open the pull request of a value kept in memory"
-      description: "Opens the pull request that writes a value Foundry learned into the memory of the team space; it holds once merged."
+      description: "Opens the pull request that writes a value Foundry learned into the memory of the team space; it holds once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22347,6 +22420,27 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/memory/currency.yaml"
+                branch: "foundry/memory-currency"
+                addedLines: 3
+                removedLines: 0
+                diff:
+                  - kind: "ADDED"
+                    text: "field: currency"
+                  - kind: "ADDED"
+                    text: "values:"
+                  - kind: "ADDED"
+                    text: "  - CHF"
+                title: "foundry: promote CHF into the memory of currency"
+                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22505,10 +22599,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openSettings"
       summary: "Open the pull request of new settings"
-      description: "Opens the pull request that changes these settings of the team space; they hold once merged."
+      description: "Opens the pull request that changes these settings of the team space; they hold once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22535,6 +22630,31 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/config.yaml"
+                branch: "foundry/settings"
+                addedLines: 1
+                removedLines: 1
+                diff:
+                  - kind: "REMOVED"
+                    text: "prLanguage: fr"
+                  - kind: "ADDED"
+                    text: "prLanguage: en"
+                  - kind: "UNCHANGED"
+                    text: "traffic:"
+                  - kind: "REMOVED"
+                    text: "  retentionDays: 7"
+                  - kind: "ADDED"
+                    text: "  retentionDays: 14"
+                title: "foundry: update the settings of the team space"
+                body: "Updates the Acme Payments team folder.\n\nOpened from the Settings screen after a review."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -25288,6 +25408,15 @@ components:
         type: "string"
         maxLength: 2000
         pattern: "^[a-z0-9][a-z0-9-]*$"
+    DryRun:
+      name: "dryRun"
+      description: "true to try without doing: Foundry checks everything it knows and answers 200 with what it would open. The forge is not asked, so it may still refuse the real call. A key sent with a try stays free. false when absent"
+      in: "query"
+      required: false
+      schema:
+        type: "boolean"
+        default: false
+      example: true
     IdempotencyKey:
       name: "Idempotency-Key"
       in: "header"

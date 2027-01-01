@@ -146,7 +146,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         { "dictionaries/pastry-names.csv", """{"text":"name\nParis-Brest\n"}""", ".foundry/dictionaries/pastry-names.csv" },
         { "confidence-threshold", """{"threshold":"0.91"}""", ".foundry/config.yaml" },
         { "settings", """{"language":"en"}""", ".foundry/config.yaml" },
-        { "memory", """{"field":"customer.id","value":"CUS-20004"}""", ".foundry/memory/customer-id.yaml" },
+        { "memory", """{"field":"customer.id","value":"CUS-20004"}""", ".foundry/memory/customers.yaml" },
     };
 
     // #1206: what an agent shows the person before it asks for the change

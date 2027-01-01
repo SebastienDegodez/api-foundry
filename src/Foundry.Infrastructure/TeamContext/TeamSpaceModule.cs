@@ -156,6 +156,7 @@ public static class TeamSpaceModule
         services.TryAddSingleton<PreviewTeamFolderChangeUseCase>();
         services.TryAddProposalOwners();
         services.TryAddSingleton<IOpenTeamFolderSources, OpenTeamFolderSources>();
+        services.TryAddSingleton<TryTeamFolderPullRequestUseCase>();
         // Scoped: it publishes the opening through the scoped publisher of the domain events.
         services.TryAddScoped<OpenTeamFolderPullRequestUseCase>();
         services.TryAddSingleton<RetrieveOpenedTeamFolderPullRequestUseCase>();

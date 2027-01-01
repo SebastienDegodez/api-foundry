@@ -29,6 +29,7 @@ public class OtlpHost : FoundryHost
         builder.UseSetting("foundry:otlp:http:max-connections-per-address", "24");
         builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
         builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+        builder.UseSetting("foundry:github:team-bindings", "values-team=payments/order-api");
     }
 }
 

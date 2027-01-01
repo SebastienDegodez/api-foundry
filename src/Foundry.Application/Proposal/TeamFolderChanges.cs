@@ -1,5 +1,6 @@
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
 
 namespace Foundry.Application.Proposal;
 
@@ -44,5 +45,17 @@ internal static class TeamFolderChanges
     }
 
     /// <summary>A team folder change ready for its pull request, with the flags of its no-secret check.</summary>
-    public sealed record PreparedChange(RevisedFile File, LineDifferences Differences, PullRequestText Description, ValueList<CheckIssue> Flags);
+    public sealed record PreparedChange(RevisedFile File, LineDifferences Differences, PullRequestText Description, ValueList<CheckIssue> Flags)
+    {
+        /// <summary>What a person reads of the change before its pull request opens.</summary>
+        public TeamFolderChangePreviewViewModel Shown() => new(
+            File.Path.Value,
+            File.Branch().Value,
+            Differences.Added(),
+            Differences.Removed(),
+            Differences.Stream().Select(line => new DiffLine(Enum.Parse<LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
+            Description.Title.Value,
+            Description.Body.Value,
+            Flags);
+    }
 }

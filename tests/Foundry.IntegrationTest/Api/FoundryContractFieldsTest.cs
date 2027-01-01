@@ -9,6 +9,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractScores;
 using Foundry.Application.Proposal;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
@@ -74,7 +75,7 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
     [Fact]
     public void The_answers_told_by_hand_are_those_of_routes_that_hide_them()
     {
-        var hiding = Contents().Where(one => Answered(one.Route.Metadata.GetRequiredMetadata<MethodInfo>().ReturnType).IsAssignableTo(typeof(IResult))).Select(one => one.Operation);
+        var hiding = Contents().Where(one => Answered(one.Route.Metadata.GetRequiredMetadata<MethodInfo>().ReturnType, one.Content.Status).IsAssignableTo(typeof(IResult))).Select(one => one.Operation);
 
         AssertNone(Hidden.Keys.Except(hiding));
     }
@@ -118,13 +119,19 @@ public sealed class FoundryContractFieldsTest(FoundryHost host) : IClassFixture<
 
     private static Type TypeOf(ServedContent one) => one.Content.Use == "read"
         ? one.Route.Metadata.GetMetadata<IAcceptsMetadata>()?.RequestType ?? throw new InvalidOperationException($"no type read by {one.Place}")
-        : Hidden.GetValueOrDefault(one.Operation) ?? Answered(one.Route.Metadata.GetRequiredMetadata<MethodInfo>().ReturnType);
+        : Hidden.GetValueOrDefault(one.Operation) ?? Answered(one.Route.Metadata.GetRequiredMetadata<MethodInfo>().ReturnType, one.Content.Status);
 
-    /// <summary>The type answered, out of the task and of the result that carry it.</summary>
-    private static Type Answered(Type type) =>
-        type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Task<>) || type.GetGenericTypeDefinition() == typeof(ValueTask<>) || type.IsAssignableTo(typeof(IResult)))
-            ? Answered(type.GetGenericArguments()[0])
-            : type;
+    /// <summary>The type answered with this status, out of the task and of the result that carry it.</summary>
+    private static Type Answered(Type type, string status) => type switch
+    {
+        { IsGenericType: false } => type,
+        _ when type.GetGenericTypeDefinition() == typeof(Results<,>) => Answered(type.GetGenericArguments().Single(one => one.GetGenericTypeDefinition() == ResultOf(status)), status),
+        _ when type.GetGenericTypeDefinition() == typeof(Task<>) || type.GetGenericTypeDefinition() == typeof(ValueTask<>) || type.IsAssignableTo(typeof(IResult)) => Answered(type.GetGenericArguments()[0], status),
+        _ => type,
+    };
+
+    /// <summary>The result a route with two answers gives each of its statuses.</summary>
+    private static Type ResultOf(string status) => status == "201" ? typeof(Created<>) : typeof(Ok<>);
 
     private IReadOnlyList<ServedContent> Contents()
     {
