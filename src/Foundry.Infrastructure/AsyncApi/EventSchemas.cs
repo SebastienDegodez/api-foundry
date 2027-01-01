@@ -124,10 +124,12 @@ internal sealed class EventSchemas(EventReferences references)
     {
         switch (keyword)
         {
+            case "enum" when copy.ContainsKey(keyword):
+                return;
             case var _ when Kept.Contains(keyword):
                 copy[keyword] = said?.DeepClone();
                 return;
-            case "const" when !copy.ContainsKey("enum"):
+            case "const":
                 copy["enum"] = new JsonArray(said?.DeepClone());
                 return;
             case var _ when MapsOfSchemas.Contains(keyword):

@@ -233,6 +233,12 @@ public sealed class GraphQlSchemaReadingTest
     public async Task A_schema_longer_than_what_is_read_is_refused_for_its_size() =>
         await Assert.ThrowsAsync<GraphQlSchemaTooLargeException>(async () => await ReadAsync("type Query { a: Int }\n#" + new string('x', 3_200_000)));
 
+    // Without the line that names it, a text too long to be read is not taken for a schema.
+    [Fact]
+    public async Task A_text_too_long_that_names_no_API_is_no_contract() =>
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () =>
+            await Reader.ExampleContractAsync(new ContractDocument("a.graphql", "type Query { a: Int }\n#" + new string('x', 3_200_000)), Token));
+
     // Teams join files: a field or a type said twice.
     [Theory]
     [InlineData("type Query { q: Boolean q: Boolean }")]

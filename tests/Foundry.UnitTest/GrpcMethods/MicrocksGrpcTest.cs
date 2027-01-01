@@ -54,8 +54,25 @@ public sealed class MicrocksGrpcTest
         Assert.Null(await microcks.Reader.GrpcServiceOfAsync(Things, Stop));
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("""{"service":{"type":"REST","operations":[{"name":"Get"}]}}""", null)]
+    [InlineData("""{"service":{"type":"GRPC","operations":[{"name":"Get"}]},"messagesMap":{}}""", "Get")]
+    public async Task The_examples_are_read_of_a_gRPC_service_Microcks_holds_alone(string? held, string? methods)
+    {
+        using var microcks = new Answers(null, "[]", held);
+
+        var mocks = await microcks.Reader.GrpcMocksOfAsync(Things, null, Stop);
+
+        Assert.Equal(methods, mocks is null ? null : string.Join(',', mocks.Select(mock => mock.Method)));
+    }
+
     [Fact]
-    public Task Without_Microcks_nothing_is_read() => Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GrpcServiceOfAsync(Things, Stop));
+    public async Task Without_Microcks_nothing_is_read()
+    {
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GrpcServiceOfAsync(Things, Stop));
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(async () => await new NoMicrocks().GrpcMocksOfAsync(Things, null, Stop));
+    }
 
     /// <summary>A Microcks that gives this service, <c>404 Not Found</c> when it is none, and these resources.</summary>
     private sealed class Answers : IDisposable
@@ -63,11 +80,12 @@ public sealed class MicrocksGrpcTest
         private readonly HttpListener listener = new();
         private readonly Func<string, string?> given;
 
-        public Answers(string? service, string resources)
+        public Answers(string? service, string resources, string? withMessages = null)
         {
             given = path => path switch
             {
                 "/api/services/acme.v1.Things%3Av1?messages=false" => service,
+                "/api/services/acme.v1.Things%3Av1?messages=true" => withMessages,
                 "/api/resources/service/66%20a" => resources,
                 _ => null,
             };

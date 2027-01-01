@@ -52,7 +52,7 @@ internal sealed class GrpcReceivedMessage(GrpcContractMessages messages, GrpcMes
         if (field.Type == FieldType.Message)
         {
             // A type Google gives may be written as one value: a date, a text.
-            return new(field.JsonName, null, IsNoValue: messages.Fields(field.TypeName) is not null && !field.TypeName.StartsWith(".google.protobuf.", StringComparison.Ordinal));
+            return new(field.JsonName, null, IsNoValue: !field.TypeName.StartsWith(".google.protobuf.", StringComparison.Ordinal));
         }
 
         var text = TextOf(field, GrpcJsonText.TextOf(value) ?? value.GetRawText());

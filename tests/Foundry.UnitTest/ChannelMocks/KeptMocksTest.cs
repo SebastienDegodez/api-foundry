@@ -90,6 +90,16 @@ public sealed class KeptMocksTest : IDisposable
         Assert.Equal((0, 1), (operation.ChannelsLeftOut, operation.LeftOut));
     }
 
+    [Theory]
+    [InlineData(100, 0)]
+    [InlineData(101, 1)]
+    public void A_hundred_channels_of_an_operation_are_kept_and_the_others_counted(int sent, int leftOut)
+    {
+        var operation = Assert.Single(Kept(Enumerable.Range(1, sent).Select(number => Example("e" + number, "{}") with { Channel = "orders/" + number })).Operations);
+
+        Assert.Equal((100, leftOut), (operation.Channels.Count, operation.ChannelsLeftOut));
+    }
+
     [Fact]
     public async Task Microcks_not_answering_for_the_mock_leaves_what_was_kept_before() =>
         await Assert.ThrowsAsync<CatalogueContractUnavailableException>(async () => await new TextsWithEventMocks(new Texts(Channels), new Mocks(() => throw new MicrocksUnavailableException())).EventOperationsAsync(Orders, Stop));

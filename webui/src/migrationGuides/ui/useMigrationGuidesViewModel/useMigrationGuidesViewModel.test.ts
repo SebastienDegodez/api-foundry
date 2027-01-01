@@ -8,6 +8,7 @@ import { useMigrationGuidesViewModel, type MigrationGuidesViewModelInput } from 
 
 const labels = {
   'ui.changes.versions': '{0} → {1}',
+  'ui.changes.versions.same': '{0}, même version',
   'ui.changes.verdict.breaking': 'cassant',
   'ui.compatibility.change.required.added': '{1} devient requis',
   'ui.migrationGuides.title': 'Guides de migration à relire',
@@ -71,14 +72,14 @@ describe('useMigrationGuidesViewModel', () => {
 
   it('asks no call of the guide of a type of a GraphQL API either', async () => {
     const type = aMigrationGuide({
-      operation: 'Film', key: 'TYPE Film', proposedVersion: '1.0.0', calls: null,
+      operation: 'Film', key: 'TYPE Film', currentVersion: '1.0.0', proposedVersion: '1.0.0', calls: null,
       change: { part: 'output', location: ['rating'], kind: 'property', value: '', sign: 'removed', verdict: 'breaking' }
     });
     const hook = setup({ migrationGuideReview: async () => ({ team: 'films-team', guides: [type] }) });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     const [guide] = hook.result.current.guides;
-    expect([hook.result.current.intro, guide?.example, guide?.path, guide?.draft]).toEqual([
-      'Aucun code pour GraphQL, rien sans films-team.', 'sans exemple GraphQL', null, 'champ rating retiré (Film) : adaptez votre code avant ce changement.']);
+    expect([hook.result.current.intro, guide?.versions, guide?.example, guide?.path, guide?.draft]).toEqual([
+      'Aucun code pour GraphQL, rien sans films-team.', 'v1.0.0, même version', 'sans exemple GraphQL', null, 'champ rating retiré (Film) : adaptez votre code avant ce changement.']);
   });
 
   it('asks no call of the guide of a message or of a method of a gRPC service either', async () => {

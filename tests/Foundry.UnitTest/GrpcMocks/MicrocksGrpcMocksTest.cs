@@ -4,6 +4,8 @@ using Foundry.Application.Design.Published;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Toolkit.JsonTrees;
 using Foundry.UnitTest.GrpcMethods;
+using Google.Protobuf.Reflection;
+using FieldType = Google.Protobuf.Reflection.FieldDescriptorProto.Types.Type;
 
 namespace Foundry.UnitTest.GrpcMocks;
 
@@ -140,6 +142,11 @@ public sealed class MicrocksGrpcMocksTest
     [InlineData("d", "\"-Infinity\"", Itself)]
     [InlineData("d", "\"beaucoup\"", Failed)]
     [InlineData("d", "\"1f\"", Untold)]
+    [InlineData("d", "\"NaN\"", Itself)]
+    [InlineData("d", "\"Infinity\"", Itself)]
+    [InlineData("i", "2147483648.0", Failed)]
+    [InlineData("k", "[1]", Untold)]
+    [InlineData("k", "1.5", Untold)]
     [InlineData("f", "1e300", Failed)]
     [InlineData("f", "3.4e38", Itself)]
     [InlineData("y", "\"Ynl0ZXM=\"", Itself)]
@@ -247,6 +254,11 @@ public sealed class MicrocksGrpcMocksTest
     [InlineData("""{"f":10000000}""", null)]
     [InlineData("""{"custom":"a"}""", "")]
     [InlineData("""{"b":true,"s":null}""", "?b=true")]
+    [InlineData("""{"k":"KIND_B"}""", "?k=KIND_B")]
+    [InlineData("""{"f":0}""", "")]
+    [InlineData("""{"f":0.001}""", "?f=0.001")]
+    [InlineData("""{"f":0.0009}""", null)]
+    [InlineData("""{"f":-0.0}""", null)]
     public void A_message_is_compared_as_Microcks_writes_it_once_received(string request, string? criteria)
     {
         var examples = Mock("Scalars", "QUERY_ARGS", "s && i && l && b && d && k && o && f && u && custom && x && y", Contract,
@@ -278,6 +290,9 @@ public sealed class MicrocksGrpcMocksTest
 
         Assert.Equal((GrpcMockChoice.Untold, 0, GrpcMockAnswer.Untold), (mock.Choice, mock.Compared.Count, Assert.Single(mock.Examples).Answer));
         Assert.Equal(GrpcMockAnswer.Untold, Assert.Single(Mock("Gone", null, null, Contract, Held("a", "{}", Named)).Examples).Answer);
+        // A contract of another service says nothing of this one, and a mock that compares nothing is still known to give one example.
+        Assert.Equal(GrpcMockAnswer.Untold, Assert.Single(Mock("One", null, null, ProtoFiles.InBase64(ProtoFiles.Compiled()), Held("a", "{}", Named)).Examples).Answer);
+        Assert.Equal(GrpcMockChoice.Same, Mock("One", null, null, descriptor, Held("a", "{}", Named)).Choice);
     }
 
     [Fact]
@@ -351,6 +366,124 @@ public sealed class MicrocksGrpcMocksTest
         Assert.Equal((shown, 2 - shown), (mock.Examples.Count, mock.LeftOut));
     }
 
+    [Theory]
+    [InlineData(FieldType.Sint32, "2147483648", Failed)]
+    [InlineData(FieldType.Sfixed32, "2147483648", Failed)]
+    [InlineData(FieldType.Fixed32, "4294967295", Itself)]
+    [InlineData(FieldType.Fixed32, "-1", Failed)]
+    [InlineData(FieldType.Uint64, "18446744073709551615", Itself)]
+    [InlineData(FieldType.Uint64, "-1", Failed)]
+    [InlineData(FieldType.Fixed64, "18446744073709551615", Itself)]
+    [InlineData(FieldType.Fixed64, "-1", Failed)]
+    [InlineData(FieldType.Sint64, "-9223372036854775808", Itself)]
+    [InlineData(FieldType.Sfixed64, "9223372036854775808", Failed)]
+    [InlineData(FieldType.Group, "5", Untold)]
+    public void Each_number_has_its_own_range_and_a_group_is_not_read(FieldType type, string value, string answer) =>
+        Assert.Equal(answer, Reshaped("RichReply", "i", field => field.Type = type, "Rich", """{"id":"1"}""", "{\"i\":" + value + "}"));
+
+    [Theory]
+    [InlineData("BytesValue", "\"Ynl0ZXM=\"", Itself)]
+    [InlineData("DoubleValue", "1e300", Itself)]
+    [InlineData("FloatValue", "1.5", Itself)]
+    [InlineData("FloatValue", "1e300", Untold)]
+    [InlineData("Int32Value", "5", Itself)]
+    [InlineData("Int32Value", "2147483648", Untold)]
+    [InlineData("UInt32Value", "4294967295", Itself)]
+    [InlineData("Int64Value", "-5", Itself)]
+    [InlineData("UInt64Value", "18446744073709551615", Itself)]
+    public void Each_wrapper_takes_what_its_scalar_does(string wrapper, string value, string answer) =>
+        Assert.Equal(answer, Reshaped("RichReply", "w", field => field.TypeName = ".google.protobuf." + wrapper, "Rich", """{"id":"1"}""", "{\"w\":" + value + "}"));
+
+    [Theory]
+    [InlineData("""{"true":1}""", Itself)]
+    [InlineData("""{"oui":1}""", Failed)]
+    public void A_key_of_a_map_of_booleans_is_true_or_false(string map, string answer) =>
+        Assert.Equal(answer, Reshaped("RichReply", "m", entry => entry.MessageType("RichReply").NestedType.Single().Field[0].Type = FieldType.Bool, "{\"m\":" + map + "}"));
+
+    [Fact]
+    public void A_contract_no_protoc_writes_so_is_read_without_a_failure()
+    {
+        // An entry of a map without value, then an enumeration and a field no file holds, then two methods of one name.
+        Assert.Equal(Untold, Reshaped("RichReply", "m", files => files.MessageType("RichReply").NestedType.Single().Field.RemoveAt(1), """{"m":{"a":1}}"""));
+        Assert.Equal(Untold, Reshaped("RichReply", "k", files => files.MessageType("RichReply").Field.Single(field => field.Name == "k").TypeName = ".acme.lab.v1.Gone", """{"k":1}"""));
+        Assert.Equal(Itself, Reshaped("RichReply", "s", files => files.Methods().Add(files.Methods()[0].Clone()), "{}"));
+    }
+
+    [Fact]
+    public void A_received_field_that_tells_its_presence_may_be_null() =>
+        Assert.Equal(Itself, Reshaped("RichReply", "i", field => field.OneofIndex = 0, "Rich", """{"id":"1"}""", """{"i":null}"""));
+
+    [Fact]
+    public void A_message_of_proto2_is_not_read()
+    {
+        var files = ProtoFiles.Compiled(LabReflection.Descriptor);
+        files.File.Single(file => file.Package == "acme.lab.v1").Syntax = "proto2";
+
+        Assert.Equal(GrpcMockAnswer.Untold, Assert.Single(Mock("One", null, null, ProtoFiles.InBase64(files), Held("a", """{"id":"1"}""", Named)).Examples).Answer);
+    }
+
+    [Fact]
+    public void A_method_that_takes_a_type_of_Google_is_not_compared_by_fields()
+    {
+        var files = ProtoFiles.Compiled(LabReflection.Descriptor);
+        files.Methods().Single(method => method.Name == "One").InputType = ".google.protobuf.StringValue";
+
+        var mock = Mock("One", "QUERY_ARGS", "value", ProtoFiles.InBase64(files), Held("a", "\"x\"", Named, criteria: "?value=x"));
+
+        Assert.Equal((GrpcMockChoice.Fields, GrpcMockAnswer.Untold), (mock.Choice, Assert.Single(mock.Examples).Answer));
+    }
+
+    /// <summary>A list, a map that holds something or a message is not turned into values: the mock then takes an example without criteria.</summary>
+    [Theory]
+    [InlineData("""{"y":"AA==","ds":[],"m":{},"flag":true}""", "premier")]
+    [InlineData("""{"y":"AA==","ds":[1]}""", "sans")]
+    [InlineData("""{"y":"AA==","m":{"a":1}}""", "sans")]
+    [InlineData("""{"y":""}""", "vide")]
+    public void A_message_that_holds_a_list_or_a_map_is_looked_up_by_nothing(string request, string given) =>
+        Assert.Equal((GrpcMockAnswer.Another, given), Chosen("Typed", "y && t", request));
+
+    [Fact]
+    public void A_message_within_a_message_is_looked_up_by_nothing_and_a_date_compared_is_not_told()
+    {
+        Assert.Equal((GrpcMockAnswer.Another, "sans"), Chosen("Nested", "id", """{"id":"1","in":{}}"""));
+        Assert.Equal((GrpcMockAnswer.Untold, null), Chosen("Typed", "y && t", """{"y":"AA==","t":"2026-01-01T00:00:00Z"}"""));
+    }
+
+    [Fact]
+    public void A_number_two_values_of_an_enumeration_share_is_not_told()
+    {
+        var files = ProtoFiles.Compiled(LabReflection.Descriptor);
+        files.File.SelectMany(file => file.EnumType).Single(enumeration => enumeration.Name == "Kind").Value.Add(new EnumValueDescriptorProto { Name = "KIND_AGAIN", Number = 2 });
+
+        var mock = Mock("Scalars", "QUERY_ARGS", "k", ProtoFiles.InBase64(files), Held("a", """{"k":2}""", Named, criteria: "?k=KIND_B"));
+
+        Assert.Equal(GrpcMockAnswer.Untold, Assert.Single(mock.Examples).Answer);
+    }
+
+    /// <summary>The example the mock gives for this message, among one without the field, one without criteria and one of an empty criteria.</summary>
+    private static (GrpcMockAnswer Answer, string? Given) Chosen(string method, string rules, string request)
+    {
+        var example = Mock(method, "QUERY_ARGS", rules, Contract,
+            Held("premier", "{}", "{}", criteria: method == "Nested" ? "?id=1" : "?y=AA=="), Held("sans", "{}", "{}"), Held("vide", "{}", "{}", criteria: ""), Held("essai", request, "{}", criteria: "?autre")).Examples[^1];
+        return (example.Answer, example.Given);
+    }
+
+    private static string Reshaped(string message, string name, Action<FieldDescriptorProto> reshape, string method, string request, string response)
+    {
+        var files = ProtoFiles.Compiled(LabReflection.Descriptor);
+        reshape(files.MessageType(message).Field.Single(field => field.Name == name));
+        return Assert.Single(Mock(method, null, null, ProtoFiles.InBase64(files), Held("a", request, response)).Examples).Answer.ToString();
+    }
+
+    /// <summary>What the mock of <c>Rich</c> answers with this response, the contract changed.</summary>
+    private static string Reshaped(string message, string name, Action<FileDescriptorSet> reshape, string response)
+    {
+        var files = ProtoFiles.Compiled(LabReflection.Descriptor);
+        Assert.Contains(files.MessageType(message).Field, field => field.Name == name);
+        reshape(files);
+        return Assert.Single(Mock("Rich", null, null, ProtoFiles.InBase64(files), Held("a", """{"id":"1"}""", response)).Examples).Answer.ToString();
+    }
+
     /// <summary>What the mock answers to the message of the example named « essai », held after these.</summary>
     private static (GrpcMockAnswer Answer, string? Given) Given(string method, string request, params JsonObject[] before)
     {
@@ -375,4 +508,12 @@ public sealed class MicrocksGrpcMocksTest
         ["request"] = new JsonObject { ["content"] = request },
         ["response"] = new JsonObject { ["content"] = response, ["status"] = status, ["dispatchCriteria"] = criteria },
     };
+}
+
+/// <summary>The parts of a descriptor the tests change.</summary>
+file static class LabDescriptor
+{
+    internal static DescriptorProto MessageType(this FileDescriptorSet files, string name) => files.File.SelectMany(file => file.MessageType).Single(message => message.Name == name);
+
+    internal static Google.Protobuf.Collections.RepeatedField<MethodDescriptorProto> Methods(this FileDescriptorSet files) => files.File.SelectMany(file => file.Service).Single().Method;
 }

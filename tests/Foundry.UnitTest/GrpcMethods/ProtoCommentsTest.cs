@@ -50,6 +50,7 @@ public sealed class ProtoCommentsTest
     [InlineData("enum E {\n  // zéro\n  ZERO = 0;\n}", "acme.v1.E", "ZERO", "zéro")]
     [InlineData("enum E {\n  option = 1; // un\n}", "acme.v1.E", "option", "un")]
     [InlineData("enum E {\n  // alias\n  option allow_alias = true;\n}", "acme.v1.E", "option", null)]
+    [InlineData("enum E {\n  // gardé\n  reserved \"A\";\n}", "acme.v1.E", "reserved", null)]
     [InlineData("// le service\nservice S {\n  // appel\n  rpc Get (A) returns (A);\n}", "acme.v1", "S", "le service")]
     [InlineData("service S {\n  // appel\n  rpc Get (A) returns (stream A);\n}", "acme.v1.S", "Get", "appel")]
     [InlineData("service S {\n  rpc Get (A) returns (A) { // à côté\n    option (own) = { get: \"/v1/{name}\" };\n  }\n  // suite\n  rpc Put (A) returns (A);\n}", "acme.v1.S", "Get", "à côté")]
@@ -68,6 +69,7 @@ public sealed class ProtoCommentsTest
         var comments = ProtoComments.Of(["// sans paquet\nmessage A {}", "package b;\n// de b\nmessage A {}\n", "package b;\n// encore\nmessage A {}\n// un autre\nmessage B {}"]);
 
         Assert.Equal(("sans paquet", "de b", "un autre"), (comments.Of(string.Empty, "A"), comments.Of("b", "A"), comments.Of("b", "B")));
+        Assert.Equal("sans nom", ProtoComments.Of(["package;\n// sans nom\nmessage A {}"]).Of(string.Empty, "A"));
     }
 
     [Theory]

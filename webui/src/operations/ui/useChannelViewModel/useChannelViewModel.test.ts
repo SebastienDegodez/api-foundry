@@ -11,6 +11,8 @@ const payload = { readable: true, type: null, fields: [] };
 const page = anEventChannel();
 const paid: EventChannelPage = { ...page, channel: page.channel && { ...page.channel, messages: [{ name: 'OrderPaid', payload }, { name: 'OrderRefunded', payload }] } };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('useChannelViewModel', () => {
   it('shows the first message, then the one chosen', async () => {
     const api = fakeFoundryApi({ eventChannel: async () => paid });
@@ -56,6 +58,15 @@ describe('useChannelViewModel', () => {
     const { result } = renderHook(() => useChannelViewModel({ api, name: 'orders-events', operation: 'X', labels, onRefusal: vi.fn() }));
     await waitFor(() => expect(result.current.microcksUrl).toBe('https://microcks.test/operation'));
     expect(result.current.example).toBeNull();
+  });
+
+  it('copies into the clipboard of the browser when the shell gives no other way', async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const api = fakeFoundryApi({ eventChannel: async () => mocked });
+    const { result } = renderHook(() => useChannelViewModel({ api, name: 'orders-events', operation: 'X', labels, onRefusal: vi.fn() }));
+    await act(async () => result.current.copy('kafka.test:9092'));
+    expect(writeText).toHaveBeenCalledWith('kafka.test:9092');
   });
 
   it('says a value is copied once it is, and gives the refusal of the browser to the shell', async () => {

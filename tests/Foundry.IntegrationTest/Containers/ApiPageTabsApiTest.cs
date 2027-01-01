@@ -77,6 +77,9 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         Assert.Equal((HttpStatusCode.OK, "read"), (read, channel.GetProperty("reading").GetString()));
         Assert.Equal(("sends", "orders/created"), (channel.GetProperty("channel").GetProperty("direction").GetString(), channel.GetProperty("channel").GetProperty("address").GetString()));
         Assert.Equal(["OrderCreated"], channel.GetProperty("channel").GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("name").GetString()));
+        // A channel is asked for by the name of its operation: without one, none is found.
+        var (unnamed, _) = await Read(client, "/api/portal/apis/orders-events/channels", token);
+        Assert.Equal(HttpStatusCode.NotFound, unnamed);
         // Its mock: this Microcks has no component that sends messages, so that no address is given, and its operation opens in its console.
         var mock = channel.GetProperty("mock");
         Assert.Equal(("noComponent", 0), (mock.GetProperty("standing").GetString(), mock.GetProperty("targets").GetArrayLength()));
