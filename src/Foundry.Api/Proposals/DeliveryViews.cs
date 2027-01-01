@@ -71,8 +71,11 @@ internal sealed record PullRequestTextInput(string? Title, string? Body);
 /// <summary>The repository and base branch a person opens the pull request onto, on its forge (<c>github</c> unless named).</summary>
 internal sealed record PullRequestTarget(string? Forge, string? Repository, string? Base);
 
-/// <summary>The pull request opened: its address and its branch.</summary>
-internal sealed record OpenedPullRequestView(string Address, string Branch);
+/// <summary>The pull request opened: its identifier, which closes it, its address and its branch.</summary>
+internal sealed record OpenedPullRequestView(string Id, string Address, string Branch)
+{
+    public static OpenedPullRequestView Of(OpenedPullRequest opened) => new(PullRequestId.Of(opened.Address).Value, opened.Address.ToString(), opened.Branch.Value);
+}
 
 /// <summary>
 /// The automatic merge of a proposal (E4.3): <c>allowed</c>; <c>state</c> <c>none</c>, <c>awaiting</c>, <c>merged</c> or

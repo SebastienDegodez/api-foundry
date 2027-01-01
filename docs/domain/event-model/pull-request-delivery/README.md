@@ -9,10 +9,12 @@ timeline
   title Pull request delivery
   section Command
     OpenPullRequest : approves when not approved yet, then opens the pull request
+    ClosePullRequest : a person closes a pull request opened by mistake
   section Event
     ProposalApproved : when this approval froze the snapshot
     ProposalItemDecided : PullRequestOpened, one per item of the frozen snapshot, journaled
     ExamplePullRequestOpened : one per example, in the delivered examples journal
+    PullRequestOpened : the team space that opened it is remembered
   section Read Model
     OpenedPullRequest : the pull request address and its branch
 ```
@@ -29,7 +31,8 @@ Trigger: a person opening the pull request from the preview before delivery, rea
 | Then | Gateway | `IPullRequestForgeGateway` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
 | Then | Domain Event | `ProposalItemDecided` | one per item whose example the frozen snapshot holds (not rejected; a withdrawn one included, P-I2): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `IDecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
 | Then | Domain Event | `ExamplePullRequestOpened` | one per example of the pinned pull request, appended to the team space's [delivered examples journal](../delivered-examples/README.md) |
-| Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName` |
+| Then | Domain Event | `PullRequestOpened` | `TeamSpaceId: TeamSpaceId`, `Origin: PullRequestOrigin` (what it was asked for, and the `ApiName` of its proposal if any), `Base: RepositoryBranch`, `Opened: OpenedPullRequest`; `RememberOpenedPullRequest` keeps whose it is, when the forge gave its number |
+| Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName`; the entry point adds its `PullRequestId`, a print of the address |
 
 Rules:
 
@@ -43,7 +46,7 @@ Rules:
 - The opening is journaled once the forge opened it, never before: a refusal journals nothing. An entry the journal cannot keep is logged and the opening stands (the pull request exists on the forge). `PullRequestOpened` changes no item's decision. The overview's Deliveries (zone 8) lists each pull request the journal keeps, once, with its number and address; its decision log (zone 9) shows who opened it.
 - On the page, the opening is offered only where it can succeed: the button is disabled, and says why, while no example is accepted (only the ZIP is offered), while the team space reaches no repository, or while a check of zone 5 fails (the check named). Any refusal of the command is shown next to the button, as the entry point words it in the person's language (English or French).
 - The examples of a pull request the forge pinned are written to the [delivered examples journal](../delivered-examples/README.md) after the decision journal, state « PR open »; a journal that cannot keep them is logged and the opening stands.
-- Nothing is remembered by Foundry but the journal: a second opening of the same proposal finds its branch taken and is refused with `PullRequestBranchExists`, so one proposal never opens two pull requests.
+- A second opening of the same proposal finds its branch taken and is refused with `PullRequestBranchExists`, so one proposal never has two pull requests open.
 
 Refusals (none creates a branch):
 
@@ -61,8 +64,35 @@ A refusal after the approval leaves the proposal approved: the person's decision
 
 Observed: `OpenedPullRequest.Address` and `.Branch`; the journal's `PullRequestOpened` entries (count, `Reviewer`, `Reason`); none on a refusal; on GitHub the token's repository and permissions, the tree's files, the commit's tree, parents and message (the title), the branch, and the pull request's title, body, head and base the forge received; on Azure DevOps the rights evaluated, the branch created at the base commit, the push's branch, base commit, message and files, and the pull request's title, description, source and target; on `DeliveryBlocked`, `ForgePermissionMissing` and a repository the team space does not allow: no write sent to the forge; on a push or a pull request not opened: the branch Foundry created deleted, or its deletion logged when the forge refuses it.
 
+## Close a pull request
+
+Trigger: a person closes a pull request opened by mistake: `DELETE` at the address it was asked at, followed by the identifier its opening answered. It holds for every pull request Foundry opens: of a proposal, of a contract correction or update, of a change of the team folder. That of a contract change an agent proposed is closed on its forge: its acceptance is a final decision.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Prior state | Domain Event | `PullRequestOpened` | see above |
+| Trigger | Command | `ClosePullRequest` | `TeamSpaceId: TeamSpaceId`, `Kind: PullRequestKind`, `PullRequest: PullRequestId` |
+| Reads | Gateway | `IOpenedPullRequestsGateway` | the API it delivers and where it lives |
+| Then | Gateway | `IPullRequestMergesGateway.Close` | closed on GitHub, abandoned on Azure DevOps |
+| Refusal | Exception | `PullRequestNotFound` (404) | the team space asked for none of this identifier at this kind of address |
+| Refusal | Exception | `PullRequestMerged` (409) | another pull request takes its change back; the answer gives its address |
+
+Rules:
+
+- Only the team space that opened it closes it, by who has the right that asking for it takes: to change the API of the proposal, to change the team space when it delivers none, to manage the team context for the settings; never an agent. Another team space reads `PullRequestNotFound`.
+- It is closed at the address it was asked at: at another kind of address it is `PullRequestNotFound`, so that a personal token closes only what it may ask for. The proposal or the dictionary the address names is not checked.
+- Closed twice, or already closed on the forge, it is answered the same.
+- Its branch is deleted, so that the same change can be asked again, unless it holds another commit than the one Foundry pushed: someone pushed to it, or the change was asked again since. A deletion the forge refuses is logged and the pull request stays closed.
+- Asked again, the change opens a new pull request: with a new `Idempotency-Key`, since the former one gives back the former answer. That of a proposal is then merged by a person: the automatic merge follows its first pull request only.
+- A forge that does not answer is `ForgeUnavailable` (503): asked again, the closing ends what it began.
+- A pull request whose number the forge did not give, or opened before Foundry remembered them, is closed on the forge.
+- The decision journal keeps who opened it, not who closed it: the forge does, as Foundry's identity. An automatic merge that awaited it stops, and its examples settle as closed, at their next reading of the forge.
+
+Observed: the pull request closed on the forge, its branch deleted or kept; nothing asked of the forge on a refusal.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Open the pull request of a reviewed proposal | #22 AC-02, AC-03, AC-04; #84 AC-02, AC-03, AC-04 (Azure DevOps); #196 AC-01, AC-02, AC-03 (from the Review and Preview screens, journaled); #536 AC-01 (its examples written to the delivered examples journal) |
+| Close a pull request | #1207 AC-02, AC-03 |

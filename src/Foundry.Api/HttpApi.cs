@@ -96,6 +96,7 @@ internal static class HttpApi
             .MapScenarioWorkflows()
             .MapArazzoExamples()
             .MapProposalDiscarding()
+            .MapPullRequestClosing()
             .MapAlgorithms()
             .MapMicrocksConnection(app.Configuration)
             .MapStorageConnection(app.Configuration)

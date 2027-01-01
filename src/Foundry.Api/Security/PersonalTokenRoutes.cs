@@ -56,6 +56,8 @@ internal static class PersonalTokenRoutes
         ["PUT /api/proposals/{id}/pull-request-description"] = TokenAbility.Proposal,
         ["POST /api/proposals/{id}/pull-request"] = TokenAbility.Proposal,
         ["POST /api/audits/correction/pull-request"] = TokenAbility.Proposal,
+        ["DELETE /api/proposals/{id}/pull-request/{pullRequest}"] = TokenAbility.Proposal,
+        ["DELETE /api/audits/correction/pull-request/{pullRequest}"] = TokenAbility.Proposal,
         ["GET /api/admin/team-spaces/{space}/roles"] = TokenAbility.Administration,
         ["PUT /api/admin/team-spaces/{space}/roles"] = TokenAbility.Administration,
         ["DELETE /api/admin/team-spaces/{space}/roles"] = TokenAbility.Administration,

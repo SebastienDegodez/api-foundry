@@ -1,3 +1,5 @@
+using Foundry.Application.Access;
+using Foundry.Domain.Access;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -315,6 +317,16 @@ public sealed class FirstLaunchHost : TeamSpaceHost
 /// <summary>The requests of the team space tests: a caller of these groups, in a language, with a JSON body, in a team space it names.</summary>
 internal static class TeamSpaceRequests
 {
+    /// <summary>A group made administrator of the team space, as the Administration records it.</summary>
+    public static async Task<string> AdministratorsOfAsync(this FoundryHost host, string teamSpace)
+    {
+        const string leads = "acme/payments-qa-leads";
+        await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(teamSpace), new RoleDecisionId(Guid.NewGuid()),
+            new RoleDecision(new RoleChange(GroupName.Named(leads)!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", DateTimeOffset.UnixEpoch)),
+            TestContext.Current.CancellationToken);
+        return leads;
+    }
+
     public static async Task<HttpResponseMessage> SendAsync(this FoundryHost host, HttpMethod method, string path, string? groups,
         object? body = null, string? language = null, string? team = null)
     {

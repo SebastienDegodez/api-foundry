@@ -17,33 +17,43 @@ public sealed class ClosedPullRequestsSteps
     private readonly InMemoryOpenedPullRequests pullRequests = new();
     private readonly ClosingForge forge = new();
     private readonly List<Exception> refusals = [];
+    private readonly Dictionary<string, PullRequestKind> kinds = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Given(@"^la pull request (\d+), ouverte par (\S+) depuis une proposition de cart-api$")]
-    public Task OpenedFromAProposal(string number, string space) => Announced(space, Cart, number, new PullRequestPin(number, new MergeCommit("a1b2c3d")));
+    public Task OpenedFromAProposal(string number, string space) => Announced(space, new PullRequestOrigin(PullRequestKind.Proposal, Cart), number, new PullRequestPin(number, new MergeCommit("a1b2c3d")));
 
     [Given(@"^la pull request (\d+), ouverte par (\S+) sur son dossier$")]
-    public Task OpenedOnTheFolder(string number, string space) => Announced(space, null, number, new PullRequestPin(number, new MergeCommit("a1b2c3d")));
+    public Task OpenedOnTheFolder(string number, string space) => Announced(space, new PullRequestOrigin(PullRequestKind.TeamFolder, null), number, new PullRequestPin(number, new MergeCommit("a1b2c3d")));
+
+    [Given(@"^la pull request (\d+), ouverte par (\S+) sur ses réglages$")]
+    public Task OpenedOnTheSettings(string number, string space) => Announced(space, new PullRequestOrigin(PullRequestKind.TeamSettings, null), number, new PullRequestPin(number, new MergeCommit("a1b2c3d")));
 
     [Given(@"^la pull request (\d+), ouverte par (\S+) sans que la forge donne son numéro$")]
-    public Task OpenedWithoutANumber(string number, string space) => Announced(space, Cart, number, null);
+    public Task OpenedWithoutANumber(string number, string space) => Announced(space, new PullRequestOrigin(PullRequestKind.Proposal, Cart), number, null);
 
     [Given(@"^la pull request (\d+) fusionnée sur la forge$")]
     public void Merged(string number) => forge.Merged.Add(number);
 
-    [When(@"^.+, (Contributrice de|Lecteur de|Lecteur à qui cart-api est confiée dans|Agent de) (\S+), ferme la pull request (\d+) de (\S+)$")]
-    public async Task Closes(string role, string space, string number, string asked)
+    [When(@"^.+, (Contributrice de|Lecteur de|Lecteur à qui cart-api est confiée dans|Administratrice de|Agent de) (\S+), ferme la pull request (\d+) de (\S+)$")]
+    public Task Closes(string role, string space, string number, string asked) => CloseAsync(role, space, number, asked, kinds.GetValueOrDefault(number));
+
+    [When(@"^.+, (Contributrice de) (\S+), ferme la pull request (\d+) de (\S+) à l'adresse des propositions$")]
+    public Task ClosesAmongProposals(string role, string space, string number, string asked) => CloseAsync(role, space, number, asked, PullRequestKind.Proposal);
+
+    private async Task CloseAsync(string role, string space, string number, string asked, PullRequestKind kind)
     {
         var user = role switch
         {
             "Lecteur de" => SignedInUser.ReaderOf(space),
             "Lecteur à qui cart-api est confiée dans" => SignedInUser.ReaderGiven(Cart, space),
+            "Administratrice de" => SignedInUser.ManagerOf(space),
             "Agent de" => SignedInUser.AgentOf(new TeamSpaceId(space), [new TeamSpaceId(space)]),
             _ => SignedInUser.MemberOf(space),
         };
         var refused = await Record.ExceptionAsync(() => new ClosePullRequestUseCase(pullRequests, forge, user)
-            .HandleAsync(new ClosePullRequestCommand(new TeamSpaceId(asked), PullRequestId.Of(AddressOf(number))), Token));
+            .HandleAsync(new ClosePullRequestCommand(new TeamSpaceId(asked), kind, PullRequestId.Of(AddressOf(number))), Token));
         if (refused is not null)
         {
             refusals.Add(refused);
@@ -74,14 +84,21 @@ public sealed class ClosedPullRequestsSteps
     [Then(@"^la fermeture est refusée : il manque « API : Modifier » dans (\S+)$")]
     public void RefusedToAReader(string space) => Assert.Equal(space, Assert.IsType<ReaderMayNotChangeException>(Assert.Single(refusals)).TeamSpace);
 
+    [Then(@"^la fermeture est refusée : il manque « Contexte d'équipe : Gérer » dans (\S+)$")]
+    public void RefusedToWhoDoesNotManage(string space) => Assert.Equal(space, Assert.IsType<ContextManagementMissingException>(Assert.Single(refusals)).TeamSpace);
+
     [Then(@"^la fermeture est refusée : (\S+) n'est pas son espace$")]
     public void RefusedElsewhere(string space) => Assert.Equal(space, Assert.IsType<NotATeamSpaceMemberException>(Assert.Single(refusals)).TeamSpace);
 
     [Then(@"^la fermeture est refusée : une personne doit le faire$")]
     public void RefusedToAnAgent() => Assert.IsType<ReviewNeedsAPersonException>(Assert.Single(refusals));
 
-    private Task Announced(string space, ApiName? api, string number, PullRequestPin? pin) => new RememberOpenedPullRequestHandler(pullRequests)
-        .HandleAsync(new PullRequestOpened(new TeamSpaceId(space), api, Main, new OpenedPullRequest(AddressOf(number), BranchOf(number), pin)), Token);
+    private Task Announced(string space, PullRequestOrigin origin, string number, PullRequestPin? pin)
+    {
+        kinds[number] = origin.Kind;
+        return new RememberOpenedPullRequestHandler(pullRequests)
+            .HandleAsync(new PullRequestOpened(new TeamSpaceId(space), origin, Main, new OpenedPullRequest(AddressOf(number), BranchOf(number), pin)), Token);
+    }
 
     private static BranchName BranchOf(string number) => new("foundry/change-" + number);
 

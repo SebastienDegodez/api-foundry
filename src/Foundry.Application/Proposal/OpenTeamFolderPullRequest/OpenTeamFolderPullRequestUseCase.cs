@@ -34,6 +34,6 @@ public sealed class OpenTeamFolderPullRequestUseCase(
         // the forge opened untold. A failing handler never fails the opening.
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
         var opened = await forge.OpenAsync(delivery, budget.Token);
-        await publisher.PublishAsync(new PullRequestOpened(command.TeamSpaceId, null, command.Change.Base, opened), budget.Token);
+        await publisher.PublishAsync(new PullRequestOpened(command.TeamSpaceId, new PullRequestOrigin(command.Change.Edit.Kind, null), command.Change.Base, opened), budget.Token);
     }
 }

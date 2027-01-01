@@ -63,10 +63,10 @@ internal sealed record SettingsInput(string? Language, string? RetentionDays, st
 /// <summary>A value, learned or observed in traffic, as JSON: its field and its value.</summary>
 internal sealed record FieldValueInput(string? Field, string? Value);
 
-/// <summary>The pull request of a team folder change opened, as JSON: its address and its branch.</summary>
-internal sealed record TeamFolderPullRequestView(string Address, string Branch)
+/// <summary>The pull request of a team folder change opened, as JSON: its identifier, which closes it, its address and its branch.</summary>
+internal sealed record TeamFolderPullRequestView(string Id, string Address, string Branch)
 {
-    public static TeamFolderPullRequestView Of(OpenedPullRequest opened) => new(opened.Address.OriginalString, opened.Branch.Value);
+    public static TeamFolderPullRequestView Of(OpenedPullRequest opened) => new(PullRequestId.Of(opened.Address).Value, opened.Address.OriginalString, opened.Branch.Value);
 }
 
 /// <summary>

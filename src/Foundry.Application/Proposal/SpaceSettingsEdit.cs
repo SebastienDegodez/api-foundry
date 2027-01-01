@@ -15,6 +15,8 @@ public sealed record SpaceSettingsEdit(string? Language, string? RetentionDays) 
     /// </summary>
     public override void RequireRightOf(IUserAuthorization user, TeamSpaceId teamSpaceId) => user.RequireContextManagement(teamSpaceId);
 
+    public override PullRequestKind Kind => PullRequestKind.TeamSettings;
+
     public override ValueTask<TeamFolderRevision> RevisedByAsync(
         ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         TeamFolderRevisions.SpaceSettingsAsync(ConfigurationReads.Of(sources), teamSpaceId, Language, RetentionDays, cancellationToken);

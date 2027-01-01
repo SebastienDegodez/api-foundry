@@ -21,6 +21,7 @@ public sealed class ClosingPullRequestsTests : IDisposable
     private const string Another = "ffffffffffffffffffffffffffffffffffffffff";
     private const string GitHubPull = "/repos/payments/order-api/pulls/7";
     private const string GitHubBranch = "/repos/payments/order-api/git/refs/heads/foundry/change";
+    private const string GitHubHead = "/repos/payments/order-api/git/ref/heads/foundry/change";
     private const string AzurePull = "/contoso/Payments/_apis/git/repositories/repo-id/pullrequests/7";
     private const string AzureRefs = "/contoso/Payments/_apis/git/repositories/repo-id/refs";
 
@@ -41,11 +42,12 @@ public sealed class ClosingPullRequestsTests : IDisposable
     {
         forge.Answers("GET " + GitHubPull, 200, Pull("open", false));
         forge.Answers("PATCH " + GitHubPull, 200, Pull("closed", false));
+        forge.Answers("GET " + GitHubHead, 200, Head(Pushed));
         forge.Answers("DELETE " + GitHubBranch, 204, "");
 
         Assert.True(await GitHub().CloseAsync(OnGitHub, Token));
 
-        Assert.Equal(["GET " + GitHubPull, "PATCH " + GitHubPull + " {\"state\":\"closed\"}", "DELETE " + GitHubBranch], forge.Asked("/pulls/", "/git/"));
+        Assert.Equal(["GET " + GitHubPull, "PATCH " + GitHubPull + " {\"state\":\"closed\"}", "GET " + GitHubHead, "DELETE " + GitHubBranch], forge.Asked("/pulls/", "/git/"));
         Assert.Empty(log.Lines);
     }
 
@@ -53,11 +55,45 @@ public sealed class ClosingPullRequestsTests : IDisposable
     public async Task A_pull_request_closed_on_GitHub_already_is_not_closed_again()
     {
         forge.Answers("GET " + GitHubPull, 200, Pull("closed", false));
-        forge.Answers("DELETE " + GitHubBranch, 422, "{\"message\":\"Reference does not exist\"}");
 
         Assert.True(await GitHub().CloseAsync(OnGitHub, Token));
 
-        Assert.Equal(["GET " + GitHubPull, "DELETE " + GitHubBranch], forge.Asked("/pulls/", "/git/"));
+        Assert.Equal(["GET " + GitHubPull, "GET " + GitHubHead], forge.Asked("/pulls/", "/git/"));
+        Assert.Empty(log.Lines);
+    }
+
+    // Its branch deleted, the same change may be asked again: another pull request then lives on a branch of the same name.
+    [Fact]
+    public async Task The_branch_of_a_pull_request_closed_already_is_deleted_when_it_stayed_and_kept_when_it_holds_another_commit()
+    {
+        forge.Answers("GET " + GitHubPull, 200, Pull("closed", false));
+        forge.Answers("DELETE " + GitHubBranch, 204, "");
+
+        forge.Answers("GET " + GitHubHead, 200, Head(Another));
+        Assert.True(await GitHub().CloseAsync(OnGitHub, Token));
+        Assert.DoesNotContain("DELETE " + GitHubBranch, forge.Asked("/git/"));
+
+        forge.Answers("GET " + GitHubHead, 200, Head(Pushed));
+        Assert.True(await GitHub().CloseAsync(OnGitHub, Token));
+        Assert.Contains("DELETE " + GitHubBranch, forge.Asked("/git/"));
+    }
+
+    // Asked again, the closing ends: the pull request is closed already, its branch is read again.
+    [Fact]
+    public async Task A_branch_GitHub_does_not_let_read_leaves_the_closing_to_be_asked_again()
+    {
+        forge.Answers("GET " + GitHubPull, 200, Pull("open", false));
+        forge.Answers("PATCH " + GitHubPull, 200, Pull("closed", false));
+        forge.Answers("GET " + GitHubHead, 503, "{}");
+
+        await Assert.ThrowsAsync<ForgeUnavailableException>(() => GitHub().CloseAsync(OnGitHub, Token).AsTask());
+    }
+
+    [Fact]
+    public async Task A_forge_Foundry_is_not_connected_to_closes_nothing()
+    {
+        Assert.Equal(Forge.GitHub, (await Assert.ThrowsAsync<ForgeUnavailableException>(() => new NoGitHub().CloseAsync(OnGitHub, Token).AsTask())).Forge);
+        Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<ForgeUnavailableException>(() => new NoAzureDevOps().CloseAsync(OnAzureDevOps, Token).AsTask())).Forge);
     }
 
     [Fact]
@@ -84,12 +120,13 @@ public sealed class ClosingPullRequestsTests : IDisposable
     [Fact]
     public async Task The_branch_a_person_pushed_to_on_GitHub_is_kept()
     {
-        forge.Answers("GET " + GitHubPull, 200, Pull("open", false, Another));
-        forge.Answers("PATCH " + GitHubPull, 200, Pull("closed", false, Another));
+        forge.Answers("GET " + GitHubPull, 200, Pull("open", false));
+        forge.Answers("PATCH " + GitHubPull, 200, Pull("closed", false));
+        forge.Answers("GET " + GitHubHead, 200, Head(Another));
 
         Assert.True(await GitHub().CloseAsync(OnGitHub, Token));
 
-        Assert.Empty(forge.Asked("/git/"));
+        Assert.Equal(["GET " + GitHubHead], forge.Asked("/git/"));
     }
 
     [Theory]
@@ -99,6 +136,7 @@ public sealed class ClosingPullRequestsTests : IDisposable
     {
         forge.Answers("GET " + GitHubPull, 200, Pull("open", false));
         forge.Answers("PATCH " + GitHubPull, 200, Pull("closed", false));
+        forge.Answers("GET " + GitHubHead, 200, Head(Pushed));
         forge.Answers("DELETE " + GitHubBranch, status, "{}");
 
         Assert.True(await GitHub().CloseAsync(OnGitHub, Token));
@@ -193,8 +231,10 @@ public sealed class ClosingPullRequestsTests : IDisposable
         new PullRequestBranches(RepositoryBranch.Of(forge, repository, "main"), new BranchName("foundry/change")),
         new Uri("https://forge.example/pull/7"), new PullRequestPin("7", new MergeCommit(Pushed)));
 
-    private static string Pull(string state, bool merged, string head = Pushed) =>
-        $$"""{"number":7,"state":"{{state}}","merged":{{(merged ? "true" : "false")}},"head":{"sha":"{{head}}"} }""";
+    private static string Pull(string state, bool merged) =>
+        $$"""{"number":7,"state":"{{state}}","merged":{{(merged ? "true" : "false")}},"head":{"sha":"{{Pushed}}"} }""";
+
+    private static string Head(string commit) => $$"""{"object":{"sha":"{{commit}}"} }""";
 
     private GitHubPullRequestMerges GitHub()
     {

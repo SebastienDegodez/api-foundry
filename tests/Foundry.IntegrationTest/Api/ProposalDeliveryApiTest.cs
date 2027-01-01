@@ -115,6 +115,18 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/proposals/{id}")).Status);
     }
 
+    // #1207: this host is connected to no forge that closes; found by the identifier its opening gave, the pull request stays open.
+    [Fact]
+    public async Task The_pull_request_of_a_proposal_is_not_closed_while_its_forge_does_not_answer()
+    {
+        var id = await Accepted();
+        var (_, opened) = await Send(HttpMethod.Post, $"/api/proposals/{id}/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        var (status, refusal) = await Send(HttpMethod.Delete, $"/api/proposals/{id}/pull-request/{opened.GetProperty("id").GetString()}");
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ForgeUnavailable"), (status, Proposals.Refusal(refusal)));
+    }
+
     [Fact]
     public async Task A_proposal_a_pull_request_was_opened_from_is_not_taken_back()
     {
@@ -273,7 +285,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
             Deliveries.Enqueue(delivery);
-            return ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), null));
+            return ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), new PullRequestPin("7", new MergeCommit("abc123"))));
         }
     }
 }

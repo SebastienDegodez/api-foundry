@@ -53,6 +53,26 @@ Fonctionnalité: Fermer une pull request que Foundry a ouverte
     Alors la forge ferme la pull request 7
 
   @rights
+  Scénario: Les réglages de l'équipe se ferment par qui les gère
+    Étant donné la pull request 8, ouverte par payments-team sur ses réglages
+    Quand Nadia, Administratrice de payments-team, ferme la pull request 8 de payments-team
+    Alors la forge ferme la pull request 8
+
+  @rights
+  Scénario: Qui ne gère pas les réglages n'en ferme pas la pull request
+    Étant donné la pull request 8, ouverte par payments-team sur ses réglages
+    Quand Claire, Contributrice de payments-team, ferme la pull request 8 de payments-team
+    Alors la fermeture est refusée : il manque « Contexte d'équipe : Gérer » dans payments-team
+    Et la forge ne ferme rien
+
+  @AC-02
+  Scénario: Une pull request se ferme à l'adresse où elle a été demandée, pas à une autre
+    Étant donné la pull request 8, ouverte par payments-team sur son dossier
+    Quand Claire, Contributrice de payments-team, ferme la pull request 8 de payments-team à l'adresse des propositions
+    Alors la fermeture est refusée : payments-team n'a pas ouvert la pull request 8
+    Et la forge ne ferme rien
+
+  @rights
   Scénario: L'API confiée à un lecteur ne lui donne pas le dossier de l'équipe
     Étant donné la pull request 8, ouverte par payments-team sur son dossier
     Quand Karim, Lecteur à qui cart-api est confiée dans payments-team, ferme la pull request 8 de payments-team

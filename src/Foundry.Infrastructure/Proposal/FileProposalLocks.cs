@@ -17,7 +17,7 @@ internal sealed class FileProposalLocks(string directory) : ProposalLocks
     protected override async Task<IAsyncDisposable?> HoldAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
     {
         var file = AutomaticMergeFiles.LockOf(directory, teamSpace, proposal);
-        AutomaticMergeFiles.Prepare(file);
+        TeamDocuments.Prepare(file);
         return await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken, ReplicaPatience).ConfigureAwait(false);
     }
 }

@@ -338,7 +338,8 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
         var branch = Assert.Single(forge.Opened).Branch();
         Assert.True(delivered.Opens(ContractChange.Evolution, proposed[0].Value, proposed[0].Value));
         Assert.Equal(branch, delivered.Opening?.Branch);
-        Assert.Equal(new PullRequestOpened(branch.Value, PullRequest.ToString()), Assert.Single(events.Published));
+        var origin = new PullRequestOrigin(PullRequestKind.ContractEvolution, new ApiName("acme-payments"));
+        Assert.Equal(new PullRequestOpened(Owner, origin, forge.Opened[0].Base(), new OpenedPullRequest(PullRequest, branch)), Assert.Single(events.Published));
     }
 
     private static string Written(string text) => text.Replace("\\n", "\n", StringComparison.Ordinal);

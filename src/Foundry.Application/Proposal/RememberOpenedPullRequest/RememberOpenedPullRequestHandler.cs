@@ -14,7 +14,7 @@ public sealed class RememberOpenedPullRequestHandler(IOpenedPullRequestsGateway 
         if (domainEvent.Opened.Pin is { } pin)
         {
             var location = new PullRequestLocation(new PullRequestBranches(domainEvent.Base, domainEvent.Opened.Branch), domainEvent.Opened.Address, pin);
-            await pullRequests.RememberAsync(domainEvent.TeamSpaceId, new TeamPullRequest(domainEvent.Api, location), cancellationToken);
+            await pullRequests.RememberAsync(domainEvent.TeamSpaceId, new TeamPullRequest(domainEvent.Origin, location), cancellationToken);
         }
     }
 }

@@ -29,7 +29,7 @@ internal static class ContractCorrectionEndpoints
             var id = new ContractCorrectionId(contract ?? "null", PreviewDigestMissingException.Required(digest));
             await open.HandleAsync(new OpenContractCorrectionPullRequestCommand(asking.TeamSpace, id, asking.Reviewer), lifetime.ApplicationStopping);
             var opened = await retrieve.HandleAsync(new RetrieveOpenedContractCorrectionQuery(asking.TeamSpace, id), context.RequestAborted);
-            return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
+            return TypedResults.Created(opened.Address, OpenedPullRequestView.Of(opened));
         }).TakesAnIdempotencyKey();
         return api;
     }

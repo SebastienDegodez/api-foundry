@@ -112,8 +112,8 @@ public abstract class StoresContractTests : IDisposable
     public async Task A_pull_request_is_found_by_its_address_in_the_team_space_that_opened_it_only()
     {
         var token = TestContext.Current.CancellationToken;
-        var delivered = Pulled(new ApiName("acme-payments"), "482");
-        var folder = Pulled(null, "497");
+        var delivered = Pulled(new PullRequestOrigin(PullRequestKind.Proposal, new ApiName("acme-payments")), "482");
+        var folder = Pulled(new PullRequestOrigin(PullRequestKind.TeamSettings, null), "497");
         var of = (string number) => PullRequestId.Of(new Uri(Address(number)));
         Assert.Null(await Start().OpenedPullRequests.FindAsync(Payments, of("482"), token));
 
@@ -131,11 +131,11 @@ public abstract class StoresContractTests : IDisposable
     public async Task A_pull_request_opened_again_is_remembered_as_last_opened()
     {
         var token = TestContext.Current.CancellationToken;
-        await Start().OpenedPullRequests.RememberAsync(Payments, Pulled(null, "482"), token);
+        await Start().OpenedPullRequests.RememberAsync(Payments, Pulled(new PullRequestOrigin(PullRequestKind.TeamSettings, null), "482"), token);
 
-        await Start().OpenedPullRequests.RememberAsync(Payments, Pulled(null, "482", "b2c3d4e"), token);
+        await Start().OpenedPullRequests.RememberAsync(Payments, Pulled(new PullRequestOrigin(PullRequestKind.TeamSettings, null), "482", "b2c3d4e"), token);
 
-        Assert.Equal(Pulled(null, "482", "b2c3d4e"), await Start().OpenedPullRequests.FindAsync(Payments, PullRequestId.Of(new Uri(Address("482"))), token));
+        Assert.Equal(Pulled(new PullRequestOrigin(PullRequestKind.TeamSettings, null), "482", "b2c3d4e"), await Start().OpenedPullRequests.FindAsync(Payments, PullRequestId.Of(new Uri(Address("482"))), token));
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public abstract class StoresContractTests : IDisposable
     protected static PullRequestSettled Settled(string number, PullRequestState state, DateTimeOffset at) =>
         new(new PullRequestAddress(Address(number)), new PullRequestSettlement(state, at));
 
-    private static TeamPullRequest Pulled(ApiName? api, string number, string commit = "4f2a9c1") => new(api,
+    private static TeamPullRequest Pulled(PullRequestOrigin origin, string number, string commit = "4f2a9c1") => new(origin,
         new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/acme-payments", "main"), new BranchName("foundry/change-" + number)),
             new Uri(Address(number)), new PullRequestPin(number, new MergeCommit(commit))));
 

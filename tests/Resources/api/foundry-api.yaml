@@ -8473,6 +8473,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OpenedPullRequest"
               example:
+                id: "873858415631fe5a0c23db33e3556d03"
                 address: "https://github.com/acme-payments/payments-api/pull/17"
                 branch: "foundry/fix-payments-api-1-0-0"
         "400":
@@ -8511,6 +8512,41 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "contract"
+  "/api/audits/correction/pull-request/{pullRequest}":
+    delete:
+      operationId: "ContractCorrectionResource_closePullRequest"
+      summary: "Close the pull request of a contract correction"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person or their personal token that may propose, never an agent."
+      parameters:
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -21190,7 +21226,7 @@ paths:
     post:
       operationId: "PullRequestResource_open"
       summary: "Open the pull request of a proposal"
-      description: "Opens the pull request of a proposal onto a branch of a repository, in the name of the caller, and approves the proposal first when nobody did. Refused while an item waits for a decision or a check fails. Answers the address and the branch of the pull request."
+      description: "Opens the pull request of a proposal onto a branch of a repository, in the name of the caller, and approves the proposal first when nobody did. Refused while an item waits for a decision or a check fails. Answers the identifier, the address and the branch of the pull request."
       parameters:
         - name: "id"
           description: "The identifier of the proposal"
@@ -21225,6 +21261,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OpenedPullRequest"
               example:
+                id: "5bc5dc722c0b975bbb850505d28e0a11"
                 address: "https://github.com/acme-payments/payments-api/pull/7"
                 branch: "foundry/examples-a94d7e10-2b3c-4f68-8e1a-6d0c9b5f3e43"
         "400":
@@ -21252,6 +21289,48 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  "/api/proposals/{id}/pull-request/{pullRequest}":
+    delete:
+      operationId: "ProposalResource_closePullRequest"
+      summary: "Close the pull request of a proposal"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as when the pull request was asked for; the identifier of the pull request alone names it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -22636,6 +22715,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
+                id: "ee01700a30925fd63efde923c94f11f1"
                 address: "https://github.com/acme-payments/payments-api/pull/13"
                 branch: "foundry/config-5c1e07ab"
         "400":
@@ -22658,6 +22738,40 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
+  "/api/team-folder/confidence-threshold/pull-request/{pullRequest}":
+    delete:
+      operationId: "TeamFolderResource_closeThreshold"
+      summary: "Close the pull request of the confidence threshold"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person, never an agent nor a personal token."
+      parameters:
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -22829,6 +22943,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
+                id: "b0235bd3da1b809b8680505c80110ee9"
                 address: "https://github.com/acme-payments/payments-api/pull/12"
                 branch: "foundry/currencies-3b8f21d4"
         "400":
@@ -22851,6 +22966,47 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
+  "/api/team-folder/dictionaries/{name}/pull-request/{pullRequest}":
+    delete:
+      operationId: "TeamFolderResource_closeDictionary"
+      summary: "Close the pull request of a dictionary"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person, never an agent nor a personal token."
+      parameters:
+        - name: "name"
+          description: "The name of the dictionary, as when the pull request was asked for; the identifier of the pull request alone names it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -22992,6 +23148,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
+                id: "f048896d976d626e508414cc642117f0"
                 address: "https://github.com/acme-payments/payments-api/pull/15"
                 branch: "foundry/order-status-7a90c3e5"
         "400":
@@ -23019,6 +23176,40 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
+  "/api/team-folder/dictionary-value/pull-request/{pullRequest}":
+    delete:
+      operationId: "TeamFolderResource_closeDictionaryValue"
+      summary: "Close the pull request of a value added to a dictionary"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person, never an agent nor a personal token."
+      parameters:
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -23165,6 +23356,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
+                id: "f87c57b6f856b804de531bdf0d471ca0"
                 address: "https://github.com/acme-payments/payments-api/pull/14"
                 branch: "foundry/currency-d1f6b82c"
         "400":
@@ -23187,6 +23379,40 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
+  "/api/team-folder/memory/pull-request/{pullRequest}":
+    delete:
+      operationId: "TeamFolderResource_closeMemory"
+      summary: "Close the pull request of a learned value"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person, never an agent nor a personal token."
+      parameters:
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -23381,6 +23607,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
+                id: "80f38a3834bbdab64df3d7cde5227f24"
                 address: "https://github.com/acme-payments/payments-api/pull/16"
                 branch: "foundry/config-9e42d6f0"
         "400":
@@ -23420,6 +23647,40 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
+  "/api/team-folder/settings/pull-request/{pullRequest}":
+    delete:
+      operationId: "TeamFolderResource_closeSettings"
+      summary: "Close the pull request of the settings"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person, never an agent nor a personal token."
+      parameters:
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -24610,6 +24871,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OpenedPullRequest"
               example:
+                id: "38a754e7d2870832aac3fab0dc23a8db"
                 address: "https://github.com/acme-payments/payments-api/pull/23"
                 branch: "foundry/update-payments-api-1-0-0"
         "400":
@@ -24638,6 +24900,40 @@ paths:
           $ref: "#/components/responses/ContentRefused"
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/OpeningUnavailable"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "traffic"
+  "/api/traffic/divergences/contract-update/pull-request/{pullRequest}":
+    delete:
+      operationId: "DivergenceResource_closeContractUpdate"
+      summary: "Close the pull request of a contract update"
+      description: "Closes, on its forge, a pull request the team space opened through Foundry: it is not merged, and its branch is deleted unless it holds another commit than the one Foundry pushed. Asked again, it is answered the same. Once merged, 409 PullRequestMerged: another pull request takes its change back. The identifier names it among the pull requests asked at this address, 404 PullRequestNotFound for any other. It takes the right that asking for it takes: a person, never an agent nor a personal token."
+      parameters:
+        - $ref: "#/components/parameters/PullRequest"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "The pull request is closed, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedToClose"
+        "404":
+          $ref: "#/components/responses/PullRequestNotFound"
+        "409":
+          $ref: "#/components/responses/PullRequestMerged"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          $ref: "#/components/responses/ForgeUnavailable"
         default:
           description: "Error answered by the host"
       tags:
@@ -26201,6 +26497,14 @@ components:
         maximum: 30
         default: 30
       example: 20
+    PullRequest:
+      name: "pullRequest"
+      description: "The identifier of the pull request, as its opening answered it"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        maxLength: 2000
     TeamSpace:
       name: "Foundry-Team-Space"
       in: "header"
@@ -26664,6 +26968,47 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
+    ForgeUnavailable:
+      description: "ForgeUnavailable: the forge does not answer, or Foundry is not connected to it. Asked again, the closing ends what it began"
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "GitHub unavailable", reason: "ForgeUnavailable", parameters: ["GitHub"]}
+    OpeningUnavailable:
+      description: "ForgeUnavailable, RepositoryUnavailable: the forge does not answer, or Foundry is not connected to it. TeamRepositoriesUnreadable: Foundry no longer knows which space each repository belongs to"
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Service Unavailable", status: 503, detail: "GitHub unavailable", reason: "ForgeUnavailable", parameters: ["GitHub"]}
+    NotAllowedToClose:
+      description: "The caller may not close it, and the reason says why. NotATeamSpaceMember: they are not of the team space. ReaderMayNotChange: the right to change is missing, an administrator of the space gives it. ContextManagementMissing: closing a change of the settings takes the right to manage them. NotAnInternalUser: they are of a partner company, and the refusal may have no content. ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised: no agent does it. PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotPropose: the personal token does not open it. ForgePermissionMissing: the forge does not let Foundry close it, and the parameter names the permission"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+    PullRequestNotFound:
+      description: "PullRequestNotFound: the team space asked for no such pull request at this address, or Foundry could not keep it (the forge gave no number, or it was opened before Foundry kept them): it is then closed on the forge. ForgeRepositoryNotFound: Foundry no longer reaches its repository"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "Foundry keeps no pull request 5d41402abc4b2a76b9719d911017c592 of this team space at this address: close it on its forge if it is open", reason: "PullRequestNotFound", parameters: ["5d41402abc4b2a76b9719d911017c592"]}
+    PullRequestMerged:
+      description: "PullRequestMerged: the pull request is merged, and the parameter gives its address"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/12 is merged: open another one to take its change back", reason: "PullRequestMerged", parameters: ["https://github.com/acme-payments/payments-api/pull/12"]}
     ApiUnknown:
       description: "ApiNotInCatalogue: the catalogue holds no API of this name, or one the caller does not see: a private API of another team answers the same"
       content:
@@ -31808,9 +32153,13 @@ components:
           $ref: "#/components/schemas/OperationExamples"
     OpenedPullRequest:
       type: "object"
-      description: "The pull request opened: its address and its branch."
-      required: ["address", "branch"]
+      description: "The pull request opened: its identifier, its address and its branch."
+      required: ["id", "address", "branch"]
       properties:
+        id:
+          type: "string"
+          pattern: "^[0-9a-f]{32}$"
+          description: "The identifier of the pull request in Foundry: what closes it, at the address that opened it followed by this identifier. One whose number the forge did not give is closed on the forge"
         address:
           type: "string"
           description: "The address of the pull request on its forge"
@@ -32303,9 +32652,13 @@ components:
             $ref: "#/components/schemas/SecretFlag"
     TeamFolderPullRequest:
       type: "object"
-      description: "The pull request opened: its address and its branch."
-      required: ["address", "branch"]
+      description: "The pull request opened: its identifier, its address and its branch."
+      required: ["id", "address", "branch"]
       properties:
+        id:
+          type: "string"
+          pattern: "^[0-9a-f]{32}$"
+          description: "The identifier of the pull request in Foundry: what closes it, at the address that opened it followed by this identifier. One whose number the forge did not give is closed on the forge"
         address:
           type: "string"
           description: "The address of the pull request on its forge"

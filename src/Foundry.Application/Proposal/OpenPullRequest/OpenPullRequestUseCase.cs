@@ -74,7 +74,7 @@ public sealed class OpenPullRequestUseCase
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = await forge.OpenAsync(delivery, budget.Token);
         await TraceAsync(proposal, command, (opened, delivery.Branches, snapshot.Files()), budget.Token);
-        await journals.PublishAsync(new PullRequestOpened(command.TeamSpaceId, proposal.Api().Name, command.Base, opened), budget.Token);
+        await journals.PublishAsync(new PullRequestOpened(command.TeamSpaceId, new PullRequestOrigin(PullRequestKind.Proposal, proposal.Api().Name), command.Base, opened), budget.Token);
         if (opened.Pin is { } pin)
         {
             await journals.PublishAsync(new ProposalPullRequestOpened(command.ProposalId, command.TeamSpaceId,

@@ -20,7 +20,8 @@ namespace Foundry.Infrastructure.GitHub;
 /// computed yet); a closed one is merged when GitHub says so, with its merge commit, closed otherwise. The merge sends only
 /// the commit Foundry pushed (<c>PUT pulls/{number}/merge</c> with <c>sha</c>): GitHub refuses it when the head is another
 /// commit (409), and refuses what its protections forbid (405, 422): Foundry never asks to bypass them. Once merged, the
-/// branch Foundry created is deleted, as Azure DevOps deletes it on completion; a deletion GitHub refuses leaves it.
+/// branch Foundry created is deleted, as Azure DevOps deletes it on completion; a deletion GitHub refuses leaves it. One closed
+/// without being merged (<c>PATCH pulls/{number}</c>) loses its branch too, unless someone pushed to it.
 /// </summary>
 internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IPullRequestMergesGateway
 {
@@ -33,7 +34,8 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
     public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, session => session.MergeAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
 
-    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => ValueTask.FromResult(true);
+    public async ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        await ExchangeAsync(pullRequest, session => session.CloseAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
 
     private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Session, Task<T>> exchange, CancellationToken cancellation)
     {
@@ -83,6 +85,39 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
             }
             return result;
         }
+
+        /// <summary>Whether the pull request is closed without being merged; its branch then goes, when it holds only the commit Foundry pushed.</summary>
+        public async Task<bool> CloseAsync(PullRequestLocation location, CancellationToken cancellation)
+        {
+            var pullRequest = GitHubApp.Succeeded(await Api.GetAsync(PullRequestPath(location), Token.Value, cancellation).ConfigureAwait(false));
+            if (pullRequest.Path("state").AsText() == "open")
+            {
+                pullRequest = Closed(await Api.PatchAsync(PullRequestPath(location), Token.Value, new JsonObject { ["state"] = "closed" }, cancellation).ConfigureAwait(false));
+            }
+
+            if (pullRequest.Path("merged").AsBoolean(false))
+            {
+                return false;
+            }
+
+            if (await HoldsPinAsync(location, cancellation).ConfigureAwait(false))
+            {
+                await DeleteBranchAsync(location, cancellation).ConfigureAwait(false);
+            }
+
+            return true;
+        }
+
+        // The branch itself is read, never the head the pull request keeps: once closed, the same change may be asked again on a
+        // branch of the same name.
+        private async Task<bool> HoldsPinAsync(PullRequestLocation location, CancellationToken cancellation)
+        {
+            var branch = await Api.GetAsync(Repository + "/git/ref/heads/" + location.Branches.Head.Value, Token.Value, cancellation).ConfigureAwait(false);
+            return !branch.Is(404) && GitHubApp.Succeeded(branch).Path("object").Path("sha").AsText() == location.Pin().Head.Value;
+        }
+
+        private static JsonTree Closed(GitHubAnswer closed) =>
+            closed.Is(403) ? throw new ForgePermissionMissingException("pull_requests:write") : GitHubApp.Succeeded(closed);
 
         private string PullRequestPath(PullRequestLocation location) => Repository + "/pulls/" + location.Pin().Number;
 
@@ -153,11 +188,11 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
         {
             if (!deleted.Succeeded())
             {
-                Log.Info("The merged branch " + location.Branches.Head.Value + " stays: GitHub answered " + deleted.Status.ToString(CultureInfo.InvariantCulture));
+                Log.Info("The branch " + location.Branches.Head.Value + " stays: GitHub answered " + deleted.Status.ToString(CultureInfo.InvariantCulture));
             }
         }
 
         private void Unanswered(PullRequestLocation location) =>
-            Log.Info("The merged branch " + location.Branches.Head.Value + " stays: GitHub did not answer");
+            Log.Info("The branch " + location.Branches.Head.Value + " stays: GitHub did not answer");
     }
 }

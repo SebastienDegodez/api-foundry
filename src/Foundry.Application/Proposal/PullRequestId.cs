@@ -9,6 +9,6 @@ public sealed record PullRequestId(string Value)
     public static PullRequestId Of(Uri address)
     {
         ArgumentNullException.ThrowIfNull(address);
-        return new PullRequestId(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(address.OriginalString)))[..32]);
+        return new PullRequestId(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(address.ToString())))[..32]);
     }
 }
