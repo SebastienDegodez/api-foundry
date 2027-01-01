@@ -381,7 +381,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     repositoryContracts: async () => ({ count: 0, paths: [], truncated: false }),
     setUpTeamSpace: async choices => ({
       teamSpace: 'acme-payments', firstLaunch: false, manageable: true, forge: choices.forge, repository: choices.repository, contractFiles: choices.contractFiles,
-      delivery: choices.delivery, microcksUrl: choices.microcks?.url ?? null, withoutMicrocks: choices.microcks === null
+      delivery: choices.delivery, microcksUrl: choices.microcks?.address ?? null, withoutMicrocks: choices.microcks === null
     }),
     inspectContractFile: async () => ({ apiName: '', apiVersion: '', operations: [] }),
     inspectImportedContract: async () => ({ apiName: '', apiVersion: '', operations: [] }),

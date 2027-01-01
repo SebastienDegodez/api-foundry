@@ -30,7 +30,9 @@ internal static class MultipartUpload
 
         try
         {
-            return await request.ReadFormAsync(request.HttpContext.RequestAborted);
+            var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
+            ReceivedSizes.Of(request.HttpContext).Hold(form);
+            return form;
         }
         catch (InvalidDataException unreadable)
         {
@@ -47,7 +49,7 @@ internal static class MultipartUpload
 
     /// <summary>A body of a type of content the operation does not read.</summary>
     // Stryker disable once String : exception message, answered 415 without its text
-    private static BadHttpRequestException OtherContent() => new("the body is of another type of content", StatusCodes.Status415UnsupportedMediaType);
+    public static BadHttpRequestException OtherContent() => new("the body is of another type of content", StatusCodes.Status415UnsupportedMediaType);
 
     // Stryker disable once String : exception message, answered 413 without its text
     private static BadHttpRequestException TooLarge(InvalidDataException unreadable) => new("the upload is larger than its limit", StatusCodes.Status413PayloadTooLarge, unreadable);

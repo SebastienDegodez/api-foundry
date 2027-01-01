@@ -27,6 +27,7 @@ internal sealed partial class RepeatableCalls(
     private async Task AnswerAsync(Keyed asked, RequestDelegate next)
     {
         var context = asked.Context;
+        ReceivedSizes.HoldText(asked.Key, IdempotencyKey.Longest, () => RepeatableCreation.Header);
         var key = IdempotencyKey.Read(asked.Key) ?? throw new MalformedRequestException(RepeatableCreation.Header);
         var id = RepeatableCallId.Of(new KeyHolder(CallerIdentity.Of(context), caller.WorkingIn(context)), key);
         var print = await CallPrints.OfAsync(context.Request, context.RequestAborted);

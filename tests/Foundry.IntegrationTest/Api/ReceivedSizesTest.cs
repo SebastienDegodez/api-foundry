@@ -1,10 +1,13 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using Foundry.Application.Design;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.HarImport;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -19,7 +22,7 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
     /// <summary>The inputs whose value is held shorter by the domain than by the host, each with what reads it.</summary>
     private static readonly Dictionary<string, Func<string, object?>> Kept = new()
     {
-        ["header Idempotency-Key"] = IdempotencyKey.Read,
+        ["form features"] = files => ScenarioFileBounds.Bounded([.. files.Select(_ => new FeatureDocument("a.feature", "Feature: A"))]),
         ["POST /api/my-tokens json name"] = text => TokenName.Named(text),
         ["POST /api/admin/team-spaces json space"] = text => NamedSpace.Typed(text, "Payments").Creatable([]),
         ["POST /api/admin/team-spaces json name"] = text => SpaceName.Named(text),
@@ -40,6 +43,11 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
         ["POST /api/team-folder/memory/preview json value"] = text => MemoryValue.Named(text),
         ["POST /api/team-folder/memory/pull-request json field"] = text => MemoryField.Named(text),
         ["POST /api/team-folder/memory/pull-request json value"] = text => MemoryValue.Named(text),
+        // No longer value is ever proposed: the traffic and the memory hold none.
+        ["POST /api/team-folder/dictionary-value/preview json field"] = text => MemoryField.Named(text),
+        ["POST /api/team-folder/dictionary-value/preview json value"] = text => MemoryValue.Named(text),
+        ["POST /api/team-folder/dictionary-value/pull-request json field"] = text => MemoryField.Named(text),
+        ["POST /api/team-folder/dictionary-value/pull-request json value"] = text => MemoryValue.Named(text),
     };
 
     [Fact]
@@ -47,7 +55,7 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
     {
         var silent = Received().Where(one => one.Input.Most is null && !one.Input.IsOfAKnownSize).Select(one => one.Name);
 
-        Assert.Equal([], silent);
+        AssertNone(silent);
     }
 
     [Fact]
@@ -55,7 +63,7 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
     {
         var refused = await EachAsync(0, (one, answer) => answer.Contains("TextTooLong", StringComparison.Ordinal) || answer.Contains("ListTooLong", StringComparison.Ordinal));
 
-        Assert.Equal([], refused);
+        AssertNone(refused);
     }
 
     [Fact]
@@ -63,7 +71,7 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
     {
         var accepted = await EachAsync(1, (one, answer) => !Kept.Keys.Any(one.Name.EndsWith) && !answer.Contains(one.Refusal, StringComparison.Ordinal));
 
-        Assert.Equal([], accepted);
+        AssertNone(accepted);
     }
 
     [Fact]
@@ -71,7 +79,18 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
     {
         var wrong = Kept.Where(one => LimitOf(one.Key) is not { } most || !IsRead(one.Value, most) || IsRead(one.Value, most + 1)).Select(one => one.Key);
 
-        Assert.Equal([], wrong);
+        AssertNone(wrong);
+    }
+
+    [Fact]
+    public void The_calls_of_a_browser_session_told_are_those_an_instance_reads_unless_it_is_set_otherwise() =>
+        Assert.Equal(HarLimits.Standard.MaxEntries, Contract.ReceivedBy("POST", "/api/traffic/har").Single(one => one.Place == "file log.entries").Most);
+
+    /// <summary>Fails with every input left, each on its line.</summary>
+    private static void AssertNone(IEnumerable<string> left)
+    {
+        var found = string.Join('\n', left);
+        Assert.True(found.Length == 0, found);
     }
 
     private static int? LimitOf(string name) => Received().First(one => one.Name.EndsWith(name, StringComparison.Ordinal)).Input.Most;
@@ -96,17 +115,24 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
         foreach (var one in Received().Where(one => one.Input.Most is not null))
         {
             using var call = one.With(one.Input.Most!.Value + over);
-            using var answer = await client.SendAsync(call, TestContext.Current.CancellationToken);
-            var text = await answer.TextAsync();
-            kept.AddRange(found(one, text) ? [$"{one.Name}: {(int)answer.StatusCode} {text[..Math.Min(text.Length, 200)]}"] : []);
+            try
+            {
+                using var answer = await client.SendAsync(call, TestContext.Current.CancellationToken);
+                var text = await answer.TextAsync();
+                kept.AddRange(found(one, text) ? [$"{one.Name}: {(int)answer.StatusCode} {text[..Math.Min(text.Length, 200)]}"] : []);
+            }
+            catch (ContractDifferenceException untold)
+            {
+                kept.Add($"{one.Name}: {untold.Message}");
+            }
         }
 
         return kept;
     }
 
     private static List<ReceivedBy> Received() => [.. Contract.Operations().SelectMany(one => Contract.ReceivedBy(one.Method, one.Path).Select(input => new ReceivedBy(one.Method, one.Path, input)))
-        // The calls of a browser session, in a file of their own format, which has its own limits.
-        .Where(one => !one.Input.Place.StartsWith("file", StringComparison.Ordinal) && one.Path != "/api/traffic/har")];
+        // A file of calls has a format and limits of its own.
+        .Where(one => one.Path != "/api/traffic/har" || one.Input.Place.StartsWith("header", StringComparison.Ordinal))];
 
     /// <summary>An input of an operation, and a call that sends it alone.</summary>
     private sealed record ReceivedBy(string Method, string Path, ReceivedInput Input)

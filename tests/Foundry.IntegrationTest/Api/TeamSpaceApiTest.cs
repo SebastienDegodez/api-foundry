@@ -99,7 +99,9 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
     [Fact]
     public async Task A_first_launch_keeps_the_address_of_its_Microcks()
     {
-        using var recorded = await doubles.SendAsync(HttpMethod.Put, "/api/team-space/setup", "audit-team",
+        using var unused = new TeamSpaceDoublesHost();
+
+        using var recorded = await unused.SendAsync(HttpMethod.Put, "/api/team-space/setup", "audit-team",
             new { repository = "payments/order-api", contractFiles = "api/*.yaml", delivery = "zip", microcks = new { address = "https://microcks.acme.test", serviceAccount = "foundry-reader" } });
 
         Assert.Equal("https://microcks.acme.test", (await recorded.JsonAsync()).GetProperty("microcksUrl").GetString());

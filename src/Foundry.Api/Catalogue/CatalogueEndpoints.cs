@@ -79,7 +79,8 @@ internal static class CatalogueEndpoints
             {
                 return TypedResults.StatusCode(StatusCodes.Status502BadGateway);
             }
-        }).WithMetadata(new RequestSizeLimitAttribute(TrialChangesRequest.Largest));
+        }).WithMetadata(new RequestSizeLimitAttribute(TrialChangesRequest.Largest), new LongText("body", TrialChangesRequest.Largest),
+            new LongText("path", TrialAddressChanges.LongestWritten), new LongText("query", TrialAddressChanges.LongestWritten));
         // FR-101, FR-103: the queries and the mutations of a GraphQL API with their description, then one of them, as the last pass kept its schema.
         api.MapGet("/portal/apis/{name}/graphql", async (string name, ListGraphQlOperationsUseCase list, CancellationToken cancellationToken) =>
             GraphQlOperationsView.Of(await list.HandleAsync(new ListGraphQlOperationsQuery(new ApiName(name)), cancellationToken)));
