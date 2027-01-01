@@ -11,6 +11,11 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
 {
     private const string Success = "200";
 
+    private const char Opening = '{';
+
+    /// <summary>The fields read of one answer, its objects times what is asked of them: a query and an answer are hostile together.</summary>
+    private const long MostRead = 1_000_000;
+
     private static readonly MediaType Json = new("application/json");
 
     private static readonly Dictionary<string, ExampleValue> None = [];
@@ -47,29 +52,34 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
             new ExampleExchange(example.Request(), example.Response() with { Payload = new Payload(Json, answer) }), whole.Traced(example.Values())));
     }
 
+    /// <summary>The type of its answer, its lists left aside.</summary>
+    internal string Answered(AnswerTypes types) => types.OfField(Query.Called.Root(), Query.Called.Name())!;
+
     /// <summary>
     /// Counts what a client asked and was answered in its case (E2.3, E2.16): the arguments read as the body of a request, the answer
-    /// as the body of its response, with the fields asked alone. Nothing for a call that does not fit the schema.
+    /// as the body of its response, under the names of the schema. Nothing for a call that does not fit the schema.
     /// </summary>
-    internal void Observe(AskedGraphQl asked, GraphQlRequest request, ObservedCases cases)
+    internal void Observe(SelectedField asked, AnswerTypes types, ExampleValue answered, ObservedCases cases)
     {
-        if (request.Answer(Query.Called.Name()) is not { } answered || !Query.Called.Declares(asked.Call.Arguments) || Query.Asked.Named != (asked.Fields.Fields.Count == 0))
+        var type = Answered(types);
+        if (!Query.Called.Declares(asked.Field.Called.Arguments) || (long)asked.Within.Size() * answered.Json.Count(Opening) > MostRead
+            || new AnswerReader(types).Read(type, asked.Within, answered) is not { } answer)
         {
             return;
         }
 
-        var sent = Query with { Asked = Query.Asked with { Selection = new GraphQlSelection(asked.Fields.Text(), string.Empty) } };
-        var arguments = Arguments(asked, request);
-        var answer = Query.Asked.Named ? new ExampleValue("{" + JsonText.Quoted(Query.Called.Name()) + ":" + answered.Json + "}") : asked.Fields.Of(answered);
+        var sent = Query with { Asked = Query.Asked with { Selection = new SelectionWriter(types).Written(type, asked.Within, answered) } };
+        var arguments = Query.Called.Given(asked.Field.Called.Arguments);
+        var body = Query.Asked.Named ? new ExampleValue("{" + JsonText.Quoted(Query.Called.Name()) + ":" + answer.Value!.Json + "}") : answer.Value!;
         var reading = new ContractOperation(Key, Exchanged).ObservedFields(Success)
-            .Asking(field => !field.IsInResponse() || asked.Fields.Asks(field.Field.Path, answered))
-            .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(answer.Json))));
+            .Asking(field => !field.IsInResponse() || answer.Holds(AnswerPlaceKind.Missing, field.Path()))
+            .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(body.Json))));
         cases.Count(reading, name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
-            new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, answer))), reading.Outside()), sent));
+            new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), Noted(reading, answer)), sent));
     }
 
-    /// <summary>The arguments the call gives, by their name in the schema.</summary>
-    private static ExampleValue Arguments(AskedGraphQl asked, GraphQlRequest request) => new("{" + string.Join(',', asked.Call.Arguments
-        .Select(argument => (argument.Name, Value: request.Variable(argument.Variable))).Where(argument => argument.Value is not null)
-        .Select(argument => JsonText.Quoted(argument.Name) + ":" + argument.Value!.Json)) + "}");
+    /// <summary>What the review says of the call: a field of a type among several is not judged, the design describing one of them alone.</summary>
+    private static ValueTraces Noted(CaseReading reading, ReadAnswer answer) => new([],
+        [.. reading.Outside().Notes.Where(note => !answer.Holds(AnswerPlaceKind.OfSeveralTypes, note.Path)),
+            .. answer.At(AnswerPlaceKind.WithArguments).Select(path => new ValueNote(path, ValueNote.FieldWithArgumentsLeftOut))]);
 }

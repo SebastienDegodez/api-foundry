@@ -114,17 +114,18 @@ The engine of the REST candidates is reused after one translation: a GraphQL cal
 
 | Element | Kind | Role |
 | --- | --- | --- |
-| `IGraphQlTrafficSources` | Port, Application | The GraphQL side of the reads: the APIs Microcks serves with their owner and labels, their schema, a document as a `GraphQlContract`, and the text of a query as an `AskedGraphQl`, none when it is not read. A port of its own: `TrafficDesignSourceReader` is at the limit of its constructor, and `IDesignTeamContracts` also feeds the audit. |
+| `IGraphQlTrafficSources` | Port, Application | The GraphQL side of the reads: the APIs Microcks serves with their owner and labels, their schema, a document as a `GraphQlContract`, and what a client sent as an `AskedGraphQl`, none when it is not read. A port of its own: `TrafficDesignSourceReader` is at the limit of its constructor, and `IDesignTeamContracts` also feeds the audit. |
 | `GraphQlTrafficReads`, `GraphQlTraffic` | Reads and pure value, Application | The schemas of the team space, those of its repository first; their `CorrespondenceTable`; the candidates of each API from the calls of its flows. |
-| `GraphQlRequest` | Value object, Domain | The exchange recognised by its content: the text of the query, the variables, what was answered under `data`. |
-| `AskedGraphQl` (`AskedCall`, `AskedArgument`, `AskedFields`, `AnswerField`) | Value objects, Domain | What a query asks: its operation, the variable that gives each argument, its fields at any depth. `AskedFields.Of` keeps of an answer the fields asked alone. No type of the parser enters the domain. |
-| `GraphQlQueries` | Adapter, `Foundry.Infrastructure.GraphQl` | Parses the text with the parser already used for the schemas, within its bounds. |
+| `GraphQlRequest`, `SentGraphQl` | Value objects, Domain | The exchange recognised by its content: the query, the operation named and the variables, from the body or from the address of a `GET`; what was answered under `data`. |
+| `AskedGraphQl` (`AskedSelection`, `SelectedField`, `AskedFragment`) | Value objects, Domain | What a query asks, its variables given: the fields under their aliases, their arguments as values, the fragments with the type they hold for. No type of the parser enters the domain. |
+| `GraphQlQueries` | Adapter, `Foundry.Infrastructure.GraphQl` | The language: parses the text with the parser already used for the schemas, chooses the operation, gives each argument its value, applies `@skip` and `@include`, within its bounds. |
+| `AnswerTypes`, `AnswerReader`, `SelectionWriter` | Value object and services, Domain | The schema: reads an answer under its names with the type of each object, and writes what was asked from it. |
 | `GraphQlCall.Observe` | Domain | Reads the call as one of its operation and counts it in its case. A field the call did not ask is never missing (`ObservedFields.Asking`). |
 | `FirstCall` | Value object, Domain | The first call of a case with the query that sent it: the candidate is told as GraphQL last, once its values are masked or stabilised. |
 
 `TrafficFlows.TableOf` builds a second `CorrespondenceTable` from the GraphQL APIs. `ListTrafficCandidatesUseCase` and `BindTrafficFlowsUseCase` take the new port, `ProposeTrafficExamplesUseCase` takes both sides as one, `ITrafficCandidateSources`, to stay within five dependencies.
 
-To build, one value per reason of the event model: `UnreadReason`; the calls of several fields at the root, their fragments, aliases and literal arguments; the errors; the calls ordered by the fields they asked, and never twice the same arguments.
+To build, one value per reason of the event model: `UnreadReason`; the errors; the calls ordered by the fields they asked, and never twice the same arguments.
 
 No decision here needs an ADR: no new dependency, no new context, no new storage.
 

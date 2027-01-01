@@ -57,7 +57,7 @@ internal sealed class GeneratedContractReader(IContractReaderGateway rest) : ICo
     {
         var heading = schema.Heading ?? throw new GraphQlSchemaUnnamedException();
         var requests = schema.Designs().Select(design => OpenApiContractReader.CallsByValue(new ContractDocument(document.Name, design))).ToList();
-        return new GraphQlContract(ApiIdentity.Of(heading.Name, heading.Version), new GraphQlCalls([.. schema.Calls.Select(call => Told(call, requests))]));
+        return new GraphQlContract(ApiIdentity.Of(heading.Name, heading.Version), new GraphQlCalls([.. schema.Calls.Select(call => Told(call, requests))], schema.AnswerTypes()));
     }
 
     internal static GrpcContract OfGrpc(ContractDocument document, TranslatedGrpc service)
