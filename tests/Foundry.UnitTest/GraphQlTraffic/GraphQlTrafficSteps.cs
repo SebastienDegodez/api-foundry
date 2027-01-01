@@ -1,12 +1,14 @@
-// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature, graphql-errors.feature, graphql-values.feature, graphql-unread-calls.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
+// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature, graphql-errors.feature, graphql-values.feature, graphql-unread-calls.feature, graphql-sample.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S76_).
+// with their number (S1_…S77_).
 using System.Globalization;
+using System.Text;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -18,6 +20,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.Traffic;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -94,6 +97,15 @@ public sealed class GraphQlTrafficSteps
         contracts.ImportApi(ApiIdentity.Of(name, version), ClaimsGraph.Rest());
         contracts.ImportFrom(ApiIdentity.Of(name, version), Repository);
     }
+
+    [Given("^l'API GraphQL « Claims graph » du sample$")]
+    public async Task TheApiOfTheSample() =>
+        Import(ApiIdentity.Of("Claims graph", "1.0.0"), new ContractDocument("claims-graph-1.0.0.graphql", await SampleFileAsync("claims-graph-1.0.0.graphql")));
+
+    [When("^le sample envoie sa session enregistrée$")]
+    public async Task TheSampleSendsItsSession() =>
+        traffic.Append(Claims, new ReceivedTraffic(traffic.GetUtcNow(),
+            new Spans(await new OtlpTraces().SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(await SampleFileAsync("claims-graph-session.otlp.json")), Token)).Receive(BodyAttributes.Standard())));
 
     [Given("^aucune correspondance de plus$")]
     public static void NoFurtherCorrespondence()
@@ -189,7 +201,7 @@ public sealed class GraphQlTrafficSteps
         static HttpMessage Message(string body) => new(new Headers(new Dictionary<string, string>()), new MessageBody(body));
     }
 
-    [When(@"^Karim ouvre les candidats de « (\S+) (\S+) »$")]
+    [When(@"^Karim ouvre les candidats de « ([^»]+) (\S+) »$")]
     public Task KarimOpens(string name, string version) => OpenAsync(Claims, ApiIdentity.Of(name, version));
 
     [When(@"^Nadia, de payments-team, ouvre les candidats de « (\S+) (\S+) »$")]
@@ -347,7 +359,7 @@ public sealed class GraphQlTrafficSteps
     public void TheServiceGivesALargeAnswer(string service, int objects, int fields) => Ask(service,
         "{ claims { " + string.Concat(Enumerable.Repeat("number ", fields)) + "} }", "{\"data\":{\"claims\":[" + string.Join(',', Enumerable.Repeat("{\"number\":\"1\"}", objects)) + "]}}");
 
-    [Then(@"^« (\S+) (\S+) » a (\d+) candidat et ces appels non lus :$")]
+    [Then(@"^« ([^»]+) (\S+) » a (\d+) candidats? et ces appels non lus :$")]
     public async Task TheseCallsWereNotRead(string name, string version, int candidates, DataTable expected)
     {
         var api = await ApiAsync(name, version);
@@ -401,6 +413,8 @@ public sealed class GraphQlTrafficSteps
 
     private async Task<ApiTrafficCandidates> ApiAsync(string name, string version) => (await CandidatesAsync()).Apis.Single(api => Named(api.Api) == name + " " + version);
 
+    private static Task<string> SampleFileAsync(string name) => File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "GraphQlTraffic", "sample", name), Token);
+
     private static string Body(string written) => written switch
     {
         Nothing => string.Empty,
@@ -452,7 +466,7 @@ public sealed class GraphQlTrafficSteps
     {
         YamlMappingNode members => "{" + string.Join(',', members.Children.Select(member => Quoted(Text(member.Key)!) + ":" + Json(member.Value))) + "}",
         YamlSequenceNode elements => "[" + string.Join(',', elements.Children.Select(Json)) + "]",
-        YamlScalarNode { Style: YamlDotNet.Core.ScalarStyle.Plain } scalar when scalar.Value is "null" or "" || double.TryParse(scalar.Value, CultureInfo.InvariantCulture, out _) => scalar.Value is { Length: > 0 } plain ? plain : "null",
+        YamlScalarNode { Style: YamlDotNet.Core.ScalarStyle.Plain } scalar when scalar.Value is "null" or "true" or "false" or "" || double.TryParse(scalar.Value, CultureInfo.InvariantCulture, out _) => scalar.Value is { Length: > 0 } plain ? plain : "null",
         _ => Quoted(Text(node)!),
     };
 
