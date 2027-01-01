@@ -102,6 +102,7 @@ public sealed class PagedListsApiTest
     [InlineData("page=first", "page")]
     [InlineData("page=1&page=2", "page")]
     [InlineData("page=99999999999", "page")]
+    [InlineData("page=2147483648", "page")]
     [InlineData("size=0", "size")]
     public async Task What_is_not_a_page_is_refused(string asked, string field)
     {

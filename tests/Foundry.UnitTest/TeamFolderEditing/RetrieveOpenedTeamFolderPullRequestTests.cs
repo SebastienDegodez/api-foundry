@@ -38,7 +38,7 @@ public sealed class RetrieveOpenedTeamFolderPullRequestTests
         var opened = await Retrieve().HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(Team, change), TestContext.Current.CancellationToken);
 
         var published = Assert.IsType<PullRequestOpened>(Assert.Single(events.Published));
-        Assert.Equal(new PullRequestOpened(opened.Branch.Value, opened.Address.OriginalString), published);
+        Assert.Equal(new PullRequestOpened(Team, new PullRequestOrigin(PullRequestKind.TeamFolder, null), Main, opened), published);
         Assert.Equal(forge.Opened()[0].Branch(), opened.Branch);
         Assert.Equal("https://github.com/payments/order-api/pull/1", opened.Address.OriginalString);
     }

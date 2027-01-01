@@ -183,7 +183,7 @@ gives it. A route that is not in this table is closed. The use cases that open a
 | A proposal: its content, archive, description, preview, checks, automatic merge | Reading |
 | Divergences, preview of a correction, workflows built from the traffic | Reading |
 | Generation from files, scenarios, a repository or Microcks; examples of an Arazzo; candidates of the traffic; import of a HAR file | Generation |
-| Decisions on the examples, approval, description of the pull request, opening of a pull request (proposal or correction) | Proposal |
+| Decisions on the examples, approval, taking back of a proposal, description of the pull request, opening and closing of a pull request (proposal or correction) | Proposal |
 | Roles of the space, rights on its APIs, reading of their visibility, their calendar and end of service | Administration |
 | Routes open without identity (probes, sign-in) | none: the token is not read there |
 | Administration of the instance, repositories, requests to join, trusted pipelines, choice of the visibility and of the recette address of an API, partner openings, masks and portal, settings, team folder, memory, other screens of the web page, « My tokens », pages and routes for agents | none: `PersonalTokenNotAccepted` (403, new) |
@@ -213,7 +213,7 @@ understand what stopped a script. Then no list tells it any more; the storage ke
 
 ## Revoke a token
 
-Trigger: `DELETE /api/personal-tokens/{id}`, from « My tokens », « Rights » or the Administration, once confirmed.
+Trigger: `DELETE /api/personal-tokens/{id}`, or `DELETE /api/my-tokens/{id}`, the address the token was created at, from « My tokens », « Rights » or the Administration, once confirmed.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

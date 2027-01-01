@@ -17,10 +17,20 @@ internal static class ChangeableProposals
     /// </summary>
     internal static async Task<DomainProposal> ToChangeAsync(this IProposalAccess access, ProposalId id, TeamSpaceId teamSpace, CancellationToken cancellationToken)
     {
+        return await access.FindToChangeAsync(id, teamSpace, cancellationToken) ?? throw new ProposalNotFoundException(id);
+    }
+
+    /// <summary>That proposal, refused to the same people; none when the team space holds none.</summary>
+    internal static async Task<DomainProposal?> FindToChangeAsync(this IProposalAccess access, ProposalId id, TeamSpaceId teamSpace, CancellationToken cancellationToken)
+    {
         var user = access.User();
         user.RequireTeamMember(teamSpace);
         user.RequireReviewer();
-        var proposal = await access.Proposals().FindAsync(id, teamSpace, cancellationToken) ?? throw new ProposalNotFoundException(id);
+        if (await access.Proposals().FindAsync(id, teamSpace, cancellationToken) is not { } proposal)
+        {
+            return null;
+        }
+
         user.RequireChange(teamSpace, proposal.Api().Name);
         return proposal;
     }

@@ -20,11 +20,12 @@ internal static class DeliveryEndpoints
         {
             var asking = ProposalCaller.Of(context, caller);
             var onto = target ?? new PullRequestTarget(null, null, null);
+            MalformedRequestException.RequireGiven(("repository", onto.Repository), ("base", onto.Base));
             var proposal = new ProposalId(id);
             await open.HandleAsync(new OpenPullRequestCommand(proposal, asking.TeamSpace,
                 RepositoryBranch.Of(Forge.Named(onto.Forge ?? "github"), onto.Repository!, onto.Base!), asking.Reviewer), lifetime.ApplicationStopping);
             var opened = await retrieve.HandleAsync(new RetrieveOpenedPullRequestQuery(proposal, asking.TeamSpace), context.RequestAborted);
-            return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
+            return TypedResults.Created(opened.Address, OpenedPullRequestView.Of(opened));
         }).TakesAnIdempotencyKey();
         proposals.MapGet("/{id}/automatic-merge", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveAutomaticMergeUseCase retrieve, CancellationToken cancellation) =>
             AutomaticMergeView.Of(await retrieve.HandleAsync(new RetrieveAutomaticMergeQuery(new ProposalId(id), caller.Of(context)), cancellation)));

@@ -128,6 +128,26 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
     }
 
     [Fact]
+    public async Task A_Microcks_chosen_without_its_address_is_refused()
+    {
+        using var refused = await doubles.SendAsync(HttpMethod.Put, "/api/team-space/setup", await doubles.AdministratorsOfAsync("audit-team"),
+            new { repository = "payments/order-api", contractFiles = "api/*.yaml", delivery = "zip", microcks = new { } });
+
+        await refused.AssertRefusedAsync(HttpStatusCode.BadRequest, "MicrocksAddressInvalid");
+    }
+
+    [Fact]
+    public async Task A_pattern_with_too_many_wildcards_is_refused()
+    {
+        using var searched = await host.SendAsync(HttpMethod.Get, "/api/team-space/setup/contracts?repository=payments/order-api&files=*/*/*/*/*/*/*/*/*.yaml", "payments-team");
+        using var chosen = await doubles.SendAsync(HttpMethod.Put, "/api/team-space/setup", await doubles.AdministratorsOfAsync("audit-team"),
+            new { repository = "payments/order-api", contractFiles = "*/*/*/*/*/*/*/*/*.yaml", delivery = "zip" });
+
+        await searched.AssertRefusedAsync(HttpStatusCode.BadRequest, "ContractFilePatternInvalid");
+        await chosen.AssertRefusedAsync(HttpStatusCode.BadRequest, "ContractFilePatternInvalid");
+    }
+
+    [Fact]
     public async Task The_contract_files_of_a_bound_repository_are_counted_on_its_main_branch()
     {
         using var response = await doubles.SendAsync(HttpMethod.Get, "/api/team-space/setup/contracts?repository=payments/order-api&files=api/*.yaml", "payments-team");

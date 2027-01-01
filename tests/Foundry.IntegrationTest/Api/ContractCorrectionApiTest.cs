@@ -57,6 +57,9 @@ public sealed class ContractCorrectionApiTest
         var view = await opened.JsonAsync();
         Assert.Equal(ContractAuditHost.PullRequest, view.GetProperty("address").GetString());
         Assert.Equal(preview.GetProperty("branch").GetString(), view.GetProperty("branch").GetString());
+        // This host is connected to no forge that closes: found by the identifier its opening gave, it stays open.
+        using var closed = await host.SendAsync(HttpMethod.Delete, "/api/audits/correction/pull-request/" + view.GetProperty("id").GetString(), Groups, team: "audit-team");
+        Assert.Equal(["GitHub"], (await closed.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "ForgeUnavailable")).GetProperty("parameters").Strings());
         var changes = (await (await host.SendAsync(HttpMethod.Get, "/api/contract-changes", Groups, team: "audit-team")).JsonAsync()).GetProperty("changes");
         var change = Assert.Single(changes.EnumerateArray());
         Assert.Equal("correction", change.GetProperty("change").GetString());

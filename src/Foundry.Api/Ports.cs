@@ -15,6 +15,7 @@ internal static class Ports
     {
         // The slim builder leaves out the HTTPS settings of Kestrel (its certificates); Native AOT keeps them.
         builder.WebHost.UseKestrelHttpsConfiguration();
+        builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
         var configuration = builder.Configuration;
         if (IsSet(configuration, WebHostDefaults.ServerUrlsKey))
         {

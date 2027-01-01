@@ -3,6 +3,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Foundry.Api.Access;
 
@@ -33,6 +34,7 @@ internal static class PersonalTokenEndpoints
             var created = await list.HandleAsync(context.RequestAborted);
             return TypedResults.Created((string?)null, new CreatedPersonalTokenView(token.Reveal(), created.Tokens, created.GroupsReadAt, created.Policy));
         }).TakesAnIdempotencyKey(showsASecret: true);
+        mine.MapDelete("/{id}", RevokeAsync);
         Unkept(api.MapGroup("/admin/team-spaces/{space}/personal-tokens").OfASpaceKnown()).MapGet("", async (string space, Paging paging, ListSpaceTokensUseCase list, CancellationToken cancellationToken) =>
             IssuedTokensPageView.Of(await list.HandleAsync(new ListSpaceTokensQuery(AccessRequests.SpaceOf(space)), cancellationToken), paging));
         Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (Paging paging, ListInstanceTokensUseCase list, CancellationToken cancellationToken) =>
@@ -47,12 +49,14 @@ internal static class PersonalTokenEndpoints
                 lifetime.ApplicationStopping);
             return await ReadAsync(context, read);
         });
-        Unkept(api.MapGroup("/personal-tokens")).MapDelete("/{id}", async (string id, RevokePersonalTokenUseCase revoke, IHostApplicationLifetime lifetime) =>
-        {
-            await revoke.HandleAsync(new RevokePersonalTokenCommand(TokenOf(id)), lifetime.ApplicationStopping);
-            return TypedResults.NoContent();
-        });
+        Unkept(api.MapGroup("/personal-tokens")).MapDelete("/{id}", RevokeAsync);
         return api;
+    }
+
+    private static async Task<NoContent> RevokeAsync(string id, RevokePersonalTokenUseCase revoke, IHostApplicationLifetime lifetime)
+    {
+        await revoke.HandleAsync(new RevokePersonalTokenCommand(TokenOf(id)), lifetime.ApplicationStopping);
+        return TypedResults.NoContent();
     }
 
     private static async Task<TokenPolicyJournalViewModel> ReadAsync(HttpContext context, ReadTokenPolicyUseCase read)

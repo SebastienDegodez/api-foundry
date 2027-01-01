@@ -90,6 +90,23 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task A_proposal_removed_is_gone_for_every_replica_and_the_others_stay()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        await SubmitAt(stores, "removed", Noon);
+        await SubmitAt(stores, "kept", Noon.AddMinutes(1));
+        await SubmitAt(stores, "removed", Noon, Claims);
+
+        await stores.Proposals.RemoveAsync(new ProposalId("removed"), Payments, token);
+        await stores.Proposals.RemoveAsync(new ProposalId("removed"), Payments, token);
+        await stores.Proposals.RemoveAsync(new ProposalId("never submitted"), Payments, token);
+
+        Assert.Equal(["kept"], await IdsIn(Start(), Payments));
+        Assert.Equal(["removed"], await IdsIn(Start(), Claims));
+    }
+
+    [Fact]
     public async Task A_new_proposed_contract_never_overwrites_the_one_kept_under_its_id()
     {
         var stores = Start();
@@ -628,6 +645,8 @@ public abstract class StateStoresContractTests : IDisposable
         public ValueTask<Aggregate?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult<Aggregate?>(proposal);
 
         public ValueTask SaveAsync(Aggregate proposal, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public ValueTask<IReadOnlyList<Aggregate>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<Aggregate>>([proposal]);

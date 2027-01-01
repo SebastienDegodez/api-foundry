@@ -52,7 +52,8 @@ internal static class GenerationEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var forge = StringValues.IsNullOrEmpty(form["forge"]) ? "github" : form["forge"].ToString();
-            var location = ContractLocation.Of(Forge.Named(forge), Field(form, "repository")!, Field(form, "branch")!, Field(form, "path")!);
+            var location = ContractLocation.Of(Forge.Named(forge), MalformedRequestException.Required(Field(form, "repository"), "repository"),
+                MalformedRequestException.Required(Field(form, "branch"), "branch"), MalformedRequestException.Required(Field(form, "path"), "path"));
             await fill.HandleAsync(
                 new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.Repository(location), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
@@ -85,7 +86,7 @@ internal static class GenerationEndpoints
     private static List<Technique> Techniques(IFormCollection form) => [.. form["technique"].OfType<string>().Select(Technique.WithText)];
 
     private static AiRegeneration Regeneration(IFormCollection form) =>
-        bool.TryParse(form["regenerateAi"].ToString(), out var regenerate) && regenerate ? AiRegeneration.Requested : AiRegeneration.NotRequested;
+        MalformedRequestException.Flag(Field(form, "regenerateAi"), "regenerateAi") ? AiRegeneration.Requested : AiRegeneration.NotRequested;
 }
 
 /// <summary>The submission of a drafted proposal and the reading of it as reviewed.</summary>

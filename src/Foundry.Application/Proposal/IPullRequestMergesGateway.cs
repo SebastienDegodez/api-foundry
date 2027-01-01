@@ -14,4 +14,10 @@ public interface IPullRequestMergesGateway
 
     /// <summary>Asks the forge to merge that pull request, expecting the head commit Foundry pushed, without blocking.</summary>
     ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Closes that pull request without merging it, and deletes its branch while it still holds only the commit Foundry pushed. Whether it
+    /// is closed then, now or before: not when it was merged.
+    /// </summary>
+    ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken);
 }

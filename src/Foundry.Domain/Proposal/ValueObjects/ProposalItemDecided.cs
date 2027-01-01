@@ -14,6 +14,12 @@ public sealed record ProposalItemDecided(DecidedItem Item, Ruling Ruling)
         return Item.Of(proposal) && Ruling.Verdict.Decision == VerdictKind.PullRequestOpened;
     }
 
+    /// <summary>Whether this decision journals that a person took this proposal back.</summary>
+    public bool Discards(ProposalId proposal)
+    {
+        return Item.Of(proposal) && Ruling.Verdict.Decision == VerdictKind.ProposalDiscarded;
+    }
+
     /// <summary>Whether this decision is about the item of this key.</summary>
     internal bool Decides(ReviewItemKey key)
     {

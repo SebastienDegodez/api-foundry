@@ -64,6 +64,6 @@ public sealed class OpenContractUpdatePullRequestUseCase
         await ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(command.TeamSpaceId, delivered, budget.Token), journal.NotKept,
             journal.Now(), command.Author, new ChangedContract(ContractChange.Update, prepared.Path), opened,
             new ContractChangeDelivered.OpenedBy(command.Update.Subject, command.Update.Previewed, delivery.Branch()));
-        await journal.PublishAsync(new PullRequestOpened(delivery.Branch().Value, opened.Address.ToString()), budget.Token);
+        await journal.PublishAsync(new PullRequestOpened(command.TeamSpaceId, new PullRequestOrigin(PullRequestKind.ContractUpdate, null), delivery.Base(), opened), budget.Token);
     }
 }

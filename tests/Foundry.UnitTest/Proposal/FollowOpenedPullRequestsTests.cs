@@ -102,6 +102,8 @@ public sealed class FollowOpenedPullRequestsTests
 
     private sealed class SayingForge(Func<string, MergeReadiness> says) : IPullRequestMergesGateway
     {
+        public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException("It is never asked to close.");
+
         public int Asked { get; private set; }
 
         public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>

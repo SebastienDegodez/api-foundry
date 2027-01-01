@@ -75,6 +75,24 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
         Operation(method, path).TryGetValue("parameters", out var parameters)
         && ((List<object>)parameters).Select(Referred).Any(one => one["in"].Equals("header") && one["name"].Equals(name));
 
+    /// <summary>The names of the parameters of the query the operation tells, the ones it needs or the ones it may do without.</summary>
+    internal string[] QueryOf(string method, string path, bool required)
+    {
+        var operation = Operation(method, path);
+        return
+        [
+            .. from one in new[] { Of(Of(document["paths"])[path]), operation }.Where(one => one.ContainsKey("parameters")).SelectMany(one => (List<object>)one["parameters"]).Select(Referred)
+               where one["in"].Equals("query") && (one.TryGetValue("required", out var needed) && needed.ToString() == "true") == required
+               select (string)one["name"],
+        ];
+    }
+
+    /// <summary>The fields the JSON body of the operation needs; none when it takes none.</summary>
+    internal string[] FieldsNeededBy(string method, string path) =>
+        Operation(method, path).TryGetValue("requestBody", out var body) && Of(Referred(body)["content"]).TryGetValue("application/json", out var json)
+            ? [.. Parts(Of(json)["schema"]).Where(part => part.ContainsKey("required")).SelectMany(part => (List<object>)part["required"]).Cast<string>().Distinct()]
+            : [];
+
     private static string WayOf(string type) => type switch { "application/json" => "json", "multipart/form-data" => "form", _ => "file" };
 
     private IEnumerable<ReceivedInput> InputsIn(object schema, string place)

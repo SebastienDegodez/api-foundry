@@ -102,25 +102,23 @@ public sealed class ContractAuditApiTest
         Assert.Equal("aucun audit du contrat git:openapi.yaml dans votre espace d'équipe", refusal.GetProperty("detail").GetString());
         await (await host.SendAsync(HttpMethod.Get, "/api/audits/sarif?contract=git:openapi.yaml", Groups, team: "claims-team"))
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
-        await (await host.SendAsync(HttpMethod.Get, "/api/audits/findings", Groups, team: "audit-team"))
+        await (await host.SendAsync(HttpMethod.Get, "/api/audits/findings?contract=one", Groups, team: "audit-team"))
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
     }
 
-    // A request that names no contract asks for the audit of the contract « null ».
     [Theory]
     [InlineData("GET", "/api/audits/findings")]
     [InlineData("GET", "/api/audits/sarif")]
     [InlineData("GET", "/api/audits/correction")]
     [InlineData("POST", "/api/audits/correction/pull-request?digest=abc")]
-    public async Task A_request_naming_no_contract_finds_no_audit(string method, string route)
+    public async Task A_request_naming_no_contract_is_told_so(string method, string route)
     {
         using var host = new ContractAuditHost();
         await Audit(host, "audit-team");
 
-        var refusal = await (await host.SendAsync(new HttpMethod(method), route, Groups, team: "audit-team"))
-            .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
+        using var refused = await host.SendAsync(new HttpMethod(method), route, Groups, team: "audit-team");
 
-        Assert.Equal(["null"], refusal.GetProperty("parameters").Strings());
+        await refused.AssertMalformedAsync("contract");
     }
 
     // §11 Innocuité: Microcks that does not answer does not stop the audit of the repository's contracts.

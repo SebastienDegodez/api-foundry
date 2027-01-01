@@ -127,6 +127,10 @@ internal sealed class FileProposalStore : IProposalRepository, IKeptProposalsGat
         return written;
     }
 
+    /// <summary>Forgets that proposal, whenever it was submitted, under the lock of its document.</summary>
+    public async ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await ForgetUnderLockAsync(DocumentOf(teamSpaceId, id), DateTimeOffset.MaxValue, cancellationToken).ConfigureAwait(false);
+
     public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var loaded = new List<Loaded>();

@@ -43,7 +43,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
     /// <summary>The security namespace of Git repositories.</summary>
     private const string GitRepositories = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87";
 
-    private const string NoCommit = "0000000000000000000000000000000000000000";
+    internal const string NoCommit = "0000000000000000000000000000000000000000";
     private const string Heads = "refs/heads/";
 
     /// <summary>« Create branch », « Contribute to pull requests ».</summary>
@@ -69,6 +69,15 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
     /// or the branch is gone.
     /// </summary>
     private static readonly string[] PullRequestRefusals = ["TF401179", "TF401398"];
+
+    /// <summary>Why Azure DevOps did not delete the branch; none when it did.</summary>
+    internal static string? NotDeleted(AzureDevOpsAnswer deleted)
+    {
+        var result = deleted.Body.Path("value").Path(0);
+        return deleted.Succeeded() && result.Path("success").AsBoolean(false)
+            ? null
+            : result.Path("updateStatus").AsText(deleted.Status.ToString(CultureInfo.InvariantCulture));
+    }
 
     public async ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
     {
@@ -387,15 +396,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
                 status = "unreachable";
             }
             Left(status);
-        }
-
-        /// <summary>Why Azure DevOps did not delete the branch; none when it did.</summary>
-        private static string? NotDeleted(AzureDevOpsAnswer deleted)
-        {
-            var result = deleted.Body.Path("value").Path(0);
-            return deleted.Succeeded() && result.Path("success").AsBoolean(false)
-                ? null
-                : result.Path("updateStatus").AsText(deleted.Status.ToString(CultureInfo.InvariantCulture));
         }
 
         private void Left(string? status)

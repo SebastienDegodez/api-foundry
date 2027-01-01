@@ -16,6 +16,24 @@ internal static class ProposalEndpoints
     /// <summary>The most characters read of a pull request text, well past what a pull request holds, which refuses it with its own limit.</summary>
     private const int LongestText = 1024 * 1024;
 
+    /// <summary>The addresses a proposal is asked at, each followed by its identifier to take it back: whoever created one knows how to undo it.</summary>
+    private static readonly string[] Askings = ["/proposals", "/proposals/microcks", "/proposals/repository", "/proposals/scenarios", "/traffic/candidates", "/workflows/arazzo-examples"];
+
+    public static RouteGroupBuilder MapProposalDiscarding(this RouteGroupBuilder api)
+    {
+        foreach (var address in Askings)
+        {
+            api.MapDelete(address + "/{id}", async (string id, HttpContext context, CallerTeamSpace caller, DiscardProposalUseCase discard, IHostApplicationLifetime lifetime) =>
+            {
+                var asking = ProposalCaller.Of(context, caller);
+                await discard.HandleAsync(new DiscardProposalCommand(new ProposalId(id), asking.TeamSpace, asking.Reviewer), lifetime.ApplicationStopping);
+                return TypedResults.NoContent();
+            });
+        }
+
+        return api;
+    }
+
     public static RouteGroupBuilder MapProposalReview(this RouteGroupBuilder proposals)
     {
         proposals.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>

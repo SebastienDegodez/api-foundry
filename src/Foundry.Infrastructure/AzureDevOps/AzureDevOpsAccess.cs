@@ -73,7 +73,7 @@ internal sealed class AzureDevOpsAccess
     {
         var api = new AzureDevOpsApi(url, timeout, token);
         var contracts = new AzureDevOpsContracts(api);
-        return new AzureDevOpsAccess(new AzureDevOpsReads(contracts, contracts), new AzureDevOpsPullRequests(api, log), new AzureDevOpsPullRequestMerges(api),
+        return new AzureDevOpsAccess(new AzureDevOpsReads(contracts, contracts), new AzureDevOpsPullRequests(api, log), new AzureDevOpsPullRequestMerges(api, log),
             new AzureDevOpsOpenPullRequests(api), api);
     }
 }

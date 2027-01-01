@@ -114,7 +114,7 @@ public sealed class ContractAuditHost : TeamSpaceHost
             ValueTask.FromResult<Uri?>(null);
 
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new OpenedPullRequest(new Uri(PullRequest), delivery.Branches.Head));
+            ValueTask.FromResult(new OpenedPullRequest(new Uri(PullRequest), delivery.Branches.Head, new PullRequestPin("7", new MergeCommit("abc123"))));
 
     }
 }
