@@ -19,7 +19,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     await expect(page.getByRole('heading', { level: 2, name: 'Connect an agent' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
     await expect(page.getByRole('checkbox', { name: 'Read the APIs' })).toBeChecked();
-    const propose = page.getByRole('checkbox', { name: 'Propose examples' });
+    const propose = page.getByRole('checkbox', { name: 'Propose examples and contract changes' });
     await expect(propose).not.toBeChecked();
     await page.screenshot({ path: `e2e-captures/connect-agent-${name}.png`, fullPage: true });
     const space = page.getByRole('combobox', { name: 'Space' });

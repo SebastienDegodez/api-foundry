@@ -1,8 +1,8 @@
-// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
+// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature, graphql-errors.feature, graphql-values.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S47_).
+// with their number (S1_…S66_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -50,6 +50,7 @@ public sealed class GraphQlTrafficSteps
     private readonly InMemoryObservedCalls traffic = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly List<TrafficMapping> mappings = [];
+    private readonly InMemoryTeamFolder teamFolder = new();
     private readonly BindTrafficFlowsUseCase bindFlows;
     private readonly ListTrafficCandidatesUseCase listCandidates;
     private readonly ProposeTrafficExamplesUseCase proposeExamples;
@@ -66,7 +67,7 @@ public sealed class GraphQlTrafficSteps
         bindFlows = new BindTrafficFlowsUseCase(sources, graphQl, Contributor.OfTheTeam);
         listCandidates = new ListTrafficCandidatesUseCase(sources, graphQl, Contributor.OfTheTeam);
         proposeExamples = new ProposeTrafficExamplesUseCase(new TrafficCandidateSources(sources, graphQl), new YamlApiExamplesWriter(),
-            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -119,12 +120,30 @@ public sealed class GraphQlTrafficSteps
     [Given("^Microcks ne répond plus$")]
     public void MicrocksIsSilent() => contracts.StopMicrocks();
 
+    [Given(@"^claims-team a la graine (\d+)$")]
+    public void TheTeamHasASeed(string seed) => teamFolder.Configure(Claims, seed);
+
+    [Given("^claims-team n'a pas de graine$")]
+    public void TheTeamHasNoSeed() => teamFolder.ConfigureWithoutSeed(Claims);
+
+    [Given("^le dictionnaire « ([^»]+) » de claims-team donne « ([^»]+) » pour « ([^»]+) »$")]
+    public void ADictionary(string file, string value, string field) => teamFolder.AddDictionary(Claims, file, field, [value]);
+
     [When("^le service « ([^»]+) » reçoit (?:cet appel|ces appels) :$")]
     public void TheServiceReceives(string service, DataTable calls)
     {
         foreach (var call in calls.Rows)
         {
             Receive(Claims, service, 200, Sent(call), Answered(call));
+        }
+    }
+
+    [When("^le service « ([^»]+) » répond à ces appels :$")]
+    public void TheServiceAnswers(string service, DataTable calls)
+    {
+        foreach (var call in calls.Rows)
+        {
+            Receive(Claims, service, int.Parse(call["statut"], CultureInfo.InvariantCulture), $$"""{"query":{{System.Text.Json.JsonSerializer.Serialize(call["requête"])}}}""", call["réponse"]);
         }
     }
 
@@ -198,6 +217,38 @@ public sealed class GraphQlTrafficSteps
     public void ItAnswers(string status, string body) =>
         Assert.Equal((status, "application/json", body), (Text(opened!["response"]["status"]), Text(opened["response"]["mediaType"]), Json(opened["response"]["body"])));
 
+    [Then(@"^l'exemple « ([^»]+) » répond (\d+) et (.+)$")]
+    public async Task TheExampleAnswers(string example, string status, string body)
+    {
+        var item = (await ReviewAsync()).Items.Single(item => item.Key.ItemName.Value == example);
+        opened = await ExampleAsync(item.Key.Operation.InExamplesFile(), example);
+        ItAnswers(status, body);
+    }
+
+    [Then("^les exemples répondent (.+)$")]
+    public async Task TheExamplesAnswer(string bodies)
+    {
+        List<string> given = [];
+        foreach (var item in (await ReviewAsync()).Items)
+        {
+            given.Add(Json((await ExampleAsync(item.Key.Operation.InExamplesFile(), item.Key.ItemName.Value))["response"]["body"]));
+        }
+
+        Assert.Equal(bodies.Split(" puis "), given);
+    }
+
+    [Then("^la revue note seulement : (.+)$")]
+    public async Task TheReviewNotesOnly(string notes) => Assert.Equal(notes == "rien" ? [] : [notes],
+        (await NotesAsync()).Select(note => note.Path + " " + note.Reason));
+
+    [Then("^ces valeurs ont une origine :$")]
+    public async Task TheseValuesComeFrom(DataTable expected) => Assert.Equal(
+        expected.Rows.Select(row => (row["valeur"], row["origine"])),
+        Assert.Single((await ReviewAsync()).Items).Values.Select(value => (value.Path, value.Sourced.Origin)));
+
+    [Then("^les contrôles de la livraison trouvent seulement : (.+)$")]
+    public async Task TheChecksFindOnly(string places) => Assert.Equal(places == "rien" ? [] : [places], await FindingsAsync());
+
     [Then("^chaque valeur vient du trafic :$")]
     public async Task EachValueComesFromTheTraffic(DataTable expected) => Assert.Equal(
         expected.Rows.Select(row => (row["valeur"], "traffic")),
@@ -208,6 +259,27 @@ public sealed class GraphQlTrafficSteps
 
     [Then("^la revue demande de compléter « ([^»]+) »$")]
     public Task TheValueIsToComplete(string path) => TheOnlyNoteIs(path, "MaskedValueToComplete");
+
+    [Then("^la revue dit « ([^»]+) » écrit comme une expression que Foundry n'a pas écrite$")]
+    public Task TheValueIsATemplate(string path) => TheOnlyNoteIs(path, "ObservedTemplate");
+
+    [Then("^aucune valeur n'est à compléter$")]
+    public async Task NothingIsToComplete() => Assert.DoesNotContain((await ReviewAsync()).Items.SelectMany(item => item.Notes), note => note.Reason == "MaskedValueToComplete");
+
+    [Then("^les valeurs remplacées sont :$")]
+    public async Task TheseValuesAreReplaced(DataTable expected) => Assert.Equal(
+        expected.Rows.Select(row => (row["valeur"], row["origine"])),
+        (await ReviewAsync()).Items.SelectMany(item => item.Values).Where(value => value.Sourced.Origin != "traffic").Select(value => (value.Path, value.Sourced.Origin)));
+
+    [Then("^la proposition dit « ([^»]+) »$")]
+    public async Task TheProposalSays(string reason) => Assert.Equal([reason], (await ReviewAsync()).Notes.Select(note => note.Reason));
+
+    [Then("^la proposition ne dit rien de plus$")]
+    public async Task TheProposalSaysNothing() => Assert.Empty((await ReviewAsync()).Notes);
+
+    [Then("^la revue dit qu'il manque l'exemple de (.+), de mêmes arguments qu'un autre$")]
+    public async Task AnExampleIsLeftOut(string operation) => Assert.Equal([(operation, "same-arguments")],
+        (await ReviewAsync()).Uncovered.Select(gap => (gap.Operation().Value, gap.Reason())));
 
     [Then("^la revue dit « ([^»]+) » laissé de côté, car demandé avec des arguments$")]
     public Task TheFieldIsLeftOut(string path) => TheOnlyNoteIs(path, "FieldWithArgumentsLeftOut");

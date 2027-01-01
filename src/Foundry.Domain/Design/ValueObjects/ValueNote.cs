@@ -12,7 +12,7 @@ namespace Foundry.Domain.Design;
 /// an identifier the team gives (a scenario's row, a dictionary) that another example of the operation already takes while
 /// nothing else tells the two requests apart, kept as given (<c>SharedIdentifier</c>, PRD §5); a field of an answer of GraphQL
 /// observed with arguments, which has no place in the example (<c>FieldWithArgumentsLeftOut</c>, E2.3); one its query did not ask for
-/// (<c>FieldsNotAsked</c>, E2.3).
+/// (<c>FieldsNotAsked</c>, E2.3); an answer observed at a status the mock of GraphQL never gives (<c>StatusNotServed</c>, E2.3).
 /// </summary>
 public sealed record ValueNote(ValuePath Path, string Reason)
 {
@@ -25,5 +25,6 @@ public sealed record ValueNote(ValuePath Path, string Reason)
     internal const string GenericPlaceholder = "GenericPlaceholder";
     internal const string FieldWithArgumentsLeftOut = "FieldWithArgumentsLeftOut";
     internal const string FieldsNotAsked = "FieldsNotAsked";
+    internal const string StatusNotServed = "StatusNotServed";
     internal const string SharedIdentifier = "SharedIdentifier";
 }

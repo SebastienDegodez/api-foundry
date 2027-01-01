@@ -421,6 +421,7 @@ paths:
                       "ui.agentCall.get.proposals.id.preview": "Preview a proposal",
                       "ui.agentCall.get.proposals.id.pull.request.description": "Read the description of a pull request",
                       "ui.agentCall.get.traffic.divergences": "Read the gaps between contract and traffic",
+                      "ui.agentCall.post.portal.agents.contract.evolutions": "Propose a change of a contract",
                       "ui.agentCall.post.portal.agents.contract.score": "Score a contract",
                       "ui.agentCall.post.portal.apis.name.calendar.service.end": "Announce the end of service of a version",
                       "ui.agentCall.post.proposals": "Propose examples",
@@ -496,6 +497,7 @@ paths:
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.give_space_role": "Gives a person or a group a role in your team space, when you gave it the roles to administer.",
                       "ui.agents.tool.name": "Tool",
+                      "ui.agents.tool.propose_contract_change": "Proposes an exact change of the contract of an API to the team that owns it, with its reason. Nothing changes until a person of that team decides.",
                       "ui.agents.tool.score_contract": "Counts the points of a contract your agent has corrected, before you import it: the same grid and the same corrections. Nothing is kept.",
                       "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field, argument, type, message, team or skill of its agent, with its team, its version, the status of its contract and its dated contract / traffic divergences.",
                       "ui.agents.tool.use": "Use",
@@ -1183,7 +1185,7 @@ paths:
                       "ui.connectAgent.locked.text": "an agent touches no token, does not change its own rights and never approves a proposal.",
                       "ui.connectAgent.nobody": "No agent waits for you",
                       "ui.connectAgent.nobody.text": "If somebody sent you this link, close this page: it is not for you. If it is your agent, ask it to try again.",
-                      "ui.connectAgent.propose": "Propose examples",
+                      "ui.connectAgent.propose": "Propose examples and contract changes",
                       "ui.connectAgent.propose.closed": "You read this space without changing it: so does your agent.",
                       "ui.connectAgent.propose.hint": "They wait for a review, as the rules of the space say.",
                       "ui.connectAgent.read": "Read the APIs",
@@ -2072,6 +2074,7 @@ paths:
                       "ui.nav.menu": "Menu",
                       "ui.nav.menu.close": "Close the menu",
                       "ui.note.DeducedValueToReview": "value deduced from the contract alone (a boolean, the code or the Problem Details of a declared error): to review, not a final value",
+                      "ui.note.FieldWithArgumentsLeftOut": "asked with arguments by the client: left out, as the query of an example gives none",
                       "ui.note.GenericPlaceholder": "generic identifier numbered after its name: to replace with a real one",
                       "ui.note.IncompleteExchange": "incomplete exchange: the observed response carried no body",
                       "ui.note.MaskedValueToComplete": "masked by the sender, no format or dictionary to replace it: to complete",
@@ -4168,7 +4171,7 @@ paths:
                       "ui.tutorial.step.join.spaces.title": "Ask, then wait for the answer",
                       "ui.tutorial.step.my-agents.about.text": "An agent is a program that works for you, a coding assistant for example. It can only do what you gave it, in one space, and never more than you.\n\nYou stay in control here: you change its rights or disconnect it, and it counts from its next request on.",
                       "ui.tutorial.step.my-agents.about.title": "My agents",
-                      "ui.tutorial.step.my-agents.list.text": "Each agent shows its space, its rights and its last activity. Withdraw « Propose examples » if it should only read.\n\nAn activity surprises you? Disconnect the agent: it will have to ask you for access again.",
+                      "ui.tutorial.step.my-agents.list.text": "Each agent shows its space, its rights and its last activity. Withdraw « Propose examples and contract changes » if it should only read.\n\nAn activity surprises you? Disconnect the agent: it will have to ask you for access again.",
                       "ui.tutorial.step.my-agents.list.title": "Connected agents",
                       "ui.tutorial.step.overview.about.text": "Welcome! This is where the team starts its day. Foundry prepares the work, but people decide: this screen gathers what is waiting for your decision, what your examples cover and what has already been delivered.\n\nGet into the habit of coming back here after each task. If three proposals are waiting and coverage sits at 62 %, open the oldest proposal first: it is often the one holding a teammate up.",
                       "ui.tutorial.step.overview.about.title": "Overview",
@@ -11683,7 +11686,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_agent_card", "use": "read"}, {"name": "get_contract_text", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}, {"name": "get_api_visibility", "use": "read"}, {"name": "change_api_visibility", "use": "administer"}, {"name": "get_api_calendar", "use": "read"}, {"name": "announce_service_end", "use": "administer"}, {"name": "get_space_roles", "use": "read"}, {"name": "give_space_role", "use": "administer"}, {"name": "withdraw_space_role", "use": "administer"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read", "proposals.review"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_agent_card", "use": "read"}, {"name": "get_contract_text", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}, {"name": "propose_contract_change", "use": "review"}, {"name": "get_api_visibility", "use": "read"}, {"name": "change_api_visibility", "use": "administer"}, {"name": "get_api_calendar", "use": "read"}, {"name": "announce_service_end", "use": "administer"}, {"name": "get_space_roles", "use": "read"}, {"name": "give_space_role", "use": "administer"}, {"name": "withdraw_space_role", "use": "administer"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue

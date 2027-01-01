@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -93,7 +95,10 @@ internal sealed record CountedCall(AskedReading Asked, ToldCall Told);
 internal sealed record ToldCall(ComparedArguments Arguments, Func<ExampleName, FirstCall> Example);
 
 /// <summary>What tells an example apart for the mock: the name of the operation, which a query and a mutation share, and its arguments.</summary>
-internal sealed record ComparedArguments(string Operation, string Arguments);
+internal sealed record ComparedArguments(string Operation, string Arguments)
+{
+    internal static ComparedArguments Of(OperationKey operation, ExampleValue arguments) => new(operation.InExamplesFile(), GraphQlAnswering.Compared(arguments.Json));
+}
 
 /// <summary>What a call gave the fields of its operation, and what that tells of its case.</summary>
 internal sealed record AskedReading(CaseReading Reading, AskedPartitions Told);
@@ -112,6 +117,11 @@ internal sealed record AskedPartitions(IReadOnlyList<AskedPartition?> Fields)
         || pair.First is null && !pair.Second!.IsOffContract || pair.Second is null && !pair.First!.IsOffContract);
 
     internal AskedPartitions With(AskedPartitions other) => new([.. Fields.Zip(other.Fields, (known, told) => known ?? told)]);
+
+    /// <summary>The same for an answer with these errors, the last partition telling them: its codes alone make its case, whatever was asked or given beside them.</summary>
+    internal AskedPartitions Answered(FieldErrors? errors) => errors is null
+        ? new AskedPartitions([.. Fields, new AskedPartition(FieldPartition.Absent, false)])
+        : new AskedPartitions([.. Fields.Select(_ => (AskedPartition?)null), new AskedPartition(errors.Partition(), false)]);
 
     internal FieldPartitions AsClass() => new(Fields.Select(field => field?.Value ?? FieldPartition.Absent));
 }

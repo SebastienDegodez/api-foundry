@@ -3127,6 +3127,7 @@ operations:
           teamContext: payments-team
           permissions:
             - catalogue.read
+            - proposals.review
           tools:
             - name: search_apis
               use: read
@@ -3146,6 +3147,8 @@ operations:
               use: read
             - name: get_team_context
               use: read
+            - name: propose_contract_change
+              use: review
             - name: get_api_visibility
               use: read
             - name: change_api_visibility
@@ -3163,6 +3166,28 @@ operations:
           alsoAvailable:
             - llms.txt
             - context.md
+  # FR-204: only an agent a person connected proposes a change of a contract; the page of a person does not.
+  POST /api/portal/agents/contract-evolutions:
+    notAnAgent:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          api: acme-payments
+          reason: checkout has to refund the double debits
+          edits:
+            - before: "enum: [CUSTOMER_REQUEST, FRAUD]"
+              after: "enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "Foundry does not know which agent calls: the front of API Foundry MCP must ask it at each call. Tell an operator"
+          reason: AgentNotRecognised
+          parameters: []
   POST /api/portal/agents/contract-score:
     corrected:
       request:
@@ -4251,6 +4276,20 @@ operations:
           entries: []
           microcksReadAt: null
           stale: false
+  GET /api/contract-evolutions:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          evolutions: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/proposed-contracts:
     none:
       request:

@@ -14,7 +14,7 @@ namespace Foundry.Application.Design;
 /// response field that changed at every call of its class is a Microcks expression (E2.14); a body value the sender
 /// masked takes the value the resolution of PRD §9 gives it, the team space's generation settings read only then, or is
 /// noted <c>MaskedValueToComplete</c> (E2.15): without seed in the team space every masked value is kept so, and the
-/// proposal noted <c>MaskedValuesWithoutSeed</c>. Refused with <see cref="TrafficCandidatesNotFoundException"/> when no
+/// proposal noted <c>MaskedValuesWithoutSeed</c>. An example of a GraphQL API whose replaced arguments are those of an earlier one is left out, and reported. Refused with <see cref="TrafficCandidatesNotFoundException"/> when no
 /// exchange matches the API, and with <c>ApiOwnedByAnotherTeam</c> for another team's API (API ownership rule).
 /// </summary>
 public sealed class ProposeTrafficExamplesUseCase(
@@ -46,7 +46,7 @@ public sealed class ProposeTrafficExamplesUseCase(
                 slug.Value,
                 [new SubmittedFile(new ExamplesFileName(slug).Path(), await apiExamplesWriter.WriteAsync(api.Api, cases.Candidates(), cancellationToken))],
                 [.. cases.Stream().Select(found => ExampleDrafts.Draft(found.Candidate()).Observing(found.Calls().Value))],
-                [],
+                [.. cases.GapsFrom(observed).Select(ExampleGenerations.Draft)],
                 [.. api.Notices.Select(ExampleGenerations.Notice)],
                 notes,
                 new SubmittedFile(api.Contract.Name, api.Contract.Content));

@@ -17,6 +17,8 @@ internal static class ClaimsGraph
           party(id: ID): Party
           byAmount(amount: Float, text: String): Claim
           search(text: String): [Found!]!
+          receipt(id: ID, holder: String): Receipt
+          printedAt: String
         }
 
         type Mutation {
@@ -54,6 +56,16 @@ internal static class ClaimsGraph
         type Person implements Party { name: String! birthYear: Int }
 
         type Company implements Party { name: String! siret: String }
+
+        type Receipt {
+          id: ID
+          printedAt: String
+          day: String
+          token: String
+          holder: String
+          reason: String
+          claim: Claim
+        }
 
         union Found = Claim | Person
         """);

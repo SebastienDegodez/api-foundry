@@ -76,9 +76,17 @@ public sealed class GrpcChecksTest
         Assert.Equal(alike ? ["a"] : [], Details(report, FindingReason.SameArgumentsAsBefore));
     }
 
-    [Fact]
-    public void An_answer_the_mock_would_evaluate_is_named() =>
-        Assert.Single(Details(FindingReason.NotAnsweredAsWritten, "iban: a", "city: '{{ now() }}'"));
+    [Theory]
+    [InlineData("city: '{{ now() }}'")]
+    [InlineData("data: {city: '{{ uuid() }}'}")]
+    public void An_answer_the_mock_would_evaluate_is_named(string received) =>
+        Assert.Single(Details(FindingReason.NotAnsweredAsWritten, "iban: a", received));
+
+    [Theory]
+    [InlineData("request: {body: {iban: a}}, response: '{{ now() }}'")]
+    [InlineData("request: '{{ now() }}', response: {status: '200', mediaType: application/json, body: {city: a}}")]
+    public void A_message_that_is_no_object_is_not_read(string exchange) =>
+        Assert.Empty(Details(Check($"  CreateRefund:\n    a: {{{exchange}}}\n"), FindingReason.NotAnsweredAsWritten));
 
     [Fact]
     public void A_method_the_service_does_not_give_examples_of_is_unknown()

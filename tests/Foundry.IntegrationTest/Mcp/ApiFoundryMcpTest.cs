@@ -36,6 +36,8 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
     private const string ScoreContract = "score_contract";
 
+    private const string ProposeContractChange = "propose_contract_change";
+
     // Walking skeleton of S1_L'agent de Karim trouve acme-payments par le besoin « remboursement », avec son équipe, sa version et ses écarts datés
     [Fact]
     public async Task S1_Walking_skeleton_the_agent_of_Karim_finds_acme_payments_by_the_need_remboursement_through_search_apis()
@@ -50,7 +52,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Equal(
-            [AnnounceServiceEnd, ChangeApiVisibility, GetAgentCard, GetApiCalendar, GetApiVisibility, GetChanges, GetContractScore, GetContractText, GetGuide, GetOperation, GetSpaceRoles, GetTeamContext, GiveSpaceRole, ScoreContract, SearchApis, WithdrawSpaceRole],
+            [AnnounceServiceEnd, ChangeApiVisibility, GetAgentCard, GetApiCalendar, GetApiVisibility, GetChanges, GetContractScore, GetContractText, GetGuide, GetOperation, GetSpaceRoles, GetTeamContext, GiveSpaceRole, ProposeContractChange, ScoreContract, SearchApis, WithdrawSpaceRole],
             tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();

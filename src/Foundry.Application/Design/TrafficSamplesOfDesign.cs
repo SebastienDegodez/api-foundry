@@ -35,7 +35,7 @@ public sealed class TrafficSamplesOfDesign(ITrafficDesignSources sources, IObser
         var cases = candidates.Cases;
         // Stryker disable once Conditional : equivalent, without a masked value the resolution is never read, only the settings are read for nothing
         var resolution = cases.HoldsMaskedValue() ? await MaskedValueResolutions.OfAsync(settings, draws, teamSpaceId, cancellationToken) : null;
-        // Unmasked keeps the classes in their order: each one is read beside the class as it was received.
+        // Unmasked keeps every class of a REST API, in their order: each one is read beside the class as it was received.
         return [.. cases.Unmasked(resolution).Stream().Zip(cases.Stream())
             .Where(found => !found.Second.ShowsValueInClear())
             .Select(found => (Candidate: found.First.Candidate(), Calls: found.First.Calls().Value))

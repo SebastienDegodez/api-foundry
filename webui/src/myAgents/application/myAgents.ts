@@ -12,7 +12,7 @@ export type AgentRow = {
   given: string;
   activity: string;
   mayPropose: boolean;
-  // Whether it proposes, in a word, and what the button does about it: « Retirer à claude-code : Proposer des exemples ».
+  // Whether it proposes, in a word, and what the button does about it: « Retirer à claude-code : Proposer des exemples et des changements de contrat ».
   proposes: string;
   change: string;
   changeTitle: string;

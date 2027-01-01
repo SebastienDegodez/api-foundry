@@ -90,8 +90,8 @@ internal sealed class TranslatedGrpc
     internal IEnumerable<string> GivenAgain(string method, JsonObject exchange)
     {
         var choices = new GrpcChoices(types);
-        return Methods.Where(served => served.Name == method).SelectMany(served => choices.GivenAgain(served.Sent, exchange["request"]?["body"]).Select(field => "request." + field)
-            .Concat(choices.GivenAgain(served.Received, exchange["response"]?["body"])));
+        return Methods.Where(served => served.Name == method).SelectMany(served => choices.GivenAgain(served.Sent, (exchange["request"] as JsonObject)?["body"]).Select(field => "request." + field)
+            .Concat(choices.GivenAgain(served.Received, (exchange["response"] as JsonObject)?["body"])));
     }
 
     private static string PathOf(string method) => "/" + method;

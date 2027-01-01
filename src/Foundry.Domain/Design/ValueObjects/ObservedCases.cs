@@ -18,13 +18,8 @@ public sealed class ObservedCases
 
     /// <summary>No class yet, those calls being left out already.</summary>
     internal ObservedCases(LeftOutCalls leftOut)
-        : this(new OrderedDictionary<CaseKey, ObservedCase>(), leftOut)
     {
-    }
-
-    private ObservedCases(OrderedDictionary<CaseKey, ObservedCase> cases, LeftOutCalls leftOut)
-    {
-        this.cases = cases;
+        cases = [];
         this.leftOut = leftOut;
     }
 
@@ -72,7 +67,8 @@ public sealed class ObservedCases
 
     /// <summary>
     /// The same classes whose masked body values take the value the resolution of PRD §9 gives them, or are noted
-    /// <c>MaskedValueToComplete</c> when none does or there is none, the team space having no seed (E2.15).
+    /// <c>MaskedValueToComplete</c> when none does or there is none, the team space having no seed (E2.15). A case of GraphQL
+    /// whose arguments become those of an earlier one gives no example (<see cref="GapsFrom"/>).
     /// </summary>
     public ObservedCases Unmasked(ValueResolution? chain)
     {
@@ -80,13 +76,29 @@ public sealed class ObservedCases
         {
             return this;
         }
-        var unmasked = new OrderedDictionary<CaseKey, ObservedCase>();
+
+        var unmasked = new ObservedCases(leftOut);
+        HashSet<ComparedArguments> given = [];
         foreach (var (key, found) in cases)
         {
-            unmasked.Add(key, found.Unmasked(chain));
+            unmasked.Keep(key, found.Unmasked(chain), given);
         }
-        return new ObservedCases(unmasked, leftOut);
+
+        return unmasked;
     }
+
+    private void Keep(CaseKey key, ObservedCase found, HashSet<ComparedArguments> given)
+    {
+        if (found.Arguments() is not { } arguments || given.Add(arguments))
+        {
+            cases.Add(key, found);
+        }
+    }
+
+    /// <summary>The examples of the cases as received that these, whose masked values are replaced, no longer give: an earlier one has their arguments.</summary>
+    public IEnumerable<CoverageGap> GapsFrom(ObservedCases received) => received.Stream().Select(found => found.First)
+        .ExceptBy(Stream().Select(found => found.First.Key()), example => example.Key())
+        .Select(example => new CoverageGap(example.Operation(), string.Empty, example.Label(), GapReason.SameArguments)).Distinct();
 
     /// <summary>Whether a body value of one of its classes arrived masked (E2.15).</summary>
     public bool HoldsMaskedValue() => Stream().Any(found => found.HoldsMaskedValue());

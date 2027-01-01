@@ -39,6 +39,10 @@ internal abstract class DynamicForm
     internal ExampleValue? ExpressionOf(ExampleValue first, SchemaSpecification schema) =>
         BoundedText(first) is { } text ? ExpressionFor(text, schema) : null;
 
+    /// <summary>Whether a text is exactly an expression one of these forms is written as.</summary>
+    internal static bool Writes(string text) => text is DateTimeForm.Expression or DateForm.Expression or UuidForm.Expression
+        || Enumerable.Range(NonceForm.Shortest, Longest - NonceForm.Shortest + 1).Any(length => NonceForm.Expression(length) == text);
+
     protected abstract bool Recognises(string text);
 
     protected abstract ExampleValue? ExpressionFor(string first, SchemaSpecification schema);
@@ -56,45 +60,55 @@ internal abstract class DynamicForm
 
     private sealed class DateTimeForm : DynamicForm
     {
+        internal const string Expression = "{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}";
+
         protected override bool Recognises(string text) =>
             text.Length >= 20 && text.IndexOf('T', StringComparison.Ordinal) == 10
             && IsoDateTimes.IsOffsetDateTime(text);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
-            ExampleValue.OfText("{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}");
+            ExampleValue.OfText(Expression);
     }
 
     private sealed class DateForm : DynamicForm
     {
+        internal const string Expression = "{{ now(yyyy-MM-dd) }}";
+
         protected override bool Recognises(string text) => text.Length == 10 && IsoDateTimes.IsLocalDate(text);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
-            ExampleValue.OfText("{{ now(yyyy-MM-dd) }}");
+            ExampleValue.OfText(Expression);
     }
 
     private sealed class UuidForm : DynamicForm
     {
+        internal const string Expression = "{{ uuid() }}";
+
         protected override bool Recognises(string text) =>
             text.Length == 36
             && Enumerable.Range(0, text.Length).All(at => IsDash(at) ? text[at] == '-' : char.IsAsciiHexDigit(text[at]));
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
-            ExampleValue.OfText("{{ uuid() }}");
+            ExampleValue.OfText(Expression);
 
         private static bool IsDash(int at) => at is 8 or 13 or 18 or 23;
     }
 
     private sealed class NonceForm : DynamicForm
     {
+        internal const int Shortest = 16;
+
         private const string Signs = "-_+/=";
 
+        internal static string Expression(int length) => "{{ randomString(" + length + ") }}";
+
         protected override bool Recognises(string text) =>
-            text.Length >= 16
+            text.Length >= Shortest
             && text.All(character => char.IsAsciiLetterOrDigit(character) || Signs.Contains(character, StringComparison.Ordinal))
             && text.Any(char.IsAsciiDigit) && text.Any(char.IsAsciiLetter);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
-            AdmitsAnyText(schema, first.Length) ? ExampleValue.OfText("{{ randomString(" + first.Length + ") }}") : null;
+            AdmitsAnyText(schema, first.Length) ? ExampleValue.OfText(Expression(first.Length)) : null;
     }
 
     private sealed class NoForm : DynamicForm
