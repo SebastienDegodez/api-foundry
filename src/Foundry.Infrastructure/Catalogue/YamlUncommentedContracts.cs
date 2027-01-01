@@ -15,13 +15,17 @@ internal sealed class YamlUncommentedContracts : IUncommentedContracts
 {
     private const string Mark = "#…";
 
+    /// <summary>A mark of byte order that starts a file is none of its text: the scanner takes it for a word.</summary>
+    private const char ByteOrder = '\uFEFF';
+
     public string WithoutComments(string content)
     {
+        var text = content.TrimStart(ByteOrder);
         try
         {
-            return ContractGuard.IsWithinLimits(content) ? Marked(content) : throw new CatalogueContractUnavailableException();
+            return ContractGuard.IsWithinLimits(text) ? Marked(text) : throw new CatalogueContractUnavailableException();
         }
-        catch (InvalidOperationException unreadable)
+        catch (Exception unreadable) when (unreadable is InvalidOperationException or ArgumentException)
         {
             throw new CatalogueContractUnavailableException(unreadable);
         }
