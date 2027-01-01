@@ -12,6 +12,10 @@ internal static class ClaimsGraph
           claims(status: ClaimStatus): [Claim!]!
           openClaims: Int!
           motto(text: String): String
+          latest(count: Int = 10, status: ClaimStatus): [Claim!]!
+          tagged(tags: [String!], status: ClaimStatus, urgent: Boolean, claim: ClaimInput): Int
+          party(id: ID): Party
+          search(text: String): [Found!]!
         }
 
         type Mutation {
@@ -35,12 +39,22 @@ internal static class ClaimsGraph
           status: ClaimStatus!
           amount: Float
           policy: Policy
+          photo(size: Int): String
+          owner: Party
         }
 
         type Policy {
           number: String!
           holder: String
         }
+
+        interface Party { name: String! }
+
+        type Person implements Party { name: String! birthYear: Int }
+
+        type Company implements Party { name: String! siret: String }
+
+        union Found = Claim | Person
         """);
 
     internal static ContractDocument Rest() => new("claims-graph.yaml", """

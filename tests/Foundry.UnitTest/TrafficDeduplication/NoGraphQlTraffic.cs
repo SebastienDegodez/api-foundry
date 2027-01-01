@@ -13,5 +13,5 @@ internal sealed class NoGraphQlTraffic : IGraphQlTrafficSources
 
     public ValueTask<GraphQlContract?> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => new((GraphQlContract?)null);
 
-    public AskedGraphQl? Asked(string query) => throw new InvalidOperationException("no call reaches a GraphQL API");
+    public AskedGraphQl? Asked(SentGraphQl sent) => throw new InvalidOperationException("no call reaches a GraphQL API");
 }

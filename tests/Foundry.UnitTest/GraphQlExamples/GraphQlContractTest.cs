@@ -47,7 +47,7 @@ public sealed class GraphQlContractTest
 
     [Fact]
     public void An_api_of_graphql_has_at_least_one_operation() =>
-        Assert.Throws<ContractWithoutOperationException>(() => new GraphQlCalls([]));
+        Assert.Throws<ContractWithoutOperationException>(() => new GraphQlCalls([], new AnswerTypes(new Dictionary<string, AnswerType>())));
 
     [Theory]
     [InlineData(GapReason.InvalidNotAnswered, "invalid-not-answered")]
@@ -133,7 +133,7 @@ public sealed class GraphQlContractTest
             design.Examples.Stream().Select(example => (example.Operation().Value, example.Name())));
     }
 
-    private static GraphQlArgument Argument(string name, string type) => new(name, new GraphQlArgumentType(type, true));
+    private static GraphQlArgument Argument(string name, string type) => new(name, new GraphQlArgumentType(new DeclaredArgument(type, null), true));
 
     private static ExampleDesign Designed(IExampleContract contract) => GraphQlDesigns.Of(contract);
 
