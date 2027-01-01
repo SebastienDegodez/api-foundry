@@ -85,7 +85,7 @@ internal static class GenerationEndpoints
     private static List<Technique> Techniques(IFormCollection form) => [.. form["technique"].OfType<string>().Select(Technique.WithText)];
 
     private static AiRegeneration Regeneration(IFormCollection form) =>
-        bool.TryParse(form["regenerateAi"].ToString(), out var regenerate) && regenerate ? AiRegeneration.Requested : AiRegeneration.NotRequested;
+        MalformedRequestException.Flag(Field(form, "regenerateAi"), "regenerateAi") ? AiRegeneration.Requested : AiRegeneration.NotRequested;
 }
 
 /// <summary>The submission of a drafted proposal and the reading of it as reviewed.</summary>
