@@ -16,7 +16,7 @@ namespace Foundry.Api.Security;
 /// (<c>/api/partner/portals/{company}</c>) and those of its sign-in (<c>/bff/partners/{company}/…</c>), so that the companies are
 /// not guessed name after name. The way back from the provider (<c>callback</c>, <c>signed-out</c>) has a measure of its own, so
 /// that guesses never keep out the people who are signing in. The rest of what <c>/api</c> answers without sign-in is measured too, far
-/// higher: the front of API Foundry MCP asks it (<c>/api/agent-presence</c>) for every agent, from one address, so each token has its own. Past it, <c>TooManyRequests</c> (429) says when to ask again; every
+/// higher: the front of API Foundry MCP asks it for every agent. Past it, <c>TooManyRequests</c> (429) says when to ask again; every
 /// other route is unlimited. The client is the address of the connection, as the host knows it: never what a header says, unless
 /// the platform declares its proxy to ASP.NET Core (<c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>), which then reads the last
 /// address of <c>X-Forwarded-For</c> alone (its <c>ForwardLimit</c> is 1), the one that proxy wrote. Behind a proxy that is not
@@ -27,13 +27,14 @@ internal static class PortalAddressLimit
     private const int Requests = 120;
     private const int OpenRequests = 60_000;
     private const string Portals = "/api/partner/portals";
+    private const string Presence = "/api/agent-presence";
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
 
     public static IServiceCollection AddPortalAddressLimit(this IServiceCollection services) => services.AddRateLimiter(options =>
     {
         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => MeasureOf(context.Request.Path) is { } measure
             ? AtMost(Requests, measure, context)
-            : IsOpen(context) ? AtMost(OpenRequests, "open " + PrintOf(context.Request.Headers.Authorization.ToString()), context) : RateLimitPartition.GetNoLimiter(string.Empty));
+            : IsOpen(context) && OpenMeasureOf(context.Request) is { } open ? AtMost(OpenRequests, open, context) : RateLimitPartition.GetNoLimiter(string.Empty));
         options.OnRejected = async (rejected, cancellationToken) =>
         {
             var wait = rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var left) ? left : Window;
@@ -46,8 +47,14 @@ internal static class PortalAddressLimit
     private static RateLimitPartition<string> AtMost(int requests, string measure, HttpContext context) =>
         RateLimitPartition.GetFixedWindowLimiter(measure + " " + ClientOf(context.Connection.RemoteIpAddress), _ => new FixedWindowRateLimiterOptions { PermitLimit = requests, Window = Window });
 
-    /// <summary>The digest of the token a caller shows, so that no token stays in memory: whoever floods the front of API Foundry MCP spends the measure of its own token alone.</summary>
-    private static string PrintOf(string authorization) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(authorization)));
+    /// <summary>
+    /// What a route open to anyone is measured with: the client; and for the front of API Foundry MCP, which asks for every agent from one address,
+    /// one of 256 measures by the token of the agent, so that whoever makes up tokens fills no memory. An agent without token is not measured:
+    /// nothing is read for it.
+    /// </summary>
+    private static string? OpenMeasureOf(HttpRequest request) => !request.Path.StartsWithSegments(Presence) ? "open"
+        : request.Headers.Authorization.ToString() is { Length: > 0 } token ? "agent " + SHA256.HashData(Encoding.UTF8.GetBytes(token))[0]
+        : null;
 
     /// <summary>Whether anyone may ask it of the API: neither the page nor the probes of the platform.</summary>
     private static bool IsOpen(HttpContext context) =>

@@ -14,10 +14,10 @@ namespace Foundry.IntegrationTest.Api;
 public sealed class OpenAddressLimitTest
 {
     private const int Most = 60_000;
+    private const string Presence = "/api/agent-presence";
 
     [Theory]
     [InlineData("/api/messages")]
-    [InlineData("/api/agent-presence")]
     [InlineData("/api/portal/apis/acme-payments/context.md")]
     public async Task A_client_that_asks_without_end_is_told_to_wait_and_keeps_what_it_asks_signed_in(string path)
     {
@@ -35,20 +35,38 @@ public sealed class OpenAddressLimitTest
         Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
     }
 
-    // The front of API Foundry MCP asks for every agent, from one address: whoever floods it keeps nobody else out
-    [Fact]
-    public async Task An_agent_is_still_answered_when_another_caller_of_the_same_front_is_told_to_wait()
+    [Theory]
+    [InlineData("/api/messages")]
+    [InlineData("/api/portal/apis/acme-payments/context.md")]
+    public async Task A_token_nobody_knows_gives_no_other_measure(string path)
     {
         using var host = new FoundryHost();
-        using var client = host.CreateClient();
-        Spend(host, "/api/agent-presence", Most);
-        using var agent = new HttpRequestMessage(HttpMethod.Get, "/api/agent-presence");
-        agent.Headers.TryAddWithoutValidation("Authorization", "Bearer one-agent");
+        Spend(host, path, Most);
 
-        using var refused = await client.GetAsync("/api/agent-presence", TestContext.Current.CancellationToken);
-        using var answered = await client.SendAsync(agent, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.TooManyRequests, await StatusAsync(host, path, "Bearer made-up"));
+    }
 
-        Assert.Equal((HttpStatusCode.TooManyRequests, HttpStatusCode.NoContent), (refused.StatusCode, answered.StatusCode));
+    // The front of API Foundry MCP asks for every agent, from one address: whoever floods it with a token keeps no other agent out, nor one that
+    // has no token yet and is about to be told where to sign in
+    [Fact]
+    public async Task An_agent_is_told_to_wait_alone_behind_the_front_it_shares()
+    {
+        using var host = new FoundryHost();
+        Spend(host, Presence, Most, "Bearer one-agent");
+        Spend(host, Presence, Most);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await StatusAsync(host, Presence, "Bearer one-agent"));
+        Assert.Equal(HttpStatusCode.NoContent, await StatusAsync(host, Presence, "Bearer another-agent"));
+        Assert.Equal(HttpStatusCode.NoContent, await StatusAsync(host, Presence));
+    }
+
+    // A caller makes up tokens without end: Foundry keeps no measure for each
+    [Fact]
+    public void The_measures_of_the_agents_of_an_address_are_counted()
+    {
+        using var host = new FoundryHost();
+
+        Assert.Contains(Enumerable.Range(0, 257), token => !Acquired(host, Presence, (Most / 2) + 1, "Bearer " + token));
     }
 
     // The platform reads the probes from one address: a Foundry that tells it to wait is restarted for nothing
@@ -61,14 +79,26 @@ public sealed class OpenAddressLimitTest
         Spend(host, "/q/health/live", Most);
     }
 
+    private static async Task<HttpStatusCode> StatusAsync(FoundryHost host, string path, string? authorization = null)
+    {
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.TryAddWithoutValidation("Authorization", authorization);
+        using var answer = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        return answer.StatusCode;
+    }
+
     /// <summary>Counts that many calls of this client at once, rather than making each.</summary>
-    private static void Spend(FoundryHost host, string path, int calls)
+    private static void Spend(FoundryHost host, string path, int calls, string? authorization = null) => Assert.True(Acquired(host, path, calls, authorization));
+
+    private static bool Acquired(FoundryHost host, string path, int calls, string? authorization)
     {
         var context = new DefaultHttpContext { Request = { Path = path } };
+        context.Request.Headers.Authorization = authorization;
         context.SetEndpoint(host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Single(route => new RoutePatternMatch(route).Takes(path)));
         using var spent = host.Services.GetRequiredService<IOptions<RateLimiterOptions>>().Value.GlobalLimiter!.AttemptAcquire(context, calls);
-        Assert.True(spent.IsAcquired);
+        return spent.IsAcquired;
     }
 
     private sealed record RoutePatternMatch(RouteEndpoint Route)
