@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using Foundry.Api.Security;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -12,6 +13,9 @@ namespace Foundry.Api.Proposals;
 /// </summary>
 internal static class ProposalEndpoints
 {
+    /// <summary>The most characters read of a pull request text, well past what a pull request holds, which refuses it with its own limit.</summary>
+    private const int LongestText = 1024 * 1024;
+
     public static RouteGroupBuilder MapProposalReview(this RouteGroupBuilder proposals)
     {
         proposals.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
@@ -44,7 +48,7 @@ internal static class ProposalEndpoints
             var corrected = ItemCorrection.Of(correction);
             await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), lifetime.ApplicationStopping);
             return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
-        });
+        }).WithMetadata(new LongText("value", EditedValueInput.Longest));
         proposals.MapPost("/{id}/approval", async (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
@@ -66,7 +70,7 @@ internal static class ProposalEndpoints
             var teamSpace = caller.Of(context);
             await edit.HandleAsync(new EditPullRequestDescriptionCommand(new ProposalId(id), teamSpace, written.Title!, written.Body!), lifetime.ApplicationStopping);
             return PullRequestDescriptionView.Of(await prepare.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId(id), teamSpace), context.RequestAborted));
-        });
+        }).WithMetadata(new LongText("body", LongestText));
         proposals.MapGet("/{id}/preview", async (string id, HttpContext context, CallerTeamSpace caller, PreviewDeliveryUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);

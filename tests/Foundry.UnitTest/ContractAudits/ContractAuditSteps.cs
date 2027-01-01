@@ -365,11 +365,11 @@ public sealed class ContractAuditSteps
         Assert.Equal([Levels[level].Identifier], levelsSeen);
     }
 
-    [Then(@"une erreur de la règle « security.authentication v1 » cite « API2:2023 » à l'opération « GET \/claims\/\{claimId} »")]
+    [Then(@"une erreur de la règle « security.authentication v2 » cite « API2:2023 » à l'opération « GET \/claims\/\{claimId} »")]
     public async Task ASecurityFindingCitesItsCategory()
     {
         var authentication = (await FindingsOf("microcks:Claims API-0.9.yaml")).Values
-            .Where(finding => finding.Citation.Rule.Identity.Text() == "security.authentication v1")
+            .Where(finding => finding.Citation.Rule.Identity.Text() == "security.authentication v2")
             .ToList();
         var finding = Assert.Single(authentication);
         Assert.Equal(RuleFamily.Security, finding.Citation.Rule.Family);

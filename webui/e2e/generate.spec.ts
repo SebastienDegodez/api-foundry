@@ -59,10 +59,10 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#protocols tbody .protocol')).toHaveText(['REST', 'REST', 'REST', 'REST', 'GRAPHQL']);
     await expect(page.locator('#protocols tr[data-api="acme-geo 1.3.0"] .workflow')).toHaveText('✓\u00a0Yes');
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] .workflow')).toHaveText('No');
-    // The queries and the mutations of a GraphQL API get examples from its schema, never from traffic (E1.11).
+    // The queries and the mutations of a GraphQL API get examples from its schema and from its traffic (E1.11, E2.3).
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(3))
       .toHaveText(/Yes examples of queries and mutations, without scenario nor AI$/);
-    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(4)).toHaveText('No Foundry does not read GraphQL traffic');
+    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(4)).toHaveText('✓ Yes bodies via http.*.body.content');
     await expect(page.locator('#protocols th')).toHaveText(['API', 'Protocol', 'Contract', 'From contract', 'From traffic', 'Workflow']);
     const pager = page.getByRole('group', { name: 'API pages' });
     await expect(pager).toContainText('1–5 of 7');

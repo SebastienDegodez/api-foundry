@@ -65,7 +65,7 @@ export function setupChoices({ forge = 'github', repository, contractFiles, deli
     repository: repository.trim(),
     contractFiles: contractFiles.trim(),
     delivery,
-    microcks: microcks === 'connected' ? { url: microcksUrl.trim(), serviceAccount: serviceAccount.trim() } : null
+    microcks: microcks === 'connected' ? { address: microcksUrl.trim(), serviceAccount: serviceAccount.trim() } : null
   };
 }
 

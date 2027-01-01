@@ -163,7 +163,7 @@ export type RepositoryContracts = { count: number; paths: string[]; truncated: b
 // PUT /api/team-space/setup (E5.6): the choices of the first launch; Microcks only when it was connected.
 export type SetupChoices = {
   forge: string; repository: string; contractFiles: string; delivery: string;
-  microcks: { url: string; serviceAccount: string } | null;
+  microcks: { address: string; serviceAccount: string } | null;
 };
 
 // GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it has no owner (<common>), the caller's team's

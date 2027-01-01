@@ -62,7 +62,7 @@ Trigger: the front of API Foundry MCP calls `GET /api/agent-presence` with the t
 
 Rules:
 
-- **204 whoever calls.** Foundry refuses nobody here: the gateway refuses the token, and tells the agent where to sign in. Only a journal that cannot be read answers 503, and the front then lets no call through.
+- **204 whoever calls.** Foundry refuses nobody here: the gateway refuses the token, and tells the agent where to sign in. Only a journal that cannot be read answers 503, and a token that comes more than 60,000 times in a minute 429; the front then lets no call through.
 - **An agent waits one hour**, then asks again by calling again.
 - **The client is what the provider writes** in `azp`, `client_id` or `appid`: no claim to configure. Two installations of one client are one agent.
 

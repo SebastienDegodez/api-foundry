@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.ImportedApis;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -88,6 +91,23 @@ public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixtu
         Assert.Equal(expected, (await response.JsonAsync()).EnumerateArray().Select(api => api.GetProperty("name").GetString()));
     }
 
+    // The APIs of events and of GraphQL come only when they are asked, each on its own.
+    [Theory]
+    [InlineData("?events=true", ImportedApiKinds.Rest | ImportedApiKinds.Events)]
+    [InlineData("?graphql=true", ImportedApiKinds.Rest | ImportedApiKinds.GraphQl)]
+    [InlineData("?events=false&graphql=false", ImportedApiKinds.Rest)]
+    public async Task The_kinds_of_API_listed_are_those_asked(string asked, ImportedApiKinds expected)
+    {
+        var imported = new AskedKinds();
+        using var asking = host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<IImportedApiOwnerships>(imported)));
+        using var client = asking.CreateClient();
+        using var request = ContractApiTest.Request(HttpMethod.Get, "/api/microcks/apis" + asked, "payments-team");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, expected), (response.StatusCode, imported.Kinds));
+    }
+
     [Fact]
     public async Task Without_Microcks_the_imported_APIs_are_unavailable()
     {
@@ -142,5 +162,16 @@ public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixtu
 
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, stranger.StatusCode);
+    }
+
+    private sealed class AskedKinds : IImportedApiOwnerships
+    {
+        internal ImportedApiKinds Kinds { get; private set; }
+
+        public ValueTask<IReadOnlyList<ImportedApiOwnership>> ImportedAsync(ImportedApiKinds kinds, CancellationToken cancellationToken)
+        {
+            Kinds = kinds;
+            return ValueTask.FromResult<IReadOnlyList<ImportedApiOwnership>>([]);
+        }
     }
 }

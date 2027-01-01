@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TrafficDeduplication;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace.Published;
@@ -81,8 +82,8 @@ public sealed class FlowBindingSteps
             trafficMappings,
             observedExchanges,
             new NoPathDecisions());
-        bindTrafficFlows = new BindTrafficFlowsUseCase(divergences, Contributor.OfTheTeam);
-        listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences, Contributor.OfTheTeam);
+        bindTrafficFlows = new BindTrafficFlowsUseCase(divergences, new NoGraphQlTraffic(), Contributor.OfTheTeam);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences, new NoGraphQlTraffic(), Contributor.OfTheTeam);
         var ownedAudits = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(ownedAudits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources, Contributor.OfTheTeam);
         listAudits = new ListContractAuditsUseCase(ownedAudits, Contributor.OfTheTeam);

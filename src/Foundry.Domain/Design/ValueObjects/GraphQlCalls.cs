@@ -29,6 +29,19 @@ public sealed class GraphQlCalls
 
     internal IEnumerable<string> FieldNames() => calls.SelectMany(call => call.FieldNames());
 
+    /// <summary>The classes of the calls clients made (E2.3, E2.16); one of an operation the mock does not serve, or the schema does not have, is in none.</summary>
+    internal ObservedCases CasesFor(IEnumerable<ObservedGraphQl> observed)
+    {
+        var cases = new ObservedCases();
+        var served = calls.OfType<GraphQlCall>().ToDictionary(call => call.Key);
+        foreach (var (asked, request) in observed)
+        {
+            served.GetValueOrDefault(asked.Call.Operation)?.Observe(asked, request, cases);
+        }
+
+        return cases;
+    }
+
     /// <summary>
     /// What is designed for each call, in contract order: of two examples of the same arguments the first alone, as the mock would
     /// never give the other; those past <see cref="Characters"/> left out, a nominal one last; each operation whose examples the

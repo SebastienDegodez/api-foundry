@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Traffic;
 
 namespace Foundry.Api.Traffic;

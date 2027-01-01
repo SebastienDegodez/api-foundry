@@ -6,7 +6,7 @@ public static class SecurityRules
     /// <summary>API1: a path parameter that is an integer identifier, easy to guess.</summary>
     public static SecurityRule ObjectIdentifiers => new ObjectIdentifiersRule();
 
-    /// <summary>API2: an operation no security requirement applies to, unless it declares itself public with its own <c>security: []</c>.</summary>
+    /// <summary>API2: an operation no security requirement applies to, unless it declares itself open to anyone: its own <c>security</c> is empty, or holds the empty requirement <c>{}</c> (an optional sign-in).</summary>
     public static SecurityRule Authentication => new AuthenticationRule();
 
     /// <summary>API3: a schema that accepts any extra property.</summary>
@@ -42,7 +42,7 @@ public static class SecurityRules
             Each(Having(contract, OperationTrait.NumericIdentifier));
     }
 
-    private sealed class AuthenticationRule() : SecurityRule("authentication", 1, OwaspCategory.Api2, RuleLevel.Error)
+    private sealed class AuthenticationRule() : SecurityRule("authentication", 2, OwaspCategory.Api2, RuleLevel.Error)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
             Each(contract.Operations().Values

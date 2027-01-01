@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TrafficDeduplication;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
@@ -64,7 +65,7 @@ public sealed partial class PathPatternsSteps
             contracts,
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observedExchanges,
-            decisions), Contributor.OfTheTeam);
+            decisions), new NoGraphQlTraffic(), Contributor.OfTheTeam);
     }
 
     [Given(@"^Order API 1\.3, avec « GET /orders/\{orderId\} », importée dans Microcks$")]

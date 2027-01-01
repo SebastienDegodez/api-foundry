@@ -22,11 +22,7 @@ internal static class GenerationEndpoints
     {
         proposals.MapPost("", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
-            if (await MultipartFormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
@@ -40,11 +36,7 @@ internal static class GenerationEndpoints
         proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveChangeableImportedContractUseCase imported,
             ProposeScenarioExamplesUseCase propose, [AsParameters] SubmittedProposal proposal, TraceScenariosUseCase trace, IHostApplicationLifetime lifetime) =>
         {
-            if (await MultipartFormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
@@ -56,11 +48,7 @@ internal static class GenerationEndpoints
         }).TakesAnIdempotencyKey();
         proposals.MapPost("/repository", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeRepositoryContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
-            if (await FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.AnyFormOf(context.Request);
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var forge = StringValues.IsNullOrEmpty(form["forge"]) ? "github" : form["forge"].ToString();
@@ -74,11 +62,7 @@ internal static class GenerationEndpoints
         }).TakesAnIdempotencyKey();
         proposals.MapPost("/microcks", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeImportedApiExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
-            if (await FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.AnyFormOf(context.Request);
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var api = ApiIdentity.Of(MalformedRequestException.Required(Field(form, "name"), "name"), MalformedRequestException.Required(Field(form, "version"), "version"));
@@ -95,16 +79,6 @@ internal static class GenerationEndpoints
     private static string NewProposalId() => Guid.NewGuid().ToString();
 
     private static Microsoft.AspNetCore.Http.HttpResults.Created<T> Created<T>(string id, T view) => TypedResults.Created("/api/proposals/" + id, view);
-
-    /// <summary>The form of the request, multipart or URL-encoded (the repository and Microcks generations).</summary>
-    private static async Task<IFormCollection?> FormOf(HttpRequest request) =>
-        request.HasFormContentType ? await request.ReadFormAsync(request.HttpContext.RequestAborted) : null;
-
-    /// <summary>The multipart form of an upload (contract, features); a URL-encoded body is none.</summary>
-    private static async Task<IFormCollection?> MultipartFormOf(HttpRequest request) =>
-        request.HasFormContentType && request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase)
-            ? await request.ReadFormAsync(request.HttpContext.RequestAborted)
-            : null;
 
     private static string? Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;
 
