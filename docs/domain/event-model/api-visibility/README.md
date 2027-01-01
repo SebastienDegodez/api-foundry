@@ -130,6 +130,13 @@ internal one. An API deleted from the catalogue is not private for that alone: i
 API is answered this way too once it is deleted, or when no team owns it; in this last case its proposal goes no further (`ApiWithoutOwner`). The
 retry of the merges, which runs with no person, sees no private API either.
 
+The traffic of another team tells nothing of a private API either. Its contract is not among those the traffic is matched with
+(`ITeamContractSources`): it is not in the traffic candidates, a proposal asked for it is refused with `TrafficCandidatesNotFound` as for an
+unknown API, the calls of a HAR file to its host alone are ignored as those to an unknown host, and its path templates name no path. A contract
+of the team's own repository that bears its name stays the team's, as under a name no API bears. The team space itself counts as one of the
+person's teams, so that the passes that run with no person still count the private APIs of the team they run for. The audit and the evolution of
+a contract read them whole (`IWholeTeamContractSources`, new): they keep those the team space owns alone.
+
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | every query that reads the catalogue for a person | |
@@ -156,4 +163,5 @@ the shell's; a failed reading hides the zone and leaves the page shown.
 | #810 | AC-01, AC-02, AC-04, AC-06 (read without signing in) | Write the « public » view, Read the public APIs without signing in |
 | #810 | AC-03 (hidden from the other teams), AC-06 (back to internal) | Hide a private API from the other teams |
 | #810 | AC-01 (the help), AC-02, AC-06 (the level and the journal on the page) | Show the visibility on the page of an API |
+| #1209 | AC-01, AC-02, AC-03, AC-04 (the traffic another team imports) | Hide a private API from the other teams |
 | #876 | AC-01, AC-03, AC-04 (who manages the API), AC-02 (a contributor reads it) | Choose the visibility of an API, Read the visibility of an API, Show the visibility on the page of an API |

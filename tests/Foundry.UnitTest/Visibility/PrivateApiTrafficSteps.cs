@@ -1,5 +1,6 @@
 using System.Text;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
@@ -67,6 +68,7 @@ public sealed class PrivateApiTrafficSteps : IDisposable
             services.AddSingleton<ITeamSpaceContracts>(repository);
             services.AddSingleton<IRepositoryContractFilesGateway>(repository);
             services.AddSingleton<IRepositoryContractsGateway>(repository);
+            services.AddSingleton<IContractAuditLog>(new NoAuditLog());
             services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         });
         foreach (var teamSpace in new[] { "payments-team", "orders-team" })
@@ -99,6 +101,14 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         }
 
         await Host.ReadsMicrocksAsync(1);
+    }
+
+    [Given("^« Fraud Scoring API » a quitté Microcks puis y revient, ce que le catalogue ne sait pas encore$")]
+    public async Task LeftAndCameBack()
+    {
+        Host.Loses("Fraud Scoring API");
+        await Host.ReadsMicrocksAsync(1);
+        Host.HoldsRest("Fraud Scoring API", "1.0.0", "acme/payments-api", Contract(ApiIdentity.Of("Fraud Scoring API", "1.0.0"), PrivateHost, "/scores"));
     }
 
     [Given(@"^le dépôt de orders-team porte les contrats de « ([^»]+) » (\S+) et de « ([^»]+) » (\S+)$")]
@@ -153,6 +163,17 @@ public sealed class PrivateApiTrafficSteps : IDisposable
 
     [When("^(?:Karim|Inès) lit les modèles de chemins de son trafic$")]
     public async Task ReadsThePatterns() => patterns = await Host.Port<ListPathPatternsUseCase>().ListAsync(Space, Token);
+
+    [When("^Karim audite les contrats de son espace$")]
+    public Task Audits() => Host.Port<AuditContractsUseCase>().AuditAsync(Space, Token);
+
+    [Then("^Foundry garde l'audit de « ([^»]+) », pas celui de « ([^»]+) »$")]
+    public async Task KeepsTheAuditOf(string api, string other)
+    {
+        var kept = (await Host.Port<IContractAuditsGateway>().KeptAsync(Space, Token)).Audits.Select(audit => audit.Audit.Contract.Api.Name.Value).ToList();
+        Assert.Contains(api, kept);
+        Assert.DoesNotContain(other, kept);
+    }
 
     [When("^Foundry compte le trafic$")]
     public async Task FoundryCounts()
@@ -241,6 +262,11 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         public Foundry.Application.Shared.IUserAuthorization User() => member;
 
         public ValueTask<Foundry.Domain.Traffic.ServedHosts> ServedToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => sources.ServedToAsync(teamSpaceId, cancellationToken);
+    }
+
+    private sealed class NoAuditLog : IContractAuditLog
+    {
+        public void LeftOut(string key, string reason) => Assert.Fail($"{key} was left out of the audit: {reason}");
     }
 
     /// <summary>The repository orders-team declares, which holds the contracts given; the other teams declare none.</summary>

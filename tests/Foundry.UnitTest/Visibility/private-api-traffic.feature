@@ -111,3 +111,26 @@ Feature: Le trafic importé ne révèle pas une API privée
       | personne | équipe        | nommage               |
       | Karim    | orders-team   | ne prend pas le nom   |
       | Inès     | payments-team | prend le nom          |
+
+  # Le catalogue ne connaît pas encore l'équipe : le propriétaire que Microcks donne maintenant décide.
+  @AC-01 @AC-04 @edge-case
+  Scenario Outline: S12_L'équipe propriétaire retrouve son API privée dans son trafic sans attendre le catalogue
+    Given <personne>, membre de <équipe>
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par son dépôt
+    And « Fraud Scoring API » a quitté Microcks puis y revient, ce que le catalogue ne sait pas encore
+    When <personne> importe un fichier HAR vers l'hôte de « Fraud Scoring API »
+    Then <échanges> échange est ajouté
+
+    Examples:
+      | personne | équipe        | échanges |
+      | Inès     | payments-team | 1        |
+      | Karim    | orders-team   | 0        |
+
+  # L'audit ne montre à une équipe que ses propres API : il suit toujours l'affectation de l'administrateur.
+  @AC-04 @edge-case
+  Scenario: S13_L'audit de Karim laisse à payments-team l'API qu'un administrateur lui a donnée
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par affectation d'un administrateur
+    And le dépôt de orders-team porte les contrats de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    When Karim audite les contrats de son espace
+    Then Foundry garde l'audit de « Unknown API », pas celui de « Fraud Scoring API »

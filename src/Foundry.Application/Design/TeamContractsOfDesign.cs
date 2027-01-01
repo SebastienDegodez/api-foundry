@@ -5,10 +5,10 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// The implementation of <see cref="IDesignTeamContracts"/>: the contracts a team space may audit, and one contract of its
-/// repository, read through the port <see cref="ITeamContractSources"/>, as plain records. No entry point: Contract
+/// repository, read through the port <see cref="IWholeTeamContractSources"/>, as plain records. No entry point: Contract
 /// governance's adapter calls it through the interface, the composition root registers it.
 /// </summary>
-public sealed class TeamContractsOfDesign(ITeamContractSources sources) : IDesignTeamContracts
+public sealed class TeamContractsOfDesign(IWholeTeamContractSources sources) : IDesignTeamContracts
 {
     public async ValueTask<PublishedTeamContracts> TeamContractsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {

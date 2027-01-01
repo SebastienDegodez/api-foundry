@@ -31,7 +31,7 @@ internal static class TrafficProposalWiring
     }
 
     /// <summary>The contracts of the team space, as every reader of Test design and the audit takes them.</summary>
-    public static ITeamContractSources TeamContracts(InMemoryContracts contracts) => new TeamContractSourcesReader(
+    public static IWholeTeamContractSources TeamContracts(InMemoryContracts contracts) => new TeamContractSourcesReader(
         Ownership(contracts), contracts, new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
 
     /// <summary>The GraphQL side of the same reads, on the APIs the in-memory Microcks serves, with the reader of production.</summary>

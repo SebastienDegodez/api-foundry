@@ -19,6 +19,20 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     public const string Main = PublishedContractSources.MainBranch;
 
     /// <summary>
+    /// These contracts for a person of these teams, <paramref name="privates"/> being the APIs private to others (A5.3, NFR-A02): theirs in
+    /// Microcks are left out, and a file of the repository that bears such a name keeps the owner of the repository, as under a name no API bears.
+    /// </summary>
+    public TeamContracts SeenBy(IReadOnlyCollection<TeamSpaceId> teams, IReadOnlySet<ApiName> privates)
+    {
+        var hidden = new HiddenApis(privates);
+        return this with
+        {
+            Contracts = [.. Contracts.Where(contract => contract.Imported is not { } api || !hidden.Hide(api, contract.Owner, teams))],
+            Assigned = Assigned.Without(privates),
+        };
+    }
+
+    /// <summary>
     /// The contract of the team's declared repository at that path, read on <see cref="Main"/> (E1.9, E2.4): one read, and
     /// only when the bindings cover the repository and the team's contract pattern matches the path (§11 Isolation,
     /// deny by default). None when the path is not declared, or when the repository does not answer. Holds no port.
@@ -94,7 +108,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         try
         {
             return await reads.ContractOf(api.Api, cancellationToken) is { } document
-                ? [new TeamContract(TeamContract.Microcks, document.Name, document.Content, api.Owner)]
+                ? [new TeamContract(TeamContract.Microcks, document.Name, document.Content, api.Owner) { Imported = api.Api.Name }]
                 : [];
         }
         catch (ContractNotSupportedException)
