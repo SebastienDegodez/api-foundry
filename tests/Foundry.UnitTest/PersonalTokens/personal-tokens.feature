@@ -86,6 +86,11 @@ Fonctionnalité: Créer un jeton personnel pour la CLI
       | qui aligne le contrat de cart-api sur son trafic |
       | qui change un dictionnaire de checkout           |
 
+  Scénario: Un jeton en Génération n'essaie pas non plus la PR d'un dictionnaire
+    Étant donné que Karim a créé le jeton « intégration » pour checkout, en Génération, pour 30 jours
+    Quand Karim essaie une PR qui change un dictionnaire de checkout avec ce jeton
+    Alors la demande est refusée car le jeton ne permet pas de proposer
+
   Scénario: Un jeton ne dit rien des propositions d'un autre espace, même un espace de sa personne
     Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
     Quand Karim accepte avec ce jeton un exemple d'une proposition de paiements qui n'existe pas

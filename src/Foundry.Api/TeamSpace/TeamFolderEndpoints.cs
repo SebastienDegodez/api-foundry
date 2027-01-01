@@ -14,7 +14,7 @@ namespace Foundry.Api.TeamSpace;
 /// its dictionaries, its confidence threshold, the learned values it promotes into its memory, the values of its traffic it
 /// promotes into the dictionary they are proposed to, its pull request language and retention; for each, the preview of the
 /// pull request with the flags of its no-secret check (E1.10), and its opening onto a repository the team space reaches
-/// (201, its address as <c>Location</c>). Nothing is written in the team folder: every change leaves as a pull request.
+/// (201, its address as <c>Location</c>) or only tried (<c>dryRun</c>, 200). Nothing is written in the team folder: every change leaves as a pull request.
 /// </summary>
 internal static class TeamFolderEndpoints
 {
@@ -33,30 +33,30 @@ internal static class TeamFolderEndpoints
 
         folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), cancellation)).WithMetadata(LongestDictionary);
-        folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey().WithMetadata(LongestDictionary);
+        folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, CallerTeamSpace caller, [AsParameters] TeamFolderOpening opening) =>
+            Open(opening, TeamFolderCaller.Of(opening.Context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base)).TakesAnIdempotencyKey().CanBeTried().WithMetadata(LongestDictionary);
         folder.MapPost("/confidence-threshold/preview", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), Threshold(input), cancellation));
-        folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), Threshold(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
+        folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, CallerTeamSpace caller, [AsParameters] TeamFolderOpening opening) =>
+            Open(opening, TeamFolderCaller.Of(opening.Context, caller), Threshold(input), input?.Forge, input?.Repository, input?.Base)).TakesAnIdempotencyKey().CanBeTried();
         folder.MapPost("/memory/preview", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), Promotion(input), cancellation));
-        folder.MapPost("/memory/pull-request", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), Promotion(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
+        folder.MapPost("/memory/pull-request", (MemoryInput? input, CallerTeamSpace caller, [AsParameters] TeamFolderOpening opening) =>
+            Open(opening, TeamFolderCaller.Of(opening.Context, caller), Promotion(input), input?.Forge, input?.Repository, input?.Base)).TakesAnIdempotencyKey().CanBeTried();
         folder.MapPost("/dictionary-value/preview", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, ListDictionaryProposalsUseCase proposals, CancellationToken cancellation) =>
         {
             var who = TeamFolderCaller.Of(context, caller);
             return await Preview(preview, who, await Addition(proposals, who, input, cancellation), cancellation);
         });
-        folder.MapPost("/dictionary-value/pull-request", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, ListDictionaryProposalsUseCase proposals, IHostApplicationLifetime lifetime) =>
+        folder.MapPost("/dictionary-value/pull-request", async (MemoryInput? input, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, [AsParameters] TeamFolderOpening opening) =>
         {
-            var who = TeamFolderCaller.Of(context, caller);
-            return await Open(new(open, retrieve, context.RequestAborted), who, await Addition(proposals, who, input, context.RequestAborted), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping);
-        }).TakesAnIdempotencyKey();
+            var who = TeamFolderCaller.Of(opening.Context, caller);
+            return await Open(opening, who, await Addition(proposals, who, input, opening.Context.RequestAborted), input?.Forge, input?.Repository, input?.Base);
+        }).TakesAnIdempotencyKey().CanBeTried();
         folder.MapPost("/settings/preview", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), cancellation));
-        folder.MapPost("/settings/pull-request", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
+        folder.MapPost("/settings/pull-request", (SettingsInput? input, CallerTeamSpace caller, [AsParameters] TeamFolderOpening opening) =>
+            Open(opening, TeamFolderCaller.Of(opening.Context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), input?.Forge, input?.Repository, input?.Base)).TakesAnIdempotencyKey().CanBeTried();
         return api;
     }
 
@@ -98,20 +98,24 @@ internal static class TeamFolderEndpoints
 
     /// <summary>
     /// The pull request opened, 201 with its address as <c>Location</c>; the forge is GitHub unless named. The command opens
-    /// it until the application stops, then the query reads it back for the request.
+    /// it until the application stops, then the query reads it back for the request. Only tried, it is 200 with what it would
+    /// have opened.
     /// </summary>
-    private static async Task<Created<TeamFolderPullRequestView>> Open(Opening opening, TeamFolderCaller who, TeamFolderEdit edit,
-        string? forge, string? repository, string? baseBranch, CancellationToken cancellation)
+    private static async Task<Results<Created<TeamFolderPullRequestView>, Ok<TeamFolderChangeView>>> Open(TeamFolderOpening opening, TeamFolderCaller who, TeamFolderEdit edit,
+        string? forge, string? repository, string? baseBranch)
     {
         // The domain refuses an absent repository or branch with the text "null".
         var change = new TeamFolderChangeId(edit, RepositoryBranch.Of(Forge.Named(forge ?? GitHub), repository!, baseBranch!));
-        await opening.Open.HandleAsync(new OpenTeamFolderPullRequestCommand(who.TeamSpace, change, who.Author), cancellation);
-        var opened = await opening.Retrieve.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(who.TeamSpace, change), opening.Aborted);
+        var aborted = opening.Context.RequestAborted;
+        if (DryRun.IsAsked(opening.Context))
+        {
+            return TypedResults.Ok(TeamFolderChangeView.Of(await opening.Try.HandleAsync(new TryTeamFolderPullRequestQuery(who.TeamSpace, change, who.Author), aborted), who.Language));
+        }
+
+        await opening.Open.HandleAsync(new OpenTeamFolderPullRequestCommand(who.TeamSpace, change, who.Author), opening.Lifetime.ApplicationStopping);
+        var opened = await opening.Retrieve.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(who.TeamSpace, change), aborted);
         return TypedResults.Created(opened.Address, TeamFolderPullRequestView.Of(opened));
     }
-
-    /// <summary>The command that opens a team folder pull request, the query that reads it back, and the request's abort.</summary>
-    private sealed record Opening(OpenTeamFolderPullRequestUseCase Open, RetrieveOpenedTeamFolderPullRequestUseCase Retrieve, CancellationToken Aborted);
 
     /// <summary>Who changes the team folder: the caller's team space, the caller as the author of the change, the language they read.</summary>
     private sealed record TeamFolderCaller(TeamSpaceId TeamSpace, Reviewer Author, Language Language)
@@ -120,3 +124,14 @@ internal static class TeamFolderEndpoints
             new(caller.Of(context), CallerName.Of(context), RequestLanguage.Of(context.Request));
     }
 }
+
+/// <summary>
+/// The command that opens a team folder pull request, the query that reads it back and the one that only tries it, with the
+/// request and the life of the application.
+/// </summary>
+internal sealed record TeamFolderOpening(
+    OpenTeamFolderPullRequestUseCase Open,
+    RetrieveOpenedTeamFolderPullRequestUseCase Retrieve,
+    TryTeamFolderPullRequestUseCase Try,
+    HttpContext Context,
+    IHostApplicationLifetime Lifetime);

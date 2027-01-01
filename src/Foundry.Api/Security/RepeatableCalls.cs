@@ -18,9 +18,12 @@ namespace Foundry.Api.Security;
 internal sealed partial class RepeatableCalls(
     ReadFirstAnswerUseCase read, StartRepeatableCallUseCase start, EndRepeatableCallUseCase end, CallerTeamSpace caller, IHostApplicationLifetime lifetime, ILogger<RepeatableCalls> log)
 {
-    /// <summary>Between the sign-in and the route: a call the caller may not make is refused before its key is read.</summary>
+    /// <summary>
+    /// Between the sign-in and the route: a call the caller may not make is refused before its key is read. A try makes nothing: its
+    /// key stays free for the change itself.
+    /// </summary>
     public static Task PassAsync(HttpContext context, RequestDelegate next) =>
-        context.GetEndpoint()?.Metadata.GetMetadata<RepeatableCreation>() is { } creation && context.Request.Headers.TryGetValue(RepeatableCreation.Header, out var key)
+        context.GetEndpoint()?.Metadata.GetMetadata<RepeatableCreation>() is { } creation && context.Request.Headers.TryGetValue(RepeatableCreation.Header, out var key) && !DryRun.IsAsked(context)
             ? context.RequestServices.GetRequiredService<RepeatableCalls>().AnswerAsync(new Keyed(context, creation, key.ToString()), next)
             : next(context);
 
