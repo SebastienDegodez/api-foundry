@@ -180,6 +180,11 @@ public sealed class ContractEvolutionsSteps : IWrittenContracts, IApisOfTeamSpac
     Task<IReadOnlyList<ContractEvolution>> IContractEvolutionRepository.AboutAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ContractEvolution>>([.. kept.Where(evolution => apis.Contains(evolution.File().Subject.Api.Name))]);
 
+    // The decision of the owner team has its own scenarios (contract-evolution-review.feature).
+    Task<IReadOnlyList<ContractEvolution>> IContractEvolutionRepository.ProposedByAsync(TeamSpaceId space, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    Task IContractEvolutionRepository.SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     DateTimeOffset IDecisionClock.Now() => now;
 
     private static ValueList<ContractEdit> Adding(string value) => [new ContractEdit(Enumeration, $"enum: [CUSTOMER_REQUEST, FRAUD, {value}]")];

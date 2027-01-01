@@ -114,13 +114,14 @@ The engine of the REST candidates is reused after one translation: a GraphQL cal
 
 | Element | Kind | Role |
 | --- | --- | --- |
-| `IGraphQlTrafficSources` | Port, Application | The GraphQL side of the reads: the APIs Microcks serves with their owner and labels, their schema, a document as a `GraphQlContract`, and what a client sent as an `AskedGraphQl`, none when it is not read. A port of its own: `TrafficDesignSourceReader` is at the limit of its constructor, and `IDesignTeamContracts` also feeds the audit. |
+| `IGraphQlTrafficSources` | Port, Application | The GraphQL side of the reads: the APIs Microcks serves with their owner and labels, their schema, a document as a `GraphQlContract`, and what a client sent as an `AskedGraphQl`, or why it is not read. A port of its own: `TrafficDesignSourceReader` is at the limit of its constructor, and `IDesignTeamContracts` also feeds the audit. |
 | `GraphQlTrafficReads`, `GraphQlTraffic` | Reads and pure value, Application | The schemas of the team space, those of its repository first; their `CorrespondenceTable`; the candidates of each API from the calls of its flows. |
 | `GraphQlRequest`, `SentGraphQl` | Value objects, Domain | The exchange recognised by its content: the query, the operation named and the variables, from the body or from the address of a `GET`; what was answered is an `AnsweredGraphQl`. |
 | `AskedGraphQl` (`AskedSelection`, `SelectedField`, `AskedFragment`) | Value objects, Domain | What a query asks, its variables given: the fields under their aliases, their arguments as values, the fragments with the type they hold for. No type of the parser enters the domain. |
+| `CallReading`, `UnreadReason`, `UnreadCalls` | Value objects, Domain | What one step of the reading gives: what it read, why it did not, or nothing for a call that does not question the API. The first reason met is counted, per API. |
 | `GraphQlQueries` | Adapter, `Foundry.Infrastructure.GraphQl` | The language: parses the text with the parser already used for the schemas, chooses the operation, gives each argument its value, applies `@skip` and `@include`, within its bounds. |
 | `AnswerTypes`, `AnswerReader`, `SelectionWriter` | Value object and services, Domain | The schema: reads an answer under its names with the type of each object, and writes what was asked from it. |
-| `GraphQlCall.Observe` | Domain | Reads the call as one of its operation and counts it in its case. A field the call did not ask is never missing (`ObservedFields.Asking`). |
+| `GraphQlCall.Read` | Domain | Reads the call as one of its operation, to count in its case, or tells why it does not. A field the call did not ask is never missing (`ObservedFields.Asking`). |
 | `AnsweredGraphQl` (`FieldAnswer`, `FieldErrors`, `ObservedError`) | Value objects, Domain | What the server answered each field of the root type: its value, and the errors that are its own. Only the message, the path and the code of an error are read. |
 | `GraphQlCases` (`GraphQlCase`, `KnownCase`, `AskedPartitions`, `ComparedArguments`) | Domain | The cases, from the calls sorted by the fields they asked: a call joins the first case it agrees with on what both asked; a case keeps its first call whose arguments are free. Tells them as the `ObservedCases` the rest already reads. |
 | `AskedPlaces` | Value object, Domain | The places of the answer a call asked, by the names of the schema: how many, whether it asked for one, and those it did not. |
@@ -128,8 +129,6 @@ The engine of the REST candidates is reused after one translation: a GraphQL cal
 | `FirstCall` | Value object, Domain | The first call of a case with the query that sent it: the candidate is told as GraphQL last, once its values are masked or stabilised. |
 
 `TrafficFlows.TableOf` builds a second `CorrespondenceTable` from the GraphQL APIs. `ListTrafficCandidatesUseCase` and `BindTrafficFlowsUseCase` take the new port, `ProposeTrafficExamplesUseCase` takes both sides as one, `ITrafficCandidateSources`, to stay within five dependencies.
-
-To build, one value per reason of the event model: `UnreadReason`.
 
 No decision here needs an ADR: no new dependency, no new context, no new storage.
 

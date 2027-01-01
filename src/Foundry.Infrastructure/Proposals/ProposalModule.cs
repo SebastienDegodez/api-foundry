@@ -256,6 +256,9 @@ public static class ProposalModule
         services.TryAddSingleton<IApisOfTeamSpace>(provider => new CatalogueApisOfTeamSpace(provider.GetRequiredService<ITeamSpaceApis>()));
         services.TryAddSingleton<ProposeContractEvolutionUseCase>();
         services.TryAddSingleton<ListContractEvolutionsUseCase>();
+        services.TryAddSingleton<RejectContractEvolutionUseCase>();
+        services.TryAddSingleton<ListSentEvolutionsUseCase>();
+        services.TryAddSingleton<RetrieveSentEvolutionUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();

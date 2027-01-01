@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readerGiven } from '../../testing/readerGiven';
 import { SourcesView } from './SourcesView';
@@ -19,10 +19,10 @@ const viewModel = (overrides: Partial<SourcesViewModel> = {}): SourcesViewModel 
   candidates: {
     filter: 'mine', setFilter: noop, options: [{ value: 'mine', text: 'My APIs' }, { value: 'all', text: 'All APIs' }],
     rows: [
-      { key: 'Acme Payments API 1.0.0', api: 'Acme Payments API 1.0.0', apiName: 'Acme Payments API', count: '12 candidates on 1 operation', ownership: null,
+      { key: 'Acme Payments API 1.0.0', api: 'Acme Payments API 1.0.0', apiName: 'Acme Payments API', count: '12 candidates on 1 operation', ownership: null, unread: null,
         open: { title: '', ariaLabel: 'Open the candidates of Acme Payments API 1.0.0', disabled: false, run: noop } },
       { key: 'Other Team API 1.1.0', api: 'Other Team API 1.1.0', apiName: 'Other Team API', count: '1 candidates on 1 operation',
-        ownership: { tone: 'other', title: 'belongs to other-team', chip: 'belongs to other-team' },
+        ownership: { tone: 'other', title: 'belongs to other-team', chip: 'belongs to other-team' }, unread: null,
         open: { title: 'belongs to other-team', ariaLabel: 'Open the candidates of Other Team API 1.1.0', disabled: true, run: noop } }
     ],
     empty: null
@@ -89,7 +89,7 @@ describe('SourcesView', () => {
     const setFilter = vi.fn();
     const run = vi.fn();
     const base = viewModel().candidates!;
-    const { container } = draw({ candidates: { ...base, setFilter, rows: [{ ...base.rows[0]!, open: { ...base.rows[0]!.open, run } }, base.rows[1]!] } });
+    const { container } = draw({ candidates: { ...base, setFilter, rows: [{ ...base.rows[0]!, open: { ...base.rows[0]!.open!, run } }, base.rows[1]!] } });
     const select = container.querySelector<HTMLSelectElement>('label.filter select#candidates-filter')!;
     expect([...select.options].map(option => [option.value, option.textContent])).toEqual([['mine', 'My APIs'], ['all', 'All APIs']]);
     fireEvent.change(select, { target: { value: 'all' } });
@@ -105,6 +105,28 @@ describe('SourcesView', () => {
     const button = other?.querySelector<HTMLButtonElement>('button.primary')!;
     expect([button.disabled, button.title, button.getAttribute('aria-label'), button.textContent])
       .toEqual([true, 'belongs to other-team', 'Open the candidates of Other Team API 1.1.0', '[ui.sources.openCandidates]']);
+  });
+
+  it('lists the calls that were not read under the name of their API, with what the service must send, and no button without a candidate', () => {
+    const base = viewModel().candidates!;
+    const unread = {
+      title: 'Calls of Claims Graph 1.0.0 not read',
+      reasons: [{ key: 'no-request-body', text: '200 calls without a body' }, { key: 'batch', text: '1 call in a batch' }],
+      correction: { text: 'Send both bodies.', address: 'https://docs.example/send-traffic', help: 'Send the traffic', newWindow: '(new window)' }
+    };
+    const row = { ...base.rows[0]!, unread, open: null };
+    const view = draw({ candidates: { ...base, rows: [row] } });
+    const list = view.getByRole('list', { name: 'Calls of Claims Graph 1.0.0 not read' });
+    expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual(['200 calls without a body', '1 call in a batch']);
+    expect(view.getByRole('heading', { level: 5, name: unread.title })).toBeTruthy();
+    expect(view.getByText('Send both bodies.')).toBeTruthy();
+    expect(view.getByRole('link', { name: 'Send the traffic (new window)' }).getAttribute('href')).toBe('https://docs.example/send-traffic');
+    expect(view.queryByRole('button', { name: /Open the candidates/ })).toBeNull();
+    view.unmount();
+
+    const other = draw({ candidates: { ...base, rows: [{ ...row, unread: { ...unread, correction: null } }] } });
+    expect(other.getByRole('list', { name: unread.title })).toBeTruthy();
+    expect(other.queryByRole('link', { name: /Send the traffic/ })).toBeNull();
   });
 
   it('writes the empty message of the candidates, and nothing before they are read', () => {
@@ -136,7 +158,7 @@ describe('SourcesView', () => {
 
   it('lets a reader open the candidates of the API they were given, and of no other', () => {
     const { candidates } = viewModel();
-    const rows = candidates!.rows.map(row => ({ ...row, open: { ...row.open, disabled: false } }));
+    const rows = candidates!.rows.map(row => ({ ...row, open: { ...row.open!, disabled: false } }));
     const view = render(<SourcesView viewModel={viewModel({ candidates: { ...candidates!, rows } })} contracts={null} patterns={null} />,
       { wrapper: readerGiven('Acme Payments API') });
     expect(view.getByRole('button', { name: 'Open the candidates of Acme Payments API 1.0.0' })).toHaveProperty('disabled', false);

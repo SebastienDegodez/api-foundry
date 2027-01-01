@@ -36,8 +36,8 @@ public sealed record GraphQlContract(ApiIdentity Api, GraphQlCalls Calls) : IExa
 
     public ExampleDesign Design(Func<ContractOperation, ExampleDesign> techniques) => Calls.Design(techniques);
 
-    /// <summary>The classes of the calls observed in traffic, one candidate each with the calls it stands for (E2.3, E2.16).</summary>
-    public ObservedCases CasesFor(IEnumerable<ObservedGraphQl> observed) => Calls.CasesFor(observed);
+    /// <summary>The classes of the calls observed in traffic, one candidate each with the calls it stands for (E2.3, E2.16), and why the others give none.</summary>
+    public ReadGraphQl CasesFor(IEnumerable<ObservedGraphQl> observed) => Calls.CasesFor(observed);
 
     /// <summary>The operations whose first example the mock always gives, among those these classes propose several examples for.</summary>
     public IReadOnlyList<DesignNotice> NoticesOf(ObservedCases cases) => [.. Calls.Hidden(cases)];

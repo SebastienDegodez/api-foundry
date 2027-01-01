@@ -21,8 +21,10 @@ import { dayAndTime } from '../../shared/kernel/written';
 import { maskText } from '../../shared/kernel/partnerMasks';
 import { forgeName } from '../../shared/application/forge';
 import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
+import { inReview, withDecidedEvolution } from '../application/contractEvolutions';
 import { consumerNoticeLines } from '../application/consumerNotices';
 import { waitingOf, type WaitingAction, type WaitingFindings } from '../application/waiting';
+import { useContractEvolutions, type ContractEvolutionsZone, type SentEvolutionsZone } from './useContractEvolutions/useContractEvolutions';
 
 export type PullRequestRow = {
   address: string;
@@ -121,6 +123,8 @@ export type OverviewViewModel = {
   deliveredExamples: DeliveredExamplesZone;
   // Null while there is nothing to say of them.
   proposedContracts: ProposedContractsZone | null;
+  contractEvolutions: ContractEvolutionsZone | null;
+  sentEvolutions: SentEvolutionsZone | null;
   consumerNotices: ConsumerNoticesZone | null;
   log: LogRow[];
   teamRule: RuleLine;
@@ -141,7 +145,7 @@ function decidedText(label: (key: string, ...parameters: unknown[]) => string, d
 }
 
 const NOTHING_READ: OverviewData = {
-  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], open: null,
+  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], evolutions: [], sent: [], open: null,
   notices: []
 };
 
@@ -261,6 +265,19 @@ export function useOverviewViewModel({ api, labels, language, proposalId, findin
   };
 
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
+  // After a decision on a change an agent proposes, its pull request shows among the deliveries; a refusal may come from a decision of someone else.
+  const { contractEvolutions, sentEvolutions } = useContractEvolutions({
+    api, label, labels, evolutions: data.evolutions, sent: data.sent,
+    onDecided: decided => setData(current => ({ ...current, evolutions: withDecidedEvolution(current.evolutions ?? [], decided) })),
+    onSettled: () => void Promise.all([
+      api.contractEvolutions().catch(() => null), api.sentEvolutions().catch(() => null), api.contractChanges().catch(() => null)
+    ]).then(([evolutions, sent, changes]) => setData(current => ({
+      ...current,
+      evolutions: evolutions?.evolutions ?? current.evolutions,
+      sent: sent?.evolutions ?? current.sent,
+      changes: changes?.changes ?? current.changes
+    })))
+  });
   const opened = pullRequests(data.entries, data.changes);
   const archives = deliveries(data.entries).map(delivery => ({ name: delivery.archiveName, href: api.url(delivery.href) }));
   const rule = (summaryKey: string, count: number, on: boolean, onKey: string, offKey: string): RuleLine => ({
@@ -334,7 +351,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, findin
   }));
 
   const { title, action, notes } = waitingOf(label, findings, data === NOTHING_READ ? undefined : {
-    examples: data.open, contracts: data.proposed?.filter(decidable).length ?? null
+    examples: data.open, contracts: data.proposed?.filter(decidable).length ?? null, evolutions: data.evolutions?.filter(inReview).length ?? null
   });
 
   return {
@@ -394,6 +411,8 @@ export function useOverviewViewModel({ api, labels, language, proposalId, findin
       unavailable: data.proposed ? null : label('ui.overview.proposedContracts.unavailable'),
       refusal: proposalRefusal ? refusalText(labels, proposalRefusal) : null
     },
+    contractEvolutions,
+    sentEvolutions,
     consumerNotices: notices.length === 0 && data.notices ? null : {
       intro: label('ui.overview.consumerNotices.intro'),
       rows: notices,

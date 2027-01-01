@@ -470,6 +470,75 @@ public abstract class StateStoresContractTests : IDisposable
         Assert.Equal(Lines, change.Passage.Lines.Stream());
     }
 
+    [Fact]
+    public async Task The_evolutions_a_team_space_proposed_are_found_whatever_the_API()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Assert.Empty(await Evolutions().ProposedByAsync(new TeamSpaceId("checkout-team"), token));
+        await Evolutions().AddAsync(Evolution("a1", "acme-payments", "checkout-team", "pour les doubles débits"), token);
+        await Evolutions().AddAsync(Evolution("a2", "acme-payments", "orders-team", "pour les commandes"), token);
+        await Evolutions().AddAsync(Evolution("a3", "Acme Orders / v2", "checkout-team", "pour les retours"), token);
+
+        var proposed = await Evolutions().ProposedByAsync(new TeamSpaceId("checkout-team"), token);
+
+        Assert.Equal(["a1", "a3"], proposed.Select(evolution => evolution.Id.Value).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_decision_on_an_evolution_is_kept_whole_and_changes_no_other()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Evolutions().AddAsync(Evolution("a1", "acme-payments", "checkout-team", "pour les doubles débits"), token);
+        await Evolutions().AddAsync(Evolution("a2", "acme-payments", "orders-team", "pour les commandes"), token);
+        await Evolutions().AddAsync(Evolution("a3", "acme-payments", "orders-team", "pour les retours"), token);
+        var (accepted, rejected) = (await KeptAsync("a1"), await KeptAsync("a2"));
+        accepted.Accept(Decider("ines", 1), new PullRequestAddress("https://github.com/payments/apis/pull/7"));
+        rejected.Reject(Decider("paul", 2), new DecisionReason("budget « gelé »"));
+
+        await Evolutions().SaveAsync(accepted, token);
+        await Evolutions().SaveAsync(rejected, token);
+
+        Assert.Equal(new EvolutionDecision(Decider("ines", 1), new EvolutionOutcome(new PullRequestAddress("https://github.com/payments/apis/pull/7"), DecisionReason.None())), (await KeptAsync("a1")).Decision());
+        Assert.Equal(new EvolutionDecision(Decider("paul", 2), new EvolutionOutcome(null, new DecisionReason("budget « gelé »"))), (await KeptAsync("a2")).Decision());
+        Assert.Equal("pour les commandes", (await KeptAsync("a2")).File().Subject.Rationale.Reason);
+        Assert.Equal(EvolutionState.InReview, (await KeptAsync("a3")).State);
+    }
+
+    [Fact]
+    public async Task Of_two_decisions_made_at_once_on_an_evolution_only_one_is_kept()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Evolutions().AddAsync(Evolution("a1", "acme-payments", "checkout-team", "pour les doubles débits"), token);
+        var read = new List<ContractEvolution>();
+        foreach (var at in Enumerable.Range(1, 8))
+        {
+            var evolution = await KeptAsync("a1");
+            evolution.Reject(Decider("ines", at), DecisionReason.None());
+            read.Add(evolution);
+        }
+
+        var answers = await Task.WhenAll(read.Select(async evolution => (evolution, Refusal: await Record.ExceptionAsync(() => Evolutions().SaveAsync(evolution, token)))));
+
+        var (won, _) = Assert.Single(answers, answer => answer.Refusal is null);
+        Assert.All(answers.Where(answer => answer.evolution != won), answer => Assert.IsType<ProposalChangedMeanwhileException>(answer.Refusal));
+        Assert.Equal(won.Decision(), (await KeptAsync("a1")).Decision());
+    }
+
+    [Fact]
+    public async Task An_evolution_that_was_not_read_from_the_store_is_not_decided()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var evolution = Evolution("a1", "acme-payments", "checkout-team", "pour les doubles débits");
+        await Evolutions().AddAsync(evolution, token);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Evolutions().SaveAsync(evolution, token));
+    }
+
+    private static DecidingTeam Decider(string reviewer, int minutes) => new(new TeamSpaceId("payments-team"), new DecisionStamp(new Reviewer(reviewer), Noon.AddMinutes(minutes)));
+
+    private async Task<ContractEvolution> KeptAsync(string id) =>
+        Assert.Single(await Evolutions().AboutAsync([new ApiName("acme-payments")], TestContext.Current.CancellationToken), evolution => evolution.Id.Value == id);
+
     private static readonly LineDifference[] Lines = [new(LineChange.Unchanged, "a"), new(LineChange.Removed, "-b"), new(LineChange.Added, "+é")];
 
     private static ContractEvolution Evolution(string id, string api, string team, string reason) => ContractEvolution.Propose(new EvolutionId(id),

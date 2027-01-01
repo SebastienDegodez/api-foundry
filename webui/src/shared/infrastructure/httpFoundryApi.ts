@@ -65,6 +65,9 @@ import {
   type DeliveredExamples,
   type ProposedContract,
   type ProposedContracts,
+  type ContractEvolution,
+  type ContractEvolutions,
+  type SentEvolutions,
   type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
@@ -240,6 +243,10 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     consumerNotices: () => askEveryPage<'notices', ConsumerNotices>('/api/consumer-notices', 'notices'),
     deliveredExamples: () => askEveryPage<'entries', DeliveredExamples>('/api/delivered-examples', 'entries'),
     proposedContracts: () => askEveryPage<'contracts', ProposedContracts>('/api/proposed-contracts', 'contracts'),
+    contractEvolutions: () => askEveryPage<'evolutions', ContractEvolutions>('/api/contract-evolutions', 'evolutions'),
+    acceptContractEvolution: id => ask<ContractEvolution>(`${contractEvolutionPath(id)}/accept`, 'post'),
+    rejectContractEvolution: (id, reason) => ask<ContractEvolution>(`${contractEvolutionPath(id)}/reject`, { json: reason ? { reason } : {} }),
+    sentEvolutions: () => askEveryPage<'evolutions', SentEvolutions>('/api/contract-evolutions/sent', 'evolutions'),
     proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),
     acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
     rejectProposedContract: (id, reason) =>
@@ -631,6 +638,7 @@ const apiQuery = (apiName: string, apiVersion: string) => `api=${encodeURICompon
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
 
+const contractEvolutionPath = (id: string) => `/api/contract-evolutions/${encodeURIComponent(id)}`;
 const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
 const scoringPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/scoring`;

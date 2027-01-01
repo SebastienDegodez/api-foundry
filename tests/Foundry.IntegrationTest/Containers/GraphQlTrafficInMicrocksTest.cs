@@ -69,13 +69,15 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
 
         host.Export(Team, Name, [.. Calls.Select(call => new TrafficCall("POST", "/graphql", 200, call.Answered) { RequestBody = call.Sent }), new TrafficCall("POST", "/graphql", 200, """{"data":{"claim":null}}""") { RequestBody = Unknown },
             new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-04T09:30:00Z","id":"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23","day":"2026-12-04","token":"kDJV4s1VsqNfR7YKvn5e1rko"}}}""") { RequestBody = Printed },
-            new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-05T10:31:00Z","id":"8ab99dbf-c8d8-4ff0-aa9e-18b0259449b7","day":"2026-12-05","token":"aDJV4s1VsqNfR7YKvn5e1rkp"}}}""") { RequestBody = Printed }]);
+            new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-05T10:31:00Z","id":"8ab99dbf-c8d8-4ff0-aa9e-18b0259449b7","day":"2026-12-05","token":"aDJV4s1VsqNfR7YKvn5e1rkp"}}}""") { RequestBody = Printed },
+            new TrafficCall("POST", "/graphql", 200, """{"data":{"claim":null}}""")]);
         var listed = await SendAsync(host, HttpMethod.Get, "/api/traffic/candidates");
         var proposal = await SendAsync(host, HttpMethod.Post, "/api/traffic/candidates", new { apiName = Name, apiVersion = "1.0.0" });
         infrastructure.Microcks.ImportAsSecondaryArtifact(await DeliveredAsync(host, proposal));
 
         var api = listed.GetProperty("apis").EnumerateArray().Single(api => api.GetProperty("apiName").GetString() == Name);
         Assert.Equal((8, 4, 1, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("sameArguments").GetInt32(), api.GetProperty("changeable").GetBoolean()));
+        Assert.Equal("""[{"reason":"no-request-body","calls":1}]""", api.GetProperty("unread").GetRawText());
         Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
         foreach (var (sent, answered) in Calls)
         {

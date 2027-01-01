@@ -50,12 +50,12 @@ Observed: `DecisionHistory.Entries[]` with its `Reviewer`, `Item`, `Decision`, `
 
 ## Record a contract change
 
-Trigger: a person opens the pull request of a contract correction ([Contract correction](../contract-correction/README.md)) or of a contract update ([Divergence follow-up](../divergence-follow-up/README.md)), once the forge opened it.
+Trigger: a person opens the pull request of a contract correction ([Contract correction](../contract-correction/README.md)) or of a contract update ([Divergence follow-up](../divergence-follow-up/README.md)), or accepts the [change an agent proposes](../contract-evolutions/README.md#accept-a-change), once the forge opened it.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `OpenContractCorrectionPullRequest`, `OpenContractUpdatePullRequest` | as in their features |
-| State change | Domain Event | `ContractChangeDelivered` | `Change: ContractChange, one of Correction \| Update`, `File: DocumentPath`, `Address: PullRequestAddress`, `Reviewer: Reviewer`, `DeliveredAt: date and time` |
+| Trigger | Command | `OpenContractCorrectionPullRequest`, `OpenContractUpdatePullRequest`, `AcceptContractEvolution` | as in their features |
+| State change | Domain Event | `ContractChangeDelivered` | `Change: ContractChange, one of Correction \| Update \| Evolution`, `File: DocumentPath`, `Address: PullRequestAddress`, `Reviewer: Reviewer`, `DeliveredAt: date and time` |
 | Outcome | Read Model | `ContractChangeHistory` | `Deliveries: list of ContractChangeDelivered`, most recent first by `DeliveredAt` (Query `ListContractChanges`) |
 
 The entry is appended to the team space's contract changes journal (`IContractChangeJournalGateway`, `contract-changes.jsonl`, or the `contract_changes` table when the instance keeps its state in SQLite), beside its decisions and never mixed with them: the decision log of the overview shows decisions only, and the deliveries of zone 8 read both journals. A refused opening (`ContractNotInRepository`, `ForgeRepositoryNotFound`, `ContractCorrectionOutdated`, `ContractCorrectionEmpty`, `DeliveryBlocked`) journals nothing; an entry the journal could not keep is logged and the opening stands. A team space reads only its own journal (§11 Isolation).

@@ -81,7 +81,7 @@ test.describe('standalone Sources', () => {
 
   test('filters the candidates by ownership: the team\'s own by default, another team\'s read only', async ({ page }) => {
     await page.goto('/#sources');
-    await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(2);
+    await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(3);
     const payments = page.locator('#traffic-candidates li.candidate').first();
     await expect(payments.locator('.api')).toHaveText('Acme Payments API 1.0.0');
     await expect(payments.locator('.count')).toHaveText('12 candidates on 1 operation');
@@ -90,12 +90,22 @@ test.describe('standalone Sources', () => {
     await expect(reference.locator('.count')).toHaveText('5 candidates on 2 operations · 3 calls left out: a contract keeps at most 100 classes');
     await expect(reference.locator('.ownership')).toHaveCount(0);
     await page.locator('#candidates-filter').selectOption('all');
-    await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(3);
-    const other = page.locator('#traffic-candidates li.candidate').nth(2);
+    await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(4);
+    const other = page.locator('#traffic-candidates li.candidate').nth(3);
     await expect(other.locator('.ownership.other')).toHaveText('belongs to acme-ledger');
     await expect(other.getByRole('button', { name: 'Open the candidates of Acme Ledger API 2.0.0' })).toBeDisabled();
     await page.locator('#candidates-filter').selectOption('common');
     await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(0);
+  });
+
+  test('says how many calls of a GraphQL API were not read and why, and leads to what the service must send by keyboard', async ({ page }) => {
+    await page.goto('/#sources');
+    const reasons = page.getByRole('list', { name: 'Calls of Acme Claims Graph 1.0.0 not read' });
+    await expect(reasons.getByRole('listitem')).toHaveText(['200 calls without the body of the request', '1 call outside the schema']);
+    await expect(page.getByRole('button', { name: 'Open the candidates of Acme Claims Graph 1.0.0' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open the candidates of Acme Reference Data API 1.2.0' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Send the traffic of a service (new window)' })).toBeFocused();
   });
 
   test('opens the candidates of an API as a proposal on the Review', async ({ page }) => {
@@ -200,7 +210,7 @@ test.describe('standalone Sources', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.locator('#source-contracts tbody tr')).toHaveCount(2);
       await expect(page.locator('#path-patterns tr.pattern')).toHaveCount(4);
-      await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(2);
+      await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(3);
       await expect(page.locator('#repositories tr.repository')).toHaveCount(2);
       await page.getByRole('button', { name: 'Correct /refunds/{id}' }).click();
       await page.locator('#har-file').setInputFiles({ name: 'checkout.har', mimeType: 'application/json', buffer: Buffer.from('{}') });

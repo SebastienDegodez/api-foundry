@@ -13,6 +13,7 @@ public sealed class GraphQlCalls
 
     private const string MutationPrefix = "mutation ";
     private const string MutationRoot = "Mutation";
+    private const string OfSchema = "__";
 
     private readonly IReadOnlyList<IGraphQlCall> calls;
     private readonly AnswerTypes types;
@@ -32,18 +33,21 @@ public sealed class GraphQlCalls
 
     internal IEnumerable<string> FieldNames() => calls.SelectMany(call => call.FieldNames());
 
-    /// <summary>The classes of the calls clients made (E2.3, E2.16); one of an operation the mock does not serve, or the schema does not have, is in none.</summary>
-    internal ObservedCases CasesFor(IEnumerable<ObservedGraphQl> observed)
+    /// <summary>
+    /// The classes of the calls clients made (E2.3, E2.16), and why each call that gives no example does not: the first of the reasons
+    /// its fields give.
+    /// </summary>
+    internal ReadGraphQl CasesFor(IEnumerable<ObservedGraphQl> observed)
     {
-        var cases = new GraphQlCases();
         var served = calls.OfType<GraphQlCall>().ToDictionary(call => call.Key);
-        foreach (var (field, answered, call) in observed.SelectMany(call => Called(call, served))
-            .OrderByDescending(called => AskedPlaces.Of(called.Call.Answered(types), called.Field.Within, types).Count()))
+        var read = observed.Select(call => Read(call, served)).ToList();
+        var cases = new GraphQlCases();
+        foreach (var counted in read.SelectMany(fields => fields).OrderByDescending(field => field.Places).Select(field => field.Call.Read).OfType<CountedCall>())
         {
-            call.Observe(field, types, answered, cases);
+            cases.Count(counted);
         }
 
-        return cases.Observed();
+        return new ReadGraphQl(cases.Observed(), [.. read.Where(fields => fields.TrueForAll(field => field.Call.Read is null)).Select(fields => fields.Min(field => field.Call.Reason)).OfType<UnreadReason>()]);
     }
 
     /// <summary>The operations several examples are proposed for and whose first one the mock always gives.</summary>
@@ -53,18 +57,30 @@ public sealed class GraphQlCalls
         return calls.Where(call => HidesOne(call, byName[call.Key.InExamplesFile()])).Select(FirstAlone);
     }
 
-    /// <summary>Each field an observed call asks of the root type and has an answer or an error for: a call of its operation, whatever the others.</summary>
-    private IEnumerable<(SelectedField Field, FieldAnswer Answered, GraphQlCall Call)> Called(ObservedGraphQl observed, Dictionary<OperationKey, GraphQlCall> served)
+    /// <summary>
+    /// Each field an observed call asks of the root type, but those that question the schema itself: a call of its operation, whatever the
+    /// others, with the places it asks for. A server refuses the whole query when the schema does not have one of them.
+    /// </summary>
+    private List<(int Places, CallReading<CountedCall> Call)> Read(ObservedGraphQl observed, Dictionary<OperationKey, GraphQlCall> served)
     {
-        IReadOnlyList<SelectedField> asked = [.. observed.Asked.Selection.Of(observed.Asked.Root, types)];
-        var answers = observed.Request.Answered.To(asked.Select(field => field.Field.Alias).ToHashSet());
-        return
-        from field in asked
-        let answered = answers(field.Field.Alias)
-        let call = served.GetValueOrDefault(OperationKey.OfGraphQl(field.Name(), observed.Asked.Root == MutationRoot))
-        where answered is not null && call is not null && field.Fits(call.Answered(types), types)
-        select (field, answered, call);
+        var mutates = observed.Asked.Root == MutationRoot;
+        var asked = observed.Asked.Selection.Of(observed.Asked.Root, types).Where(field => !field.Name().StartsWith(OfSchema, StringComparison.Ordinal))
+            .Select(field => (Field: field, Key: OperationKey.OfGraphQl(field.Name(), mutates))).ToList();
+        if (asked.Exists(field => !Declares(field.Key, field.Field, served)))
+        {
+            return [(0, UnreadReason.OutsideSchema)];
+        }
+
+        var answers = observed.Request.Answered.To(asked.Select(field => field.Field.Field.Alias).ToHashSet());
+        return [.. asked.Select(field => served.TryGetValue(field.Key, out var call)
+            ? (call.Places(field.Field, types), answers(field.Field.Field.Alias) is { } answered ? call.Read(field.Field, types, answered) : UnreadReason.NoResponseBody)
+            : (0, UnreadReason.TooLarge))];
     }
+
+    /// <summary>Whether the schema has the operation and all that is asked of it; what is asked of one no example is designed for is not judged.</summary>
+    private bool Declares(OperationKey key, SelectedField asked, Dictionary<OperationKey, GraphQlCall> served) => served.TryGetValue(key, out var call)
+        ? call.Allows(asked, types)
+        : Operations().Contains(key);
 
     /// <summary>
     /// What is designed for each call, in contract order: of two examples of the same arguments the first alone, as the mock would
@@ -112,3 +128,6 @@ public sealed class GraphQlCalls
             ? new Example(new ExampleKey(example.Operation(), new ExampleName(MutationPrefix + example.Name())), example.Label(), example.Exchange(), example.Values())
             : example;
 }
+
+/// <summary>What the calls of a GraphQL API gave: the classes of those read, and the reason of each one that gives no example.</summary>
+public sealed record ReadGraphQl(ObservedCases Cases, IReadOnlyList<UnreadReason> Unread);

@@ -37,7 +37,7 @@ test.describe('the proposed contracts of the Overview', () => {
     await expect(rowOf(page, 'payment-webhooks').getByRole('button')).toHaveText(['Read', 'Accept', 'Reject']);
     await expect(rowOf(page, 'refund-events').getByRole('button')).toHaveText(['Read']);
     // The zone comes right after what waits for the team: it may ask for a decision.
-    await expect(page.locator('.columns .main > section').nth(1)).toHaveAttribute('aria-labelledby', 'proposed-contracts-title');
+    await expect(page.locator('.columns .main > section').nth(2)).toHaveAttribute('aria-labelledby', 'proposed-contracts-title');
   });
 
   test('reads a proposed contract whole: its operations, their fields and types, and its document', async ({ page }) => {

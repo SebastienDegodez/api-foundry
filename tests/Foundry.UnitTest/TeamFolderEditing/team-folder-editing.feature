@@ -44,3 +44,29 @@ Feature: Éditer les dictionnaires et le seuil de confiance
     When Claire passe le seuil à « 0.90 » et ouvre la PR sur la branche « main » du dépôt « payments/order-api »
     Then le dépôt « payments/order-api » est refusé comme celui de l'équipe « orders-team »
     And aucune PR n'est préparée
+
+  @AC-01 @happy-path
+  Scenario: S6_Claire essaie la PR de son seuil et lit ce qu'elle ferait sans que rien ne soit ouvert
+    Given la configuration de l'équipe de Claire avec le seuil de confiance « 0.80 »
+    When Claire passe le seuil à « 0.90 » et essaie la PR sur la branche « main » du dépôt « payments/order-api »
+    Then l'essai annonce le seul fichier « .foundry/config.yaml », sa branche et le titre « Modifier .foundry/config.yaml »
+    And aucune PR n'est ouverte
+
+  @AC-02 @isolation @error-case
+  Scenario: S7_Claire essaie la PR de son seuil dans un dépôt que son équipe n'a pas autorisé et l'essai est refusé comme la PR
+    Given la configuration de l'équipe de Claire avec le seuil de confiance « 0.80 »
+    When Claire passe le seuil à « 0.90 » et essaie la PR sur la branche « main » du dépôt « claims/claims-api »
+    Then le dépôt « claims/claims-api » n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée
+
+  @AC-02 @isolation @error-case
+  Scenario: S8_Claire essaie la PR de son seuil dans le dépôt d'une autre équipe et l'essai est refusé comme la PR
+    Given la configuration de l'équipe de Claire avec le seuil de confiance « 0.80 »
+    And l'administrateur a lié « payments/* » à l'équipe de Claire et « payments/order-api » à l'équipe « orders-team »
+    When Claire passe le seuil à « 0.90 » et essaie la PR sur la branche « main » du dépôt « payments/order-api »
+    Then le dépôt « payments/order-api » est refusé comme celui de l'équipe « orders-team »
+
+  @AC-02 @error-case
+  Scenario: S9_Claire essaie la PR d'un seuil qui n'en est pas un et l'essai est refusé comme la PR
+    Given la configuration de l'équipe de Claire avec le seuil de confiance « 0.80 »
+    When Claire passe le seuil à « beaucoup » et essaie la PR sur la branche « main » du dépôt « payments/order-api »
+    Then l'essai est refusé parce que « beaucoup » n'est pas un seuil

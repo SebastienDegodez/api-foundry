@@ -25,6 +25,7 @@ Fonctionnalité: Le contexte d'équipe se modifie, les réglages de l'espace se 
     Exemples:
       | change                                      |
       | prévisualise la PR d'un dictionnaire        |
+      | essaie la PR d'un dictionnaire              |
       | ouvre la PR d'un dictionnaire               |
       | ouvre la PR du seuil de confiance           |
       | ouvre la PR d'une valeur apprise            |
@@ -46,6 +47,7 @@ Fonctionnalité: Le contexte d'équipe se modifie, les réglages de l'espace se 
     Exemples:
       | change                                      |
       | prévisualise la PR des réglages de l'espace |
+      | essaie la PR des réglages de l'espace       |
       | ouvre la PR des réglages de l'espace        |
 
   @AC-02

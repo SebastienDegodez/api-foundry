@@ -24,6 +24,9 @@ public sealed class TeamSpaceDictionaryProposalsApiTest(OtlpHost host)
         using var listed = await host.SendAsync(HttpMethod.Get, "/api/dictionary-proposals", "values-team");
         using var preview = await host.SendAsync(HttpMethod.Post, "/api/team-folder/dictionary-value/preview", "values-team",
             new { field = "order.status", value = "SHIPPED" }, "fr");
+        // #1206: this host has no forge, and what the pull request would do is told all the same
+        using var tried = await host.SendAsync(HttpMethod.Post, "/api/team-folder/dictionary-value/pull-request?dryRun=true", "values-team",
+            new { field = "order.status", value = "SHIPPED", repository = "payments/order-api", @base = "main" }, "fr");
         using var discard = await host.SendAsync(HttpMethod.Post, "/api/dictionary-proposals/discard", "values-team",
             new { field = "order.status", value = "SHIPPED" });
 
@@ -33,6 +36,7 @@ public sealed class TeamSpaceDictionaryProposalsApiTest(OtlpHost host)
         var change = await preview.JsonAsync();
         Assert.Equal((".foundry/dictionaries/order-status.csv", 1, "Modifier .foundry/dictionaries/order-status.csv"),
             (change.GetProperty("path").GetString(), change.GetProperty("addedLines").GetInt32(), change.GetProperty("title").GetString()));
+        Assert.Equal((HttpStatusCode.OK, await preview.TextAsync()), (tried.StatusCode, await tried.TextAsync()));
         Assert.Equal(HttpStatusCode.OK, discard.StatusCode);
         Assert.Equal(0, (await discard.JsonAsync()).GetProperty("proposed").GetArrayLength());
     }

@@ -33,6 +33,7 @@ public sealed class TeamFolderEditingSteps
     private readonly PreviewTeamFolderChangeUseCase previewChange;
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
     private readonly RetrieveOpenedTeamFolderPullRequestUseCase retrieveOpened;
+    private readonly TryTeamFolderPullRequestUseCase tryPullRequest;
     private readonly List<Exception> refusals = [];
 
     private string dictionary = "";
@@ -54,7 +55,9 @@ public sealed class TeamFolderEditingSteps
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
             AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))), Contributor.OfTheTeam);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording(), Contributor.OfTheTeam);
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French(), Contributor.OfTheTeam), revise, new Wording(), forge, new PublishedEvents());
+        OpenTeamFolderSources reads = new(access, owners, new French(), Contributor.OfTheTeam);
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(reads, revise, new Wording(), forge, new PublishedEvents());
+        tryPullRequest = new TryTeamFolderPullRequestUseCase(reads, revise, new Wording());
         retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge, Contributor.OfTheTeam);
     }
 
@@ -104,6 +107,29 @@ public sealed class TeamFolderEditingSteps
     public async Task ClaireRaisesTheThresholdAndOpens(string threshold, string branch, string repository) =>
         await AttemptAsync(() => OpenedAsync(ClaireTeam,
             new ConfidenceThresholdEdit(threshold), Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)));
+
+    [When(@"^Claire passe le seuil à « (.+) » et essaie la PR sur la branche « (.+) » du dépôt « (.+) »$")]
+    public async Task ClaireRaisesTheThresholdAndTries(string threshold, string branch, string repository) =>
+        preview = await AttemptAsync(() => tryPullRequest.HandleAsync(new TryTeamFolderPullRequestQuery(ClaireTeam,
+            new TeamFolderChangeId(new ConfidenceThresholdEdit(threshold), RepositoryBranch.Of(Forge.GitHub, repository, branch)), Claire), TestContext.Current.CancellationToken));
+
+    [Then(@"^l'essai annonce le seul fichier « (.+) », sa branche et le titre « (.+) »$")]
+    public void TheTryTellsTheOnlyFile(string path, string title)
+    {
+        ThePreviewChangesTheOnlyFile(path);
+        Assert.StartsWith("foundry/config-", preview!.Branch, StringComparison.Ordinal);
+        Assert.Equal(title, preview.Title);
+    }
+
+    [Then(@"^aucune PR n'est ouverte$")]
+    public void NoPullRequestIsOpened() => Assert.Empty(forge.Opened());
+
+    [Then(@"^l'essai est refusé parce que « (.+) » n'est pas un seuil$")]
+    public void TheTryIsRefusedForItsThreshold(string threshold)
+    {
+        Assert.True(refusals.Count == 1, "refusals: " + string.Join(", ", refusals));
+        Assert.Equal(threshold, Assert.IsType<ConfidenceThresholdInvalidException>(refusals[0]).Text);
+    }
 
     [Then(@"^la prévisualisation modifie le seul fichier « (.+) »$")]
     public void ThePreviewChangesTheOnlyFile(string path)
