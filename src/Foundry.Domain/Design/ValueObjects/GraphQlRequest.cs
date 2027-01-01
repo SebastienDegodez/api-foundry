@@ -21,15 +21,18 @@ public sealed record GraphQlRequest
     {
         var answer = Read(call.Response.Body);
         var answered = answer is null ? null : AnsweredGraphQl.Of(answer, call.Status());
-        return SentGraphQl.Of(call.Request, EvidenceOf(call.Response.Body, answer)).Then<GraphQlRequest>(sent => answered is null ? Unanswered(sent) : new GraphQlRequest(sent, answered));
+        return SentGraphQl.Of(call.Request, EvidenceOf(call.Response.Body, answer)).Then<GraphQlRequest>(sent => answered is null ? Unanswered(sent, call.Response.Body) : new GraphQlRequest(sent, answered));
     }
 
     /// <summary>A search of an API of REST has a <c>query</c> too, which selects nothing.</summary>
-    private static UnreadReason? Unanswered(SentGraphQl sent) => sent.Query.Contains('{', StringComparison.Ordinal) ? UnreadReason.NoResponseBody : null;
+    private static UnreadReason? Unanswered(SentGraphQl sent, ObservedBody? body) => sent.Query.Contains('{', StringComparison.Ordinal) ? Unanswered(body?.Content) : null;
+
+    /// <summary>An object too long, too deep or cut short was sent, and is not read.</summary>
+    private static UnreadReason Unanswered(string? body) => body is ['{', ..] && !BodyReader.IsWhole(body) ? UnreadReason.TooLarge : UnreadReason.NoResponseBody;
 
     private static AnswerEvidence EvidenceOf(ObservedBody? body, JsonMembers? answer) => answer switch
     {
-        null when string.IsNullOrWhiteSpace(body?.Content) => AnswerEvidence.Missing,
+        null when body is null => AnswerEvidence.Missing,
         not null when AnsweredGraphQl.Is(answer) => AnswerEvidence.GraphQl,
         _ => AnswerEvidence.Other,
     };

@@ -22,6 +22,8 @@ internal sealed class GraphQlQueries
     private const int OfSelection = 1_000;
     private const int OfValue = 10;
 
+    private static readonly AskedSelection Nothing = new([], []);
+
     private static readonly ParserOptions Options = new() { Ignore = IgnoreOptions.All };
 
     private readonly ILookup<string, GraphQLFragmentDefinition> fragments;
@@ -80,7 +82,7 @@ internal sealed class GraphQlQueries
             switch (selected)
             {
                 case GraphQLField field:
-                    fields.Add(Field(field));
+                    fields.AddRange(Field(field));
                     break;
                 case GraphQLInlineFragment fragment:
                     some.Add(new AskedFragment(fragment.TypeCondition?.Type.Name.StringValue, Selection(fragment.SelectionSet)));
@@ -94,13 +96,15 @@ internal sealed class GraphQlQueries
         return new AskedSelection([.. fields], [.. some]);
     }
 
-    private SelectedField Field(GraphQLField field)
+    /// <summary>None for an object whose every field a directive leaves out: nothing is asked of it.</summary>
+    private IEnumerable<SelectedField> Field(GraphQLField field)
     {
         var name = field.Name.StringValue;
         var arguments = (field.Arguments?.Items ?? []).Select(argument => (Name: argument.Name.StringValue, Value: Json(argument.Value))).Where(argument => argument.Value is not null);
-        return new SelectedField(
+        var within = Selection(field.SelectionSet);
+        return field.SelectionSet is not null && within == Nothing ? [] : [new SelectedField(
             new AnsweredField(field.Alias?.Name.StringValue ?? name, new CalledField(name, [.. arguments.Select(argument => new AskedArgument(argument.Name, new ExampleValue(argument.Value!)))])),
-            Selection(field.SelectionSet));
+            within)];
     }
 
     /// <summary>The fragment of that name; the query is not read when it has none.</summary>

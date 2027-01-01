@@ -24,6 +24,7 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
       | {"extensions":{"persistedQuery":{"version":1,"sha256Hash":"ab"}}} | 200 | aucun | query-not-sent |
       | [{"query":"{ claim { number } }"}] | 200 | [{"data":{"claim":{"number":"1"}}}] | batch |
       | [{"query":"{ claim { number } }"}] | 200 | aucun | batch |
+      | [{"extensions":{"persistedQuery":{"version":1,"sha256Hash":"ab"}}}] | 200 | aucun | batch |
       | {"query":"{ claim { number } }"} | 200 | aucun | no-response-body |
       | {"query":"{ claim { number } }"} | 200 | <html> | no-response-body |
       | {"query":"{ claim { number } }"} | 200 | {"extensions":{}} | no-response-body |
@@ -43,6 +44,9 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
       | {"query":"{ party { name } }"} | 200 | {"data":{"party":{"name":"Ana"}}} | unknown-type |
       | {"query":"{ party { name } claims { number } }"} | 200 | {"data":{"party":{"name":"Ana"}}} | no-response-body |
       | {"query":"{ claim { ...F } } fragment F on Claim { number ...F }"} | 200 | {"data":{"claim":{"number":"1"}}} | too-large |
+      | {"query":"{ claim { number } }"} | 200 | un corps trop imbriqué | too-large |
+      | {"query":"{ claim { number } }"} | 200 | {"data":{"claim":{"nu | too-large |
+      | {"query":"{ auditor { name } }"} | 200 | {"data":{"auditor":{"name":"Ana"}}} | too-large |
 
   @AC-04 @edge-case
   Scenario Outline: S68_Ce qui n'interroge pas l'API n'est pas un défaut
@@ -54,7 +58,10 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
       | {"query":"{ __schema { types { name } } }"} | {"data":{"__schema":{}}} |
       | {"query":"{ __typename }"} | {"data":{"__typename":"Query"}} |
       | {"query":"{ __type(name: \"Claim\") { name } }"} | {"data":{"__type":null}} |
+      | {"query":"{ claim { number @skip(if: true) } }"} | {"data":{"claim":{}}} |
       | {"query":"shoes"} | {"results":[]} |
+      | {"query":{"match_all":{}}} | {"hits":{"total":1}} |
+      | {"variables":{}} | {"ok":true} |
       | {"query":"shoes"} | aucun |
       | {"name":"x"} | {"data":{}} |
       | aucun | {"status":"UP"} |
@@ -66,6 +73,7 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
   Scenario: S69_Une lecture n'est comptée que si elle interroge en GraphQL
     When le service « claims-graph » reçoit une lecture « GET /health »
     And le service « claims-graph » reçoit la lecture « GET /search?query=shoes » et répond {"results":[]}
+    And le service « claims-graph » reçoit « DELETE /claims/1 » sans rien répondre
     And le service « claims-graph » reçoit la lecture « GET /graphql?extensions=%7B%7D » et répond {"data":{"claim":{"number":"1"}}}
     And le service « claims-graph » reçoit la lecture « GET /graphql?query=%7Bclaim%7Bnumber%7D%7D&variables=%7B » et répond {"data":{"claim":{"number":"1"}}}
     Then « claims-graph 1.0.0 » a 0 candidat et ces appels non lus :
@@ -83,6 +91,23 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
       | raison          | appels |
       | unknown-type    | 2      |
       | no-request-body | 1      |
+
+  @AC-01 @edge-case
+  Scenario: S74_À nombre égal, les raisons suivent toujours le même ordre
+    When le service « claims-graph » reçoit le corps {"query":"{ party { name } }"} et répond 200 et {"data":{"party":{"name":"Ana"}}}
+    And le service « claims-graph » reçoit le corps aucun et répond 200 et {"data":{"claim":{"number":"1"}}}
+    And le service « claims-graph » reçoit le corps [{"query":"{ claim { number } }"}] et répond 200 et aucun
+    Then « claims-graph 1.0.0 » a 0 candidat et ces appels non lus :
+      | raison          | appels |
+      | no-request-body | 1      |
+      | batch           | 1      |
+      | unknown-type    | 1      |
+
+  @AC-02 @edge-case
+  Scenario: S75_Un champ dont tout est écarté n'empêche pas de lire les autres
+    When le service « claims-graph » reçoit le corps {"query":"{ claim { number @skip(if: true) } openClaims }"} et répond 200 et {"data":{"claim":{},"openClaims":2}}
+    Then « claims-graph 1.0.0 » a 1 candidat et ces appels non lus :
+      | raison | appels |
 
   @AC-05 @error-path
   Scenario: S71_Une requête hostile est comptée, et les autres appels sont lus
@@ -106,4 +131,9 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
     And la ligne de mappings.yaml « claims-graph » vers « claims-graph 1.0.0 »
     And l'administrateur a donné « claims-graph » à payments-team
     When le service « claims-graph » reçoit le corps aucun et répond 200 et {"data":{"claim":{"number":"1"}}}
+    Then « claims-graph 1.0.0 » n'est pas listée
+
+  @AC-01 @edge-case
+  Scenario: S76_Les appels d'un flux sans API ne sont pas expliqués
+    When le service « autre-service » reçoit le corps aucun et répond 200 et {"data":{"claim":{"number":"1"}}}
     Then « claims-graph 1.0.0 » n'est pas listée

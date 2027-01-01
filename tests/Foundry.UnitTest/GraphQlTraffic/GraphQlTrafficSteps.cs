@@ -2,7 +2,7 @@
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S73_).
+// with their number (S1_…S76_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -174,6 +174,9 @@ public sealed class GraphQlTrafficSteps
 
     [When(@"^le service « ([^»]+) » reçoit le corps (.+) et répond (\d+) et (.+)$")]
     public void TheServiceReceivesTheBody(string service, string sent, int status, string answered) => Receive(Claims, service, status, Body(sent), Body(answered));
+
+    [When("^le service « ([^»]+) » reçoit « ((?:DELETE|PUT) [^»]+) » sans rien répondre$")]
+    public void TheServiceReceivesAnotherMethod(string service, string request) => traffic.Receive(Claims, 1, service, request, (200, string.Empty, string.Empty));
 
     [When("^Karim importe un fichier HAR qui contient un appel de « claim »$")]
     public void AHarFile()
@@ -398,7 +401,12 @@ public sealed class GraphQlTrafficSteps
 
     private async Task<ApiTrafficCandidates> ApiAsync(string name, string version) => (await CandidatesAsync()).Apis.Single(api => Named(api.Api) == name + " " + version);
 
-    private static string Body(string written) => written == Nothing ? string.Empty : written;
+    private static string Body(string written) => written switch
+    {
+        Nothing => string.Empty,
+        "un corps trop imbriqué" => "{\"data\":" + string.Concat(Enumerable.Repeat("{\"a\":", 20)) + "1" + new string('}', 21),
+        _ => written,
+    };
 
     private async Task OpenAsync(TeamSpaceId team, ApiIdentity api) =>
         await proposeExamples.HandleAsync(new ProposeTrafficExamplesQuery(Proposal.Value, team, api), Token).SubmittedIn(proposals, Token);
