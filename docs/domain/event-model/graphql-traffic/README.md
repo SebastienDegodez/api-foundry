@@ -2,11 +2,6 @@
 
 The calls a GraphQL API receives become its examples: Foundry finds in each trace the query or the mutation called, its arguments and its answer, and proposes one example per case, reviewed and delivered as those of a REST API.
 
-**Built in part.** Each story removes from the list below what it makes real.
-
-- Built: the flow is bound, a call gives its example however it is written, and a case gives one, an answer with errors included, its masked and changing values resolved. A call that is not read gives none, and the screen says why.
-- To build: the demo.
-
 Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md); [Traffic observation](../traffic.md) is read and does not change. Tactical design: [design.md](../../../architecture/design.md) § GraphQL calls of the traffic. PRD: E2.1, E2.2, E2.3, E2.4, E2.14, E2.15, E2.16, E1.11.
 
 ```mermaid

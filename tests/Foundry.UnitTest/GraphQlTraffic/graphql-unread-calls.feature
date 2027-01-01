@@ -24,6 +24,7 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
       | {"extensions":{"persistedQuery":{"version":1,"sha256Hash":"ab"}}} | 200 | aucun | query-not-sent |
       | [{"query":"{ claim { number } }"}] | 200 | [{"data":{"claim":{"number":"1"}}}] | batch |
       | [{"query":"{ claim { number } }"}] | 200 | aucun | batch |
+      | [{"id":1},{"query":"{ claim { number } }"}] | 200 | aucun | batch |
       | [{"extensions":{"persistedQuery":{"version":1,"sha256Hash":"ab"}}}] | 200 | aucun | batch |
       | {"query":"{ claim { number } }"} | 200 | aucun | no-response-body |
       | {"query":"{ claim { number } }"} | 200 | <html> | no-response-body |
