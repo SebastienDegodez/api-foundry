@@ -130,12 +130,22 @@ public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixtu
     [Theory]
     [InlineData("repository=payments&branch=main&path=openapi.yaml")]
     [InlineData("forge=gitlab&repository=payments/order-api&branch=main&path=openapi.yaml")]
-    [InlineData("branch=main&path=openapi.yaml")]
     public async Task A_location_that_names_no_repository_is_a_bad_request(string query)
     {
         using var response = await host.SendAsync(HttpMethod.Get, "/api/repositories/contract?" + query, Groups, team: "payments-team");
 
         await response.AssertRefusedAsync(HttpStatusCode.BadRequest, "RepositoryLocationInvalid");
+    }
+
+    [Theory]
+    [InlineData("branch=main&path=openapi.yaml", "repository")]
+    [InlineData("repository=payments/order-api&path=openapi.yaml", "branch")]
+    [InlineData("repository=payments/order-api&branch=main", "path")]
+    public async Task A_location_that_leaves_a_part_out_names_it(string query, string missing)
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/repositories/contract?" + query, Groups, team: "payments-team");
+
+        await response.AssertMalformedAsync(missing);
     }
 
     [Theory]

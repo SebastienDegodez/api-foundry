@@ -1,11 +1,16 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
+using Foundry.Application.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
@@ -117,6 +122,31 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
     public async Task Each_operation_that_takes_a_contract_tells_why_it_refuses_this_one(string file, string text, string technique, string team)
     {
         using var client = host.CreateClient();
+
+        AssertNone(await UntoldAsync(client, file, text, technique, team));
+    }
+
+    public static TheoryData<OwnerKnowledge, string[]> Owners() => new()
+    {
+        { OwnerKnowledge.Known, ["orders-team"] },
+        { OwnerKnowledge.Known, [] },
+        { OwnerKnowledge.Unknown, [] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Owners))]
+    public async Task Each_operation_that_takes_a_contract_tells_whose_API_it_changes_nothing_of(OwnerKnowledge knowledge, string[] teams)
+    {
+        var owner = knowledge == OwnerKnowledge.Unknown ? ApiOwner.Unknown() : ApiOwner.Of(teams.Select(team => new TeamSpaceId(team)));
+        using var owned = host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<IContractOwners>(new OneOwner(owner))));
+        using var client = owned.CreateClient();
+
+        AssertNone(await UntoldAsync(client, "payments.yaml", Payments, "nominal", "payments-team"));
+    }
+
+    /// <summary>The refusals of this contract the contract of Foundry does not tell, each operation called with the contract alone, then with each field.</summary>
+    private async Task<IReadOnlyList<string>> UntoldAsync(HttpClient client, string file, string text, string technique, string team)
+    {
         List<string> untold = [];
         foreach (var (one, form) in Served().Where(TakesAContract).SelectMany(one => Forms(one, technique).Select(form => (one, form))))
         {
@@ -134,7 +164,65 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
             }
         }
 
+        return untold;
+    }
+
+    [Fact]
+    public async Task A_parameter_an_operation_refuses_to_do_without_is_told_required()
+    {
+        using var client = host.CreateClient();
+        List<string> untold = [];
+        foreach (var one in Served())
+        {
+            var given = string.Join('&', Contract.QueryOf(one.Method, one.Path, required: true).Select(name => name + "=one"));
+            var named = await NamedByAsync(client, one, given);
+            untold.AddRange(Contract.QueryOf(one.Method, one.Path, required: false).Intersect(named).Select(name => $"{one.Method} {one.Path}: {name}"));
+        }
+
         AssertNone(untold);
+    }
+
+    // « null », or nothing, tells the caller neither what is missing nor what they sent.
+    [Fact]
+    public async Task What_is_left_out_is_never_told_as_a_value()
+    {
+        using var client = host.CreateClient();
+        List<string> untold = [];
+        foreach (var one in Served())
+        {
+            var query = Contract.QueryOf(one.Method, one.Path, required: true);
+            var body = Contract.FieldsNeededBy(one.Method, one.Path);
+            foreach (var left in query.Concat(body).Append(""))
+            {
+                try
+                {
+                    var named = await NamedByAsync(client, one, string.Join('&', query.Where(name => name != left).Select(name => name + "=one/two")), JsonSerializer.Serialize(body.Where(name => name != left).ToDictionary(name => name, _ => "one/two")));
+                    untold.AddRange(named.Any(name => name is "" or "null") ? [$"{one.Method} {one.Path} without {left}"] : []);
+                }
+                catch (ContractDifferenceException difference)
+                {
+                    untold.Add(difference.Message);
+                }
+            }
+        }
+
+        AssertNone(untold);
+    }
+
+    /// <summary>The parameters of the refusal the operation answers to this query; none when it refuses nothing.</summary>
+    private static async Task<string[]> NamedByAsync(HttpClient client, ServedOperation one, string query, string body = "{}")
+    {
+        using var call = Call(one, "checkout-team,foundry-admins", Json(body));
+        call.Headers.Add("Foundry-Team-Space", "checkout-team");
+        call.RequestUri = new Uri($"{call.RequestUri}?{query}", UriKind.Relative);
+        using var answer = await client.SendAsync(call, TestContext.Current.CancellationToken);
+        if (answer.Content.Headers.ContentType?.MediaType != "application/problem+json")
+        {
+            return [];
+        }
+
+        using var problem = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return problem.RootElement.TryGetProperty("parameters", out var parameters) ? [.. parameters.EnumerateArray().Select(name => name.ToString())] : [];
     }
 
     private static bool TakesAContract(ServedOperation one) => Contract.ReceivedBy(one.Method, one.Path).Any(input => input.Place == "form contract");
@@ -246,5 +334,25 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
     private sealed record ServedOperation(string Method, RouteEndpoint Route)
     {
         internal string Path => "/" + Route.RoutePattern.RawText!.Trim('/');
+    }
+
+    /// <summary>Every API and every repository have this owner.</summary>
+    private sealed class OneOwner(ApiOwner owner) : IContractOwners
+    {
+        public ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken)
+        {
+            owner.RequireChangeBy(teamSpaceId, ApiIdentity.Of("payments", "1.0"));
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<OwnedApi>>([]);
+
+        public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<OwnedApi>>([]);
+
+        public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(owner);
+
+        public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(owner);
+
+        public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(AssignedApis.None);
     }
 }

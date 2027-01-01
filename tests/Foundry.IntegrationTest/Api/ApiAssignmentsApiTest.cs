@@ -78,10 +78,10 @@ public sealed class ApiAssignmentsApiTest : IAsyncLifetime
 
     [Theory]
     [InlineData("api-inconnue", "paiements", HttpStatusCode.NotFound, "AssignedApiUnknown")]
-    [InlineData(null, "paiements", HttpStatusCode.NotFound, "AssignedApiUnknown")]
+    [InlineData(null, "paiements", HttpStatusCode.BadRequest, "MalformedRequest")]
     [InlineData("api-paiement", "ghost", HttpStatusCode.NotFound, "SpaceUnknown")]
     [InlineData("api-paiement", "Not A Space", HttpStatusCode.NotFound, "SpaceUnknown")]
-    [InlineData("api-paiement", null, HttpStatusCode.NotFound, "SpaceUnknown")]
+    [InlineData("api-paiement", null, HttpStatusCode.BadRequest, "MalformedRequest")]
     [InlineData("api-facture", "paiements", HttpStatusCode.Conflict, "ApiAlreadyAssigned")]
     public async Task What_names_no_API_or_no_space_or_changes_nothing_is_refused(string? api, string? space, HttpStatusCode expected, string reason)
     {
