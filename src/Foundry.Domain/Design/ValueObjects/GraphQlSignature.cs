@@ -15,6 +15,9 @@ public sealed record GraphQlSignature(OperationKey Key, ValueList<GraphQlArgumen
     /// <summary>Whether the mock compares each of its arguments: with none, or one it does not compare, it always gives the first example.</summary>
     internal bool IsCompared() => Arguments.Count > 0 && Arguments.All(argument => argument.Type.Compared);
 
+    /// <summary>Whether it has each of these arguments.</summary>
+    internal bool Declares(IEnumerable<AskedArgument> asked) => asked.All(given => Arguments.Any(argument => argument.Name == given.Name));
+
     /// <summary>The variables a query declares for these arguments and for those it requires, even left to complete (<c>($id: ID!)</c>); empty for none.</summary>
     internal string Declared(IReadOnlySet<string> given) => Each(given, argument => "$" + argument.Name + ": " + argument.Type.Text);
 

@@ -17,10 +17,10 @@ internal static class DesignReadings
     public static IReadOnlyDictionary<string, Reading> ByName { get; } = new Dictionary<string, Reading>(StringComparer.Ordinal)
     {
         ["les liaisons des flux"] = (ports, space, user, token) =>
-            new BindTrafficFlowsUseCase(ports.Of<ITrafficDesignSources>(), user)
+            new BindTrafficFlowsUseCase(ports.Of<ITrafficDesignSources>(), ports.Of<IGraphQlTrafficSources>(), user)
                 .BindAsync(space, token).AsTask(),
         ["les flux candidats"] = (ports, space, user, token) =>
-            new ListTrafficCandidatesUseCase(ports.Of<ITrafficDesignSources>(), user)
+            new ListTrafficCandidatesUseCase(ports.Of<ITrafficDesignSources>(), ports.Of<IGraphQlTrafficSources>(), user)
                 .ListAsync(space, token).AsTask(),
         ["la couverture du contrat"] = (ports, space, user, token) =>
             new MeasureContractCoverageUseCase(ports.Of<IContractCoverageSources>(), user)

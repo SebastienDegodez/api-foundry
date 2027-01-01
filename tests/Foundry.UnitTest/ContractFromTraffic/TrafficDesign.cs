@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TrafficDeduplication;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Proposals;
@@ -45,7 +46,7 @@ internal sealed class TrafficDesign
         var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, patterns);
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns, SignedInUser.MemberOf("payments-team", "orders-team"));
         Consolidate = new TrafficContractConsolidation(new TrafficContractsOfDesign(divergences, pathPatterns, new YamlGeneratedDocuments()));
-        BindFlows = new BindTrafficFlowsUseCase(divergences, Contributor.OfTheTeam);
+        BindFlows = new BindTrafficFlowsUseCase(divergences, new NoGraphQlTraffic(), Contributor.OfTheTeam);
     }
 
     public ConfirmPathPatternUseCase Confirm { get; }

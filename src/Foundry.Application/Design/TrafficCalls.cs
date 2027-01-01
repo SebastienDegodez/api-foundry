@@ -1,4 +1,5 @@
 using System.Globalization;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -74,6 +75,9 @@ internal static class TrafficCalls
     /// <summary>The contracts read, the exchanges with their binding and the path decisions.</summary>
     internal sealed record Observed(TeamRestContracts.Read Read, IReadOnlyList<FlowExchange> Exchanges, PathDecisions Decisions)
     {
+        /// <summary>The mapping lines its table was read from, for the table of the GraphQL APIs (<see cref="GraphQlTraffic"/>).</summary>
+        internal IReadOnlyList<MappedFlows.MappedFlow> Mapped { get; init; } = [];
+
         /// <summary>
         /// The exchanges an API may take, in arrival order: those of the flows bound to it, and the recorded ones, matched
         /// later by their path (E2.4, E2.17). Never those of an unmatched flow nor those exported without a service.

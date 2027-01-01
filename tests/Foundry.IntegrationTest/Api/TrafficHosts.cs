@@ -68,6 +68,8 @@ public sealed record TrafficCall(string Method, string Path, int Status, string?
 {
     public string? Trace { get; init; }
 
+    public string? RequestBody { get; init; }
+
     public static TrafficCall Get(string path, string responseBody) => new("GET", path, 200, responseBody);
 
     internal Span Span(string service)
@@ -83,6 +85,11 @@ public sealed record TrafficCall(string Method, string Path, int Status, string?
         if (ResponseBody is { } body)
         {
             attributes["http.response.body.content"] = body;
+        }
+
+        if (RequestBody is { } sent)
+        {
+            attributes["http.request.body.content"] = sent;
         }
 
         if (Trace is { } trace)
