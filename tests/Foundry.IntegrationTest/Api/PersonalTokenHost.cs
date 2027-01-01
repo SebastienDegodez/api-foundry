@@ -134,7 +134,19 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
         {
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
             services.Replace(ServiceDescriptor.Singleton<IPullRequestForgeGateway>(Forge));
+            services.Replace(ServiceDescriptor.Singleton<IApiContractTextsGateway>(new Texts()));
         });
+    }
+
+    /// <summary>The contract Microcks holds of every API, with a comment its team wrote for itself.</summary>
+    private sealed class Texts : IApiContractTextsGateway
+    {
+        public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<ImportedContractText?>(
+            new ImportedContractText("openapi.yaml", $"openapi: 3.0.3\ninfo: {{title: {api.Name.Value}, version: '{api.Version.Value}'}}\n# ask Nadia first\npaths: {{}}\n"));
+
+        public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
+
+        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
