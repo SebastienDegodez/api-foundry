@@ -7,27 +7,60 @@ public sealed record SentGraphQl(string Query, SentValues Values)
     private const string QueryName = "query";
     private const string VariablesName = "variables";
     private const string OperationName = "operationName";
+    private const string Extensions = "extensions";
 
-    /// <summary>None for a request that holds no query.</summary>
-    internal static SentGraphQl? Of(ObservedRequest request) => request.Target.Method == Read
-        ? InAddress(request.Input.QueryParameters())
-        : InBody(GraphQlRequest.Read(request.Input.Body));
+    /// <summary>What a request sends, as its answer helps to tell one of GraphQL: why it is not read, nothing for a request that is none.</summary>
+    internal static CallReading<SentGraphQl> Of(ObservedRequest request, AnswerEvidence answer) => request.Target.Method == Read
+        ? InAddress(request.Input.QueryParameters(), answer)
+        : InBody(request.Input.Body?.Content, answer);
 
     /// <summary>What a body that is well-formed JSON sends; none when it holds no query.</summary>
     public static SentGraphQl? OfBody(string json) => InBody(JsonMembers.Of(json));
 
-    private static SentGraphQl? InBody(JsonMembers? body) => body?.Member(QueryName) is { } query
+    private static CallReading<SentGraphQl> InBody(string? body, AnswerEvidence answer)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return answer == AnswerEvidence.Other ? default(UnreadReason?) : UnreadReason.NoRequestBody;
+        }
+
+        if (!BodyReader.IsWhole(body))
+        {
+            return Unreadable(answer);
+        }
+
+        if (JsonText.Elements(new ExampleValue(body)) is { } queries)
+        {
+            return queries.Any(query => JsonMembers.Of(query.Json).Member(QueryName) is not null) ? UnreadReason.Batch : default(UnreadReason?);
+        }
+
+        var members = JsonMembers.Of(body);
+        return InBody(members) is { } sent ? sent : WithoutQuery(name => members.Member(name) is not null, answer);
+    }
+
+    private static SentGraphQl? InBody(JsonMembers body) => body.Member(QueryName) is { } query
         ? new SentGraphQl(JsonStrings.Unquoted(query), new SentValues(body.Member(OperationName), JsonMembers.Of(body.Member(VariablesName) ?? string.Empty)))
         : null;
 
     /// <summary>The same members, each a parameter of the address, the variables as their JSON text.</summary>
-    private static SentGraphQl? InAddress(OrderedDictionary<string, ExampleValue> parameters)
+    private static CallReading<SentGraphQl> InAddress(OrderedDictionary<string, ExampleValue> parameters, AnswerEvidence answer)
     {
+        if (!parameters.TryGetValue(QueryName, out var query))
+        {
+            return WithoutQuery(parameters.ContainsKey, answer);
+        }
+
         var variables = parameters.GetValueOrDefault(VariablesName) is { Json.Length: > 2 } written ? JsonStrings.Unquoted(written.Json) : "{}";
-        return parameters.TryGetValue(QueryName, out var query) && BodyReader.IsWhole(variables)
+        return BodyReader.IsWhole(variables)
             ? new SentGraphQl(JsonStrings.Unquoted(query.Json), new SentValues(parameters.GetValueOrDefault(OperationName)?.Json, JsonMembers.Of(variables)))
-            : null;
+            : Unreadable(answer);
     }
+
+    /// <summary>What goes with a query, sent without it: the server knows the query by its hash or its name.</summary>
+    private static UnreadReason? WithoutQuery(Func<string, bool> has, AnswerEvidence answer) =>
+        answer != AnswerEvidence.Other && new[] { OperationName, VariablesName, Extensions }.Any(has) ? UnreadReason.QueryNotSent : null;
+
+    private static UnreadReason? Unreadable(AnswerEvidence answer) => answer == AnswerEvidence.GraphQl ? UnreadReason.UnreadableQuery : null;
 }
 
 /// <summary>The operation a client names among those of its query, and its variables.</summary>

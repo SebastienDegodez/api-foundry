@@ -352,14 +352,6 @@ public sealed class GraphQlTrafficSteps
         Assert.Equal(expected.Rows.Select(row => (row["raison"], long.Parse(row["appels"], CultureInfo.InvariantCulture))), api.Unread.Select(unread => (unread.Reason.Text(), unread.Calls)));
     }
 
-    [Then(@"^« (\S+) (\S+) » a 1 candidat et aucun appel non lu$")]
-    public async Task EveryCallWasRead(string name, string version)
-    {
-        var api = await ApiAsync(name, version);
-        Assert.Single(api.Cases.Stream());
-        Assert.Empty(api.Unread);
-    }
-
     [Then(@"^l'ouverture de « (\S+) (\S+) » est refusée, faute de candidat$")]
     public async Task TheOpeningIsRefusedWithoutCandidate(string name, string version)
     {

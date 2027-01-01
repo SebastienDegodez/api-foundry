@@ -186,7 +186,7 @@ public sealed class GraphQlCasesTest
     {
         var document = new ContractDocument("claims-graph.graphql", schema.Contains("microcksId", StringComparison.Ordinal) ? schema : "# microcksId: claims-graph : 1.0.0\n" + schema);
         var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(document, TestContext.Current.CancellationToken));
-        return contract.CasesFor(calls);
+        return contract.CasesFor(calls).Cases;
     }
 
     private static ObservedGraphQl Observed(string query, string answered)
@@ -194,7 +194,7 @@ public sealed class GraphQlCasesTest
         var json = new MediaType("application/json");
         var request = GraphQlRequest.Of(new ObservedCall(
             new ObservedRequest(new CallTarget("POST", "/graphql"), new ObservedInput(string.Empty, new ObservedBody("{\"query\":\"" + query + "\"}", json))),
-            new ObservedResponse("200", new ObservedBody(answered, json))))!;
+            new ObservedResponse("200", new ObservedBody(answered, json)))).Read!;
         return new ObservedGraphQl(GraphQlQueries.Asked(request.Sent)!, request);
     }
 }

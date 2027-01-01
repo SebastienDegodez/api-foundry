@@ -103,7 +103,7 @@ Feature: Dire quels appels GraphQL n'ont pas été lus, et pourquoi
   @AC-01 @edge-case
   Scenario: S73_Les appels d'une API d'une autre équipe ne sont pas expliqués
     Given le même schéma dans le dépôt de claims-team
+    And la ligne de mappings.yaml « claims-graph » vers « claims-graph 1.0.0 »
     And l'administrateur a donné « claims-graph » à payments-team
     When le service « claims-graph » reçoit le corps aucun et répond 200 et {"data":{"claim":{"number":"1"}}}
-    And le service « claims-graph » reçoit un appel de « claim »
-    Then « claims-graph 1.0.0 » a 1 candidat et aucun appel non lu
+    Then « claims-graph 1.0.0 » n'est pas listée

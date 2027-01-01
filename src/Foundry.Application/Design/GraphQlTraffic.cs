@@ -12,24 +12,29 @@ namespace Foundry.Application.Design;
 internal sealed record GraphQlTraffic(IReadOnlyList<GraphQlTraffic.Api> Apis, CorrespondenceTable Table)
 {
     /// <summary>
-    /// The candidates of each API whose flows hold calls of GraphQL (E2.3); the calls of a HAR file, which name no service, reach none.
+    /// The candidates of each API whose flows hold calls of GraphQL (E2.3), and the calls that give none, by reason; the
+    /// calls of a HAR file, which name no service, reach none.
     /// </summary>
-    internal IEnumerable<ApiTrafficCandidates> Candidates(IReadOnlyList<ObservedExchange> exchanges, Func<SentGraphQl, AskedGraphQl?> asked)
+    internal IEnumerable<ApiTrafficCandidates> Candidates(IReadOnlyList<ObservedExchange> exchanges, Func<SentGraphQl, CallReading<AskedGraphQl>> asked)
     {
         var binder = new FlowBinder(Table);
         var bound = exchanges.ToLookup(exchange => binder.Of(exchange)?.Api);
-        return Apis.Select(api => (Api: api, Cases: api.Contract.CasesFor(Calls(bound[api.Contract.Api], asked))))
-            .Select(found => new ApiTrafficCandidates(found.Api.Contract.Api, found.Api.Source, found.Api.Owner, found.Api.Document, found.Cases) { Notices = found.Api.Contract.NoticesOf(found.Cases) })
-            .Where(candidates => candidates.Cases.Stream().Any());
+        return Apis.Select(api => Candidates(api, [.. bound[api.Contract.Api].Select(exchange => Call(exchange, asked))]))
+            .Where(candidates => candidates.Cases.Stream().Any() || candidates.Unread.Count > 0);
     }
 
-    private static IEnumerable<ObservedGraphQl> Calls(IEnumerable<ObservedExchange> exchanges, Func<SentGraphQl, AskedGraphQl?> asked) =>
-        from exchange in exchanges
-        let request = GraphQlRequest.Of(TrafficCalls.Call(exchange))
-        where request is not null
-        let query = asked(request.Sent)
-        where query is not null
-        select new ObservedGraphQl(query, request);
+    private static ApiTrafficCandidates Candidates(Api api, IReadOnlyList<CallReading<ObservedGraphQl>> calls)
+    {
+        var read = api.Contract.CasesFor(calls.Select(call => call.Read).OfType<ObservedGraphQl>());
+        return new ApiTrafficCandidates(api.Contract.Api, api.Source, api.Owner, api.Document, read.Cases)
+        {
+            Notices = api.Contract.NoticesOf(read.Cases),
+            Unread = UnreadCalls.Counted(calls.Select(call => call.Reason).OfType<UnreadReason>().Concat(read.Unread)),
+        };
+    }
+
+    private static CallReading<ObservedGraphQl> Call(ObservedExchange exchange, Func<SentGraphQl, CallReading<AskedGraphQl>> asked) =>
+        GraphQlRequest.Of(TrafficCalls.Call(exchange)).Then(request => asked(request.Sent).Then<ObservedGraphQl>(query => new ObservedGraphQl(query, request)));
 
     /// <summary>A GraphQL API: its source, its owner, its schema as written and as read.</summary>
     internal sealed record Api(string Source, ApiOwner Owner, ContractDocument Document, GraphQlContract Contract);

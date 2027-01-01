@@ -55,7 +55,7 @@ internal sealed record TrafficReads(
 
     /// <summary>The candidates of the APIs of the team space, those of GraphQL after those of REST, as <paramref name="asked"/> reads their queries.</summary>
     internal async ValueTask<TrafficCandidateList> CandidatesAsync(
-        TeamSpaceId teamSpaceId, Func<SentGraphQl, AskedGraphQl?> asked, GraphQlTrafficReads graphQl, CancellationToken cancellationToken)
+        TeamSpaceId teamSpaceId, Func<SentGraphQl, CallReading<AskedGraphQl>> asked, GraphQlTrafficReads graphQl, CancellationToken cancellationToken)
     {
         var observed = await ObservedAsync(teamSpaceId, cancellationToken);
         var rest = TrafficCandidates.Of(observed);
