@@ -54,6 +54,26 @@ public sealed class GraphQlChecksTest
     public void A_field_the_query_does_not_ask_is_not_missing(string operation, string query, string variables, string answer, string places) =>
         Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, One(operation, query, variables, answer))));
 
+    /// <summary>An answer with errors is one the mock gives: the errors a client reads are left aside, and the answer they took the place of.</summary>
+    [Theory]
+    [InlineData("data: {films: null}, errors: [{message: no}]", "")]
+    [InlineData("data: null, errors: [{message: no}]", "")]
+    [InlineData("errors: [{message: no}, {message: again}]", "")]
+    [InlineData("data: {films: [{id: a, title: 12}]}, errors: [{message: no}]", "data.films[0].title")]
+    [InlineData("data: {films: null, other: 1}, errors: [{message: no}]", "data.films, data.other")]
+    [InlineData("data: {}, errors: [{message: no}]", "data.films")]
+    [InlineData("data: {films: []}, errors: [{message: no}, {code: 1}]", "errors")]
+    [InlineData("data: {films: []}, errors: [{message: 12}]", "errors")]
+    [InlineData("data: {films: []}, errors: [no]", "errors")]
+    [InlineData("data: {films: []}, errors: []", "errors")]
+    [InlineData("data: {films: []}, errors: no", "errors")]
+    public void An_answer_with_errors_is_held_against_what_it_still_gives(string answer, string places)
+    {
+        var example = "  films:\n    a:\n      request: {body: {query: \"" + FilmsQuery + "\", variables: {" + Films + "}}}\n      response: {status: \"200\", mediaType: application/json, body: {" + answer + "}}\n";
+
+        Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, example)));
+    }
+
     /// <summary>What sends no query tells nothing of what it asks: all the schema requires is.</summary>
     [Theory]
     [InlineData("body: {variables: {genre: DRAMA, first: 10}}")]

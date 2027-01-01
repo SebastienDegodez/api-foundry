@@ -14,6 +14,7 @@ public sealed record ValuePath(string Text)
     private const string MessageContent = "eventMessage.payload";
     private const string ResponseBodyPlace = "response.body";
     private const string ResponseBodyPrefix = ResponseBodyPlace + ".";
+    private const string ResponseStatusPlace = "response.status";
     private const string Variables = "request.body.variables";
 
     internal static ValuePath Parameter(string name) => new(ParametersPrefix + name);
@@ -23,6 +24,8 @@ public sealed record ValuePath(string Text)
     internal static ValuePath RequestBody() => new(RequestBodyPlace);
 
     internal static ValuePath ResponseBody() => new(ResponseBodyPlace);
+
+    internal static ValuePath ResponseStatus() => new(ResponseStatusPlace);
 
     internal ValuePath Property(string name) => new(Text + "." + name);
 
@@ -66,6 +69,11 @@ public sealed record ValuePath(string Text)
         if (Text.StartsWith(RequestBodyPlace, StringComparison.Ordinal))
         {
             return new ValuePath(Variables + Text[RequestBodyPlace.Length..]);
+        }
+
+        if (!IsWithin(ResponseBody()))
+        {
+            return this;
         }
 
         return new ValuePath(ResponseBodyPlace + query.DataPlace() + Text[ResponseBodyPlace.Length..]);

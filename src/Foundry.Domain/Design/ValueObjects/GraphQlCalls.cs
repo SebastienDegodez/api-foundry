@@ -53,13 +53,18 @@ public sealed class GraphQlCalls
         return calls.Where(call => HidesOne(call, byName[call.Key.InExamplesFile()])).Select(FirstAlone);
     }
 
-    /// <summary>Each field an observed call asks of the root type and has an answer for: a call of its operation, whatever the others.</summary>
-    private IEnumerable<(SelectedField Field, ExampleValue Answered, GraphQlCall Call)> Called(ObservedGraphQl observed, Dictionary<OperationKey, GraphQlCall> served) =>
-        from field in observed.Asked.Selection.Of(observed.Asked.Root, types)
-        let answered = observed.Request.Answer(field.Field.Alias)
+    /// <summary>Each field an observed call asks of the root type and has an answer or an error for: a call of its operation, whatever the others.</summary>
+    private IEnumerable<(SelectedField Field, FieldAnswer Answered, GraphQlCall Call)> Called(ObservedGraphQl observed, Dictionary<OperationKey, GraphQlCall> served)
+    {
+        IReadOnlyList<SelectedField> asked = [.. observed.Asked.Selection.Of(observed.Asked.Root, types)];
+        var answers = observed.Request.Answered.To(asked.Select(field => field.Field.Alias).ToHashSet());
+        return
+        from field in asked
+        let answered = answers(field.Field.Alias)
         let call = served.GetValueOrDefault(OperationKey.OfGraphQl(field.Name(), observed.Asked.Root == MutationRoot))
         where answered is not null && call is not null && field.Fits(call.Answered(types), types)
         select (field, answered, call);
+    }
 
     /// <summary>
     /// What is designed for each call, in contract order: of two examples of the same arguments the first alone, as the mock would

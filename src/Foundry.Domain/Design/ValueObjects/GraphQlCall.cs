@@ -54,27 +54,27 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
     /// Counts what a client asked and was answered in its case (E2.3, E2.16): the arguments read as the body of a request, the answer
     /// as the body of its response, under the names of the schema. Nothing for a call that does not fit the schema.
     /// </summary>
-    internal void Observe(SelectedField asked, AnswerTypes types, ExampleValue answered, GraphQlCases cases)
+    internal void Observe(SelectedField asked, AnswerTypes types, FieldAnswer answered, GraphQlCases cases)
     {
         var type = Answered(types);
-        if (!Query.Called.Declares(asked.Field.Called.Arguments) || AnswerReader.IsTooLarge(asked.Within, answered)
-            || new AnswerReader(types).Read(type, asked.Within, answered) is not { } answer)
+        if (!Query.Called.Declares(asked.Field.Called.Arguments) || AnswerReader.IsTooLarge(asked.Within, answered.Value)
+            || new AnswerReader(types).Read(type, asked.Within, answered.Value) is not { } answer)
         {
             return;
         }
 
-        var sent = Query with { Asked = Query.Asked with { Selection = new SelectionWriter(types).Written(type, asked.Within, answered) } };
+        var sent = Query with { Asked = Query.Asked with { Selection = new SelectionWriter(types).Written(type, asked.Within, answered.Value) } };
         var arguments = Query.Called.Given(asked.Field.Called.Arguments);
         var body = Query.Asked.Named ? new ExampleValue("{" + JsonText.Quoted(Query.Called.Name()) + ":" + answer.Value!.Json + "}") : answer.Value!;
         var reading = new ContractOperation(Key, Exchanged).ObservedFields(Success)
             .Asking(field => !field.IsInResponse() || answer.Holds(AnswerPlaceKind.Missing, field.Path()))
             .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(body.Json))));
         var places = AskedPlaces.Of(type, asked.Within, types);
-        ValueTraces noted = Noted(reading, answer, places.Lacking(type, types));
+        ValueTraces noted = Noted(reading, answer, places.Lacking(type, types), answered);
         cases.Count(new CountedCall(
-            new AskedReading(reading, Told(reading, answer, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places)),
+            new AskedReading(reading, Told(reading, answer, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places).Answered(answered.Outcome.Errors)),
             new ToldCall(new ComparedArguments(Key.InExamplesFile(), GraphQlAnswering.Compared(arguments.Json)), name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
-                new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), noted), sent))));
+                new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), noted), new SentCall(sent, example => answered.Outcome.Errors?.Told(example, asked) ?? example)))));
     }
 
     /// <summary>What the call tells of its case: the arguments, and the fields it asked.</summary>
@@ -83,9 +83,13 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
             ? new AskedPartition(read.Partition(), read.IsOutside() && !answer.Holds(AnswerPlaceKind.OfSeveralTypes, read.Field.Path()))
             : null)]);
 
-    /// <summary>What the review says of the call: a field of a type among several is not judged, the design describing one of them alone.</summary>
-    private static ValueTraces Noted(CaseReading reading, ReadAnswer answer, IEnumerable<FieldPath> lacking) => new([],
-        [.. reading.Outside().Notes.Where(note => !answer.Holds(AnswerPlaceKind.OfSeveralTypes, note.Path)),
+    /// <summary>
+    /// What the review says of the call: a field of a type among several is not judged, the design describing one of them alone; of an answer with errors,
+    /// not what it did not ask, and nothing of a value the errors took the place of.
+    /// </summary>
+    private static ValueTraces Noted(CaseReading reading, ReadAnswer answer, IEnumerable<FieldPath> lacking, FieldAnswer answered) => new([],
+        [.. reading.Outside().Notes.Where(note => !answer.Holds(AnswerPlaceKind.OfSeveralTypes, note.Path) && !(answered.IsRefused() && note.Path.IsWithin(ValuePath.ResponseBody()))),
             .. answer.At(AnswerPlaceKind.WithArguments).Select(path => new ValueNote(path, ValueNote.FieldWithArgumentsLeftOut)),
-            .. lacking.Select(field => field.InResponseBody()).Except(answer.At(AnswerPlaceKind.WithArguments)).Select(path => new ValueNote(path, ValueNote.FieldsNotAsked))]);
+            .. answered.Outcome.Errors is null ? lacking.Select(field => field.InResponseBody()).Except(answer.At(AnswerPlaceKind.WithArguments)).Select(path => new ValueNote(path, ValueNote.FieldsNotAsked)) : [],
+            .. answered.Outcome.IsServed ? Array.Empty<ValueNote>() : [new ValueNote(ValuePath.ResponseStatus(), ValueNote.StatusNotServed)]]);
 }
