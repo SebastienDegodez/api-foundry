@@ -4,6 +4,7 @@ import type { Label } from '../../shared/kernel/labels';
 // What each function reads of an item: the screen's items are the proposal's, numbered.
 type Valued = { values: { kind: string }[] };
 type Path = { path: string };
+const NOT_ASKED = 'FieldsNotAsked';
 // What the Review screen shows of a proposal (E5.1): its items numbered as the
 // CLI numbers them (foundry review list), the filters by technique, the
 // decision of each item with who took it and when, read from the journal
@@ -70,6 +71,19 @@ export function observedCallsText(label: Label, item: { observedCalls?: number |
 export function outsideContractFields(item: { notes?: (Path & { reason: string })[] }): string[] {
   return [...new Set((item.notes ?? []).filter(note => note.reason === 'OutsideContract')
     .map(note => fieldOf(note.path)))];
+}
+
+// The fields the query of an example of GraphQL did not ask for (notes
+// FieldsNotAsked), from the answer of the operation: policy.holder for
+// response.body.data.claim.policy.holder.
+export function fieldsNotAsked(item: { notes?: (Path & { reason: string })[] }): string[] {
+  return (item.notes ?? []).filter(note => note.reason === NOT_ASKED)
+    .map(note => note.path.replace(/^response\.body\.data\.[^.]+\./, ''));
+}
+
+// The notes said one by one, each about its field.
+export function notesOfOneField<Note extends { reason: string }>(notes: Note[]): Note[] {
+  return notes.filter(note => note.reason !== NOT_ASKED);
 }
 
 // The last name of a path: price for request.body.price, name for

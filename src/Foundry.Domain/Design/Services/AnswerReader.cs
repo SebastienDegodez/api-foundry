@@ -7,6 +7,13 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal sealed class AnswerReader(AnswerTypes types)
 {
+    /// <summary>The fields read of one answer, its objects times what is asked of them: a query and an answer are hostile together.</summary>
+    private const long MostRead = 1_000_000;
+
+    private const char Opening = '{';
+
+    internal static bool IsTooLarge(AskedSelection asked, ExampleValue answer) => (long)asked.Size() * answer.Json.Count(Opening) > MostRead;
+
     internal ReadAnswer? Read(string type, AskedSelection asked, ExampleValue answer)
     {
         if (!types.IsObject(type))

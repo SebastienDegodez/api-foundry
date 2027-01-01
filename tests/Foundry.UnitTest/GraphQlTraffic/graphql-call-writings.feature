@@ -199,6 +199,7 @@ Feature: Reconnaître un appel GraphQL quelle que soit son écriture
     Examples:
       | requête                                                       | reste                     | reçu                                              |
       | { party { name } }                                            |                           | {"party":{"name":"Ana"}}                          |
+      | { claim { number owner { name } } }                           |                           | {"claim":{"number":"1","owner":{"name":"Ana"}}}   |
       | { search { __typename } }                                     |                           | {"search":[{"__typename":"Person"},{"name":"x"}]} |
       | { party { __typename } }                                      |                           | {"party":{"__typename":"Claim"}}                  |
       | { party { __typename } }                                      |                           | {"party":{"__typename":12}}                       |

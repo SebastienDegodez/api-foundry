@@ -18,7 +18,8 @@ internal sealed record GraphQlTraffic(IReadOnlyList<GraphQlTraffic.Api> Apis, Co
     {
         var binder = new FlowBinder(Table);
         var bound = exchanges.ToLookup(exchange => binder.Of(exchange)?.Api);
-        return Apis.Select(api => new ApiTrafficCandidates(api.Contract.Api, api.Source, api.Owner, api.Document, api.Contract.CasesFor(Calls(bound[api.Contract.Api], asked))))
+        return Apis.Select(api => (Api: api, Cases: api.Contract.CasesFor(Calls(bound[api.Contract.Api], asked))))
+            .Select(found => new ApiTrafficCandidates(found.Api.Contract.Api, found.Api.Source, found.Api.Owner, found.Api.Document, found.Cases) { Notices = found.Api.Contract.NoticesOf(found.Cases) })
             .Where(candidates => candidates.Cases.Stream().Any());
     }
 

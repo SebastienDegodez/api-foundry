@@ -34,6 +34,8 @@ import {
   numbered,
   observedCallsText,
   originKinds,
+  fieldsNotAsked,
+  notesOfOneField,
   outsideContractFields,
   shown,
   techniqueFilters,
@@ -613,7 +615,10 @@ export const useReviewViewModel = ({
               text: label('ui.review.valueFrom', group.fields.join(', '), label(`ui.origin.kind.${group.kind}`)),
               tone: ''
             })),
-            ...selected.notes.map((note, index) => ({
+            ...(fieldsNotAsked(selected).length > 0
+              ? [{ key: 'notAsked', code: null, text: `${fieldsNotAsked(selected).join(', ')}: ${label('ui.note.FieldsNotAsked')}`, tone: 'note' }]
+              : []),
+            ...notesOfOneField(selected.notes).map((note, index) => ({
               key: `note ${index}`, code: null, text: `${fieldOf(note.path)}: ${label(`ui.note.${note.reason}`)}`, tone: 'note'
             })),
             ...(selected.scenario
