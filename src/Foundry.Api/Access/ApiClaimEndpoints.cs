@@ -28,9 +28,9 @@ internal static class ApiClaimEndpoints
     private static void MapMine(RouteGroupBuilder mine)
     {
         mine.MapGet("", async (string? api, HttpContext context, CallerTeamSpace spaces, RetrieveApiClaimUseCase retrieve, CancellationToken cancellationToken) =>
-            await retrieve.HandleAsync(new RetrieveApiClaimQuery(spaces.Of(context), Named(api)), cancellationToken));
+            await retrieve.HandleAsync(new RetrieveApiClaimQuery(spaces.Of(context), Named(MalformedRequestException.Required(api, "api"))), cancellationToken));
         mine.MapGet("/closed", async (string? api, Paging paging, ListClosedApiClaimsUseCase list, CancellationToken cancellationToken) =>
-            paging.Of(await list.HandleAsync(new ListClosedApiClaimsQuery(Named(api)), cancellationToken), answer => answer.Claims, (answer, rows) => answer with { Claims = rows }));
+            paging.Of(await list.HandleAsync(new ListClosedApiClaimsQuery(Named(MalformedRequestException.Required(api, "api"))), cancellationToken), answer => answer.Claims, (answer, rows) => answer with { Claims = rows }));
         mine.MapPost("", async (ApiClaimBody? body, HttpContext context, CallerTeamSpace spaces, ClaimApiUseCase claim, RetrieveApiClaimUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var (space, api) = (spaces.Of(context), Named(body?.Api));
