@@ -33,4 +33,9 @@ describe('the changes of contracts agents propose', () => {
     const [row] = evolutionRows(label, [{ ...evolution, changes: [...evolution.changes, { line: 40, lines: [] }] }]);
     expect([row?.read, row?.changes.map(change => change.from)]).toEqual(['Read the 2 changes', ['From line 11', 'From line 40']]);
   });
+
+  it('show the characters that would make a text read otherwise than it is', () => {
+    const [row] = evolutionRows(label, [{ ...evolution, reason: 'safe\u202Eevil', changes: [{ line: 1, lines: [{ kind: 'ADDED', text: 'admin\u200B: \u2066no' }] }] }]);
+    expect([row?.reason, row?.changes[0]?.lines[0]?.text]).toEqual(['safe[U+202E]evil', '+ admin[U+200B]: [U+2066]no']);
+  });
 });

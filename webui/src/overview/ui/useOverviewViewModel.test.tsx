@@ -132,7 +132,7 @@ describe('useOverviewViewModel', () => {
     const evolution = { id: 'e1', api: 'acme-payments', version: '2.3.0', proposedAt: '2027-01-12T09:00:00Z', teamSpace: 'checkout-team', person: 'Karim',
       agent: 'claude-code', reason: 'double debits', changes: [] };
     const said = { 'ui.overview.contractEvolutions': 'Changes agents propose', 'ui.overview.contractEvolutions.intro': 'Nothing changed yet.',
-      'ui.overview.contractEvolutions.unavailable': 'Not read this time.', 'ui.overview.evolutions.one': '1 change to read' };
+      'ui.overview.contractEvolutions.unavailable': 'Not read this time.', 'ui.overview.waiting.nothing': 'Nothing is waiting.', 'ui.overview.evolutions.one': '1 change to read' };
     const findings = { ...NO_FINDINGS_READ, reading: 'complete' as const, audited: true };
     const [some, none, down] = [fakeFoundryApi({ contractEvolutions: async () => ({ evolutions: [evolution] }) }), fakeFoundryApi(),
       fakeFoundryApi({ contractEvolutions: async () => { throw new Error('down'); } })];
@@ -144,6 +144,9 @@ describe('useOverviewViewModel', () => {
     expect(one!.result.current.waiting.notes).toContain('1 change to read');
     await waitFor(() => expect(free!.result.current.contractEvolutions).toBeNull());
     await waitFor(() => expect(unread!.result.current.contractEvolutions).toMatchObject({ rows: [], unavailable: 'Not read this time.' }));
+    // A list that was not read may hold some: the page never says then that nothing waits.
+    expect(free!.result.current.waiting.title).toBe('Nothing is waiting.');
+    expect(unread!.result.current.waiting.title).not.toBe('Nothing is waiting.');
   });
 
   it('shows empty states, never an invented figure, when nothing answers', async () => {
