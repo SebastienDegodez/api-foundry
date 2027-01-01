@@ -2658,7 +2658,7 @@ paths:
                 withdrawable: false
                 claim: null
         "400":
-          description: "TeamSpaceNotChosen. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
+          description: "TeamSpaceNotChosen. MalformedRequest: a parameter the call needs is left out or blank, and the parameters name it. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
             application/problem+json:
               schema:
@@ -2667,10 +2667,10 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TeamSpaceNotChosen", "TextTooLong", "ListTooLong"]
+                        enum: ["TeamSpaceNotChosen", "MalformedRequest", "TextTooLong", "ListTooLong"]
                         type: string
                         description: "Why the call is refused"
-              example: {title: "Bad Request", status: 400, detail: "choose your team space with the Foundry-Team-Space header", reason: "TeamSpaceNotChosen", parameters: ["Foundry-Team-Space"]}
+              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for api", reason: "MalformedRequest", parameters: ["api"]}
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":

@@ -158,6 +158,19 @@ public sealed class ApiClaimsApiTest : IDisposable
         Assert.Equal((HttpStatusCode.NotFound, "ApiClaimNotWaiting"), (unreadable, Proposals.Refusal(gone)));
     }
 
+    [Theory]
+    [InlineData(Mine)]
+    [InlineData(Mine + "/closed")]
+    public async Task A_reading_route_that_is_about_one_API_names_it_when_it_is_left_out(string route)
+    {
+        await using var replica = await StartedAsync("file");
+
+        var (status, refusal) = await replica.AsAsync("claire", HttpMethod.Get, route);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest", "api"),
+            (status, Proposals.Refusal(refusal), refusal.GetProperty("parameters").EnumerateArray().Single().GetString()));
+    }
+
     [Fact]
     public async Task A_line_nobody_can_read_stops_the_claims_and_leaves_the_assignments()
     {

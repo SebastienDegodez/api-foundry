@@ -6,6 +6,7 @@ using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
@@ -42,6 +43,8 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-api-deletions-").FullName;
     private readonly Dictionary<string, ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
+
+    private bool silent;
 
     internal CatalogueOfTheModules(IUserAuthorization reader, string teamBindings = "paiements=acme/paiements-api", Action<IServiceCollection>? doubles = null)
     {
@@ -102,6 +105,9 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     internal void Holds(string api, string version, string repository) =>
         imported[api] = new ImportedApi(ApiIdentity.Of(api, version), [new RepositoryName(Forge.GitHub, repository)], []) { ImportedAt = Clock.Now };
 
+    internal void HoldsRest(string api, string version, string repository, ContractDocument contract) =>
+        HoldsOf(ImportedApiProtocol.Rest, api, version, repository, contract);
+
     internal void HoldsEvents(string api, string version, string repository, ContractDocument contract) =>
         HoldsOf(ImportedApiProtocol.Events, api, version, repository, contract);
 
@@ -118,7 +124,16 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
         contracts[ApiIdentity.Of(api, version)] = contract;
     }
 
+    /// <summary>The labels of the Microcks metadata of this API it holds.</summary>
+    internal void Labels(string api, params string[] labels) =>
+        imported[api] = new ImportedApi(imported[api].Api, imported[api].Repositories, labels) { ImportedAt = imported[api].ImportedAt, Protocol = imported[api].Protocol };
+
     internal void Loses(string api) => imported.Remove(api);
+
+    /// <summary>Microcks no longer answers: nothing is read there any more.</summary>
+    internal void FallsSilent() => silent = true;
+
+    private Dictionary<string, ImportedApi> Answered() => silent ? throw new MicrocksUnavailableException() : imported;
 
     internal async Task ReadsMicrocksAsync(int times)
     {
@@ -130,14 +145,15 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     }
 
     ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ImportedApisAsync(CancellationToken cancellationToken) =>
-        new([.. imported.Values.Where(api => api.Protocol == ImportedApiProtocol.Rest)]);
+        new([.. Answered().Values.Where(api => api.Protocol == ImportedApiProtocol.Rest)]);
 
     ValueTask<ContractDocument?> IMicrocksContractsGateway.ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         contracts.TryGetValue(api, out var contract) ? new(contract) : ((IMicrocksContractsGateway)this).ContractOfAsync(api, cancellationToken);
 
-    ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ServedApisAsync(CancellationToken cancellationToken) => new([.. imported.Values]);
+    ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ServedApisAsync(CancellationToken cancellationToken) => new([.. Answered().Values]);
 
-    ValueTask<ContractDocument?> IMicrocksContractsGateway.ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => new(new ContractDocument("openapi.yaml", $$"""
+    ValueTask<ContractDocument?> IMicrocksContractsGateway.ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        new(contracts.GetValueOrDefault(api) ?? new ContractDocument("openapi.yaml", $$"""
         openapi: 3.0.3
         info: { title: {{api.Name.Value}}, version: {{api.Version.Value}} }
         paths:
@@ -148,7 +164,7 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     Task<PartnerCompanies> IPartnerCompaniesGateway.ReadAsync(CancellationToken cancellationToken) => new PartnersOf([.. Companies.Values]).ReadAsync(cancellationToken);
 
     ValueTask<MicrocksService?> IMicrocksServicesGateway.ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        new(new MicrocksService(api.Name.Value, new Uri("https://microcks.example/#/tests/create")));
+        new(Answered().ContainsKey(api.Name.Value) ? new MicrocksService(api.Name.Value, new Uri("https://microcks.example/#/tests/create")) : null);
 
     Task<ForgeRepository?> IPipelineRepositories.FindAsync(RepositoryName repository, CancellationToken cancellationToken)
     {

@@ -97,7 +97,7 @@ public static class ContractAuditsModule
                 new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())),
             provider.GetRequiredService<IDesignContractOwners>(), provider.GetRequiredService<IDeclaredRepositories>(), provider.GetRequiredService<IPrimarySources>()));
         services.TryAddSingleton<IAuditContractsSources, AuditContractSourceReader>();
-        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddTeamContracts();
         services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
         services.TryAddSingleton<ITeamRepositoryBindings, TeamRepositoryBindings>();
         services.TryAddSingleton<AuditContractsUseCase>();
