@@ -27,6 +27,7 @@ internal sealed class InMemoryContractChangeJournal : IContractChangeJournalGate
 
     public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Record(teamSpaceId, delivered);
         return ValueTask.CompletedTask;
     }

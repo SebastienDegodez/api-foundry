@@ -2296,17 +2296,28 @@ paths:
                       "ui.overview.consumerNotices.subscribed": "{0}, which {1} is subscribed to,",
                       "ui.overview.consumerNotices.unavailable": "The notices to consumers could not be read this time: open the Overview again later.",
                       "ui.overview.contractEvolutions": "Changes agents propose",
+                      "ui.overview.contractEvolutions.accept": "Accept and open the pull request",
+                      "ui.overview.contractEvolutions.acceptedBy": "Accepted by {0}, of {1}, on {2} at {3}",
                       "ui.overview.contractEvolutions.by": "{0}, of {1}, with {2}",
+                      "ui.overview.contractEvolutions.decided.many": "{0} changes already decided",
+                      "ui.overview.contractEvolutions.decided.one": "1 change already decided",
                       "ui.overview.contractEvolutions.fromLine": "From line {0}",
-                      "ui.overview.contractEvolutions.intro": "An agent needs something the contract of one of your APIs does not have. Proposing it changed neither the contract nor its mock.",
+                      "ui.overview.contractEvolutions.intro": "An agent needs something the contract of one of your APIs does not have. Accepting opens a pull request on its repository: the contract changes once it is merged.",
+                      "ui.overview.contractEvolutions.pullRequest": "Read the pull request",
                       "ui.overview.contractEvolutions.read.many": "Read the {0} changes",
                       "ui.overview.contractEvolutions.read.one": "Read the change",
+                      "ui.overview.contractEvolutions.reject": "Reject",
+                      "ui.overview.contractEvolutions.reject.confirm": "Reject this change",
+                      "ui.overview.contractEvolutions.reject.reason": "Why, for your team only",
+                      "ui.overview.contractEvolutions.rejectedBy": "Rejected by {0}, of {1}, on {2} at {3}",
+                      "ui.overview.contractEvolutions.rejection": "Reason: {0}",
                       "ui.overview.contractEvolutions.unavailable": "The changes agents propose could not be read this time: open the Overview again later.",
                       "ui.overview.contracts.many": "{0} proposed contracts to decide",
                       "ui.overview.contracts.one": "1 proposed contract to decide",
                       "ui.overview.deliveredExamples": "Delivered examples",
                       "ui.overview.deliveries": "Deliveries",
                       "ui.overview.deliveries.kind.correction": "contract correction",
+                      "ui.overview.deliveries.kind.evolution": "contract change another team asked for",
                       "ui.overview.deliveries.kind.examples": "examples",
                       "ui.overview.deliveries.kind.update": "contract update",
                       "ui.overview.deliveries.merged": "Merged automatically",
@@ -2371,6 +2382,13 @@ paths:
                       "ui.overview.proposedContracts.rejectedBy": "rejected by {0} on {1} at {2}",
                       "ui.overview.proposedContracts.required": "required",
                       "ui.overview.proposedContracts.unavailable": "The proposed contracts could not be read this time: open the Overview again later.",
+                      "ui.overview.sentEvolutions": "Changes your agents asked for",
+                      "ui.overview.sentEvolutions.by": "{0}, with {1}",
+                      "ui.overview.sentEvolutions.inReview": "In review",
+                      "ui.overview.sentEvolutions.intro": "What became of the contract changes your agents proposed to the teams that own the APIs.",
+                      "ui.overview.sentEvolutions.pullRequestOpened": "Accepted: the contract changes once the pull request is merged",
+                      "ui.overview.sentEvolutions.rejected": "Rejected",
+                      "ui.overview.sentEvolutions.unavailable": "The changes your agents asked for could not be read this time: open the Overview again later.",
                       "ui.overview.subtitle": "What is waiting for {0}",
                       "ui.overview.subtitle.team": "What is waiting for your team",
                       "ui.overview.waiting.nothing": "Nothing is waiting: no finding to handle, no example to review.",
@@ -4673,6 +4691,130 @@ paths:
                               - {kind: ADDED, text: '          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]'}
                               - {kind: UNCHANGED, text: '        amount:'}
                               - {kind: UNCHANGED, text: '          type: integer'}
+                        state: inReview
+                        decidedBy: null
+                        decidedByTeamSpace: null
+                        decidedAt: null
+                        pullRequest: null
+                        rejectionReason: null
+  /api/contract-evolutions/sent:
+    get:
+      operationId: sentEvolutions
+      summary: What became of the changes of contracts the agents of the team space proposed (FR-204). One example, one in review and one accepted.
+      responses:
+        '200':
+          description: The changes proposed, the most recent first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SentEvolutions'
+              examples:
+                evolutions:
+                  value:
+                    evolutions:
+                      - id: 1b2c3d4e5f60718293a4b5c6d7e8f9011b2c3d4e5f60718293a4b5c6d7e8f901
+                        api: acme-shipping
+                        version: 1.4.0
+                        proposedAt: '2027-01-11T15:30:00Z'
+                        person: Karim
+                        agent: claude-code
+                        reason: the order page has to show the carrier
+                        state: inReview
+                        pullRequest: null
+                      - id: 2c3d4e5f60718293a4b5c6d7e8f9011b2c3d4e5f60718293a4b5c6d7e8f9011b
+                        api: acme-orders
+                        version: 3.0.1
+                        proposedAt: '2027-01-08T10:05:00Z'
+                        person: Karim
+                        agent: claude-code
+                        reason: a customer may pay an order in two payments
+                        state: pullRequestOpened
+                        pullRequest: https://github.com/acme-orders/orders-api-contracts/pull/12
+  /api/contract-evolutions/{id}/accept:
+    post:
+      operationId: acceptContractEvolution
+      summary: 'Accepts a change an agent proposes: opens its pull request and answers it as it now is (FR-204).'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            accepted:
+              value: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+      responses:
+        '200':
+          description: The change, as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEvolution'
+              examples:
+                accepted:
+                  value:
+                    id: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+                    api: acme-payments
+                    version: 2.3.0
+                    proposedAt: '2027-01-12T09:00:00Z'
+                    teamSpace: checkout-team
+                    person: Karim
+                    agent: claude-code
+                    reason: checkout has to refund the double debits
+                    changes: []
+                    state: pullRequestOpened
+                    decidedBy: Inès
+                    decidedByTeamSpace: payments-team
+                    decidedAt: '2027-01-12T14:20:00Z'
+                    pullRequest: https://github.com/acme-payments/payments-api-contracts/pull/42
+                    rejectionReason: null
+  /api/contract-evolutions/{id}/reject:
+    post:
+      operationId: rejectContractEvolution
+      summary: Rejects a change an agent proposes, with a reason if any (FR-204).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            rejected:
+              value: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string}
+            examples:
+              rejected:
+                value: {reason: another API does it}
+      responses:
+        '200':
+          description: The change, as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEvolution'
+              examples:
+                rejected:
+                  value:
+                    id: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+                    api: acme-payments
+                    version: 2.3.0
+                    proposedAt: '2027-01-12T09:00:00Z'
+                    teamSpace: checkout-team
+                    person: Karim
+                    agent: claude-code
+                    reason: checkout has to refund the double debits
+                    changes: []
+                    state: rejected
+                    decidedBy: Inès
+                    decidedByTeamSpace: payments-team
+                    decidedAt: '2027-01-12T14:25:00Z'
+                    pullRequest: null
+                    rejectionReason: another API does it
   /api/proposed-contracts:
     get:
       operationId: proposedContracts
@@ -13968,33 +14110,59 @@ components:
       properties:
         evolutions:
           type: array
+          items: {$ref: '#/components/schemas/ContractEvolution'}
+    ContractEvolution:
+      type: object
+      required: [id, api, version, proposedAt, teamSpace, person, agent, reason, changes, state, decidedBy, decidedByTeamSpace, decidedAt, pullRequest, rejectionReason]
+      properties:
+        id: {type: string}
+        api: {type: string}
+        version: {type: string}
+        proposedAt: {type: string, format: date-time}
+        teamSpace: {type: string}
+        person: {type: string}
+        agent: {type: string}
+        reason: {type: string}
+        changes:
+          type: array
           items:
             type: object
-            required: [id, api, version, proposedAt, teamSpace, person, agent, reason, changes]
+            required: [line, lines]
+            properties:
+              line: {type: integer}
+              lines:
+                type: array
+                items:
+                  type: object
+                  required: [kind, text]
+                  properties:
+                    kind: {type: string, enum: [UNCHANGED, REMOVED, ADDED]}
+                    text: {type: string}
+        state: {type: string, enum: [inReview, pullRequestOpened, rejected]}
+        decidedBy: {type: string, nullable: true}
+        decidedByTeamSpace: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        pullRequest: {type: string, nullable: true}
+        rejectionReason: {type: string, nullable: true}
+    SentEvolutions:
+      type: object
+      required: [evolutions]
+      properties:
+        evolutions:
+          type: array
+          items:
+            type: object
+            required: [id, api, version, proposedAt, person, agent, reason, state, pullRequest]
             properties:
               id: {type: string}
               api: {type: string}
               version: {type: string}
               proposedAt: {type: string, format: date-time}
-              teamSpace: {type: string}
               person: {type: string}
               agent: {type: string}
               reason: {type: string}
-              changes:
-                type: array
-                items:
-                  type: object
-                  required: [line, lines]
-                  properties:
-                    line: {type: integer}
-                    lines:
-                      type: array
-                      items:
-                        type: object
-                        required: [kind, text]
-                        properties:
-                          kind: {type: string, enum: [UNCHANGED, REMOVED, ADDED]}
-                          text: {type: string}
+              state: {type: string, enum: [inReview, pullRequestOpened, rejected]}
+              pullRequest: {type: string, nullable: true}
     ProposedContracts:
       type: object
       required: [contracts]

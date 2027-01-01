@@ -277,6 +277,19 @@ describe('the Review resources of the HTTP adapter', () => {
     expect([sent.url, sent.method]).toEqual(['http://foundry/api/contract-evolutions', undefined]);
   });
 
+  it('accepts such a change with a bodiless POST, and rejects one with its reason, if any, as JSON (#551)', async () => {
+    const accepted = await asked(api => api.acceptContractEvolution('a b/c'));
+    expect(accepted).toMatchObject({ url: 'http://foundry/api/contract-evolutions/a%20b%2Fc/accept', method: 'POST', json: undefined });
+    const rejected = await asked(api => api.rejectContractEvolution('e1', 'another API does it'));
+    expect(rejected).toMatchObject({ url: 'http://foundry/api/contract-evolutions/e1/reject', method: 'POST', json: { reason: 'another API does it' } });
+    expect((await asked(api => api.rejectContractEvolution('e1', ''))).json).toEqual({});
+  });
+
+  it('lists the changes the agents of the team space proposed with a GET (#551)', async () => {
+    const sent = await asked(api => api.sentEvolutions());
+    expect([sent.url, sent.method]).toEqual(['http://foundry/api/contract-evolutions/sent', undefined]);
+  });
+
   it('accepts a proposed contract with a bodiless POST, and rejects one with its reason, if any, as JSON', async () => {
     const accepted = await asked(api => api.acceptProposedContract('c1'));
     expect(accepted).toMatchObject({ url: 'http://foundry/api/proposed-contracts/c1/accept', method: 'POST', json: undefined });

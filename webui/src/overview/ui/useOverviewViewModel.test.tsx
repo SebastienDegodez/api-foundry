@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal, type ProposalCoverage, type ProposedContractEntry } from '../../shared/kernel/foundry';
-import { aProposedContract, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { FoundryRefusal, type ContractChange, type ContractEvolution, type ProposalCoverage, type ProposedContractEntry } from '../../shared/kernel/foundry';
+import { aContractEvolution, aProposedContract, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { NO_FINDINGS_READ } from '../application/waiting';
 import { useOverviewViewModel, type OverviewViewModelInput } from './useOverviewViewModel';
 
@@ -129,8 +129,7 @@ describe('useOverviewViewModel', () => {
   });
 
   it('shows the changes of contracts agents propose, only when there are some or when they could not be read (#550)', async () => {
-    const evolution = { id: 'e1', api: 'acme-payments', version: '2.3.0', proposedAt: '2027-01-12T09:00:00Z', teamSpace: 'checkout-team', person: 'Karim',
-      agent: 'claude-code', reason: 'double debits', changes: [] };
+    const evolution = aContractEvolution();
     const said = { 'ui.overview.contractEvolutions': 'Changes agents propose', 'ui.overview.contractEvolutions.intro': 'Nothing changed yet.',
       'ui.overview.contractEvolutions.unavailable': 'Not read this time.', 'ui.overview.waiting.nothing': 'Nothing is waiting.', 'ui.overview.evolutions.one': '1 change to read' };
     const findings = { ...NO_FINDINGS_READ, reading: 'complete' as const, audited: true };
@@ -139,14 +138,119 @@ describe('useOverviewViewModel', () => {
     const [one, free, unread] = [some, none, down].map(api => renderHook(() => useOverview({ api, labels: said, language: 'en', findings })));
     // Nothing is said before the answer: neither a list nor a failure.
     expect(unread!.result.current.contractEvolutions).toBeNull();
-    await waitFor(() => expect(one!.result.current.contractEvolutions?.rows.map(row => row.reason)).toEqual(['double debits']));
+    await waitFor(() => expect(one!.result.current.contractEvolutions?.waiting.map(row => row.reason)).toEqual(['double debits']));
     expect(one!.result.current.contractEvolutions).toMatchObject({ title: 'Changes agents propose', intro: 'Nothing changed yet.', unavailable: null });
     expect(one!.result.current.waiting.notes).toContain('1 change to read');
     await waitFor(() => expect(free!.result.current.contractEvolutions).toBeNull());
-    await waitFor(() => expect(unread!.result.current.contractEvolutions).toMatchObject({ rows: [], unavailable: 'Not read this time.' }));
+    await waitFor(() => expect(unread!.result.current.contractEvolutions).toMatchObject({ waiting: [], unavailable: 'Not read this time.' }));
     // A list that was not read may hold some: the page never says then that nothing waits.
     expect(free!.result.current.waiting.title).toBe('Nothing is waiting.');
     expect(unread!.result.current.waiting.title).not.toBe('Nothing is waiting.');
+  });
+
+  describe('a change of a contract an agent proposes (#551)', () => {
+    const said = {
+      'ui.overview.evolutions.one': '1 change to read', 'ui.overview.contractEvolutions.decided.one': 'One already decided',
+      'ui.overview.contractEvolutions.decided.many': '{0} already decided', 'ui.overview.contractEvolutions.acceptedBy': 'Accepted by {0}',
+      'ui.overview.contractEvolutions.rejectedBy': 'Rejected by {0}', 'ui.refusal.EvolutionOutdated': 'The contract changed.',
+      'ui.overview.sentEvolutions': 'Asked', 'ui.overview.sentEvolutions.intro': 'What became of them.',
+      'ui.overview.sentEvolutions.unavailable': 'Asked ones not read.', 'ui.overview.sentEvolutions.inReview': 'In review',
+      'ui.overview.sentEvolutions.pullRequestOpened': 'Accepted'
+    };
+    const findings = { ...NO_FINDINGS_READ, reading: 'complete' as const, audited: true };
+    const decided = { decidedBy: 'Inès', decidedByTeamSpace: 'payments-team', decidedAt: '2027-01-12T14:20:00Z' };
+    const accepted: ContractEvolution = { ...aContractEvolution(), ...decided, state: 'pullRequestOpened', pullRequest: 'https://github.com/payments/apis/pull/42' };
+    const rejected: ContractEvolution = { ...aContractEvolution(), ...decided, id: 'e2', state: 'rejected' };
+
+    it('is accepted: nothing else is decided meanwhile, then the page says so, links its pull request and reads the deliveries again', async () => {
+      let answer: (evolution: ContractEvolution) => void = () => undefined;
+      let listed: ContractEvolution[] = [aContractEvolution(), { ...aContractEvolution(), id: 'e9' }];
+      const asked: string[] = [];
+      const api = fakeFoundryApi({
+        contractEvolutions: async () => ({ evolutions: listed }),
+        acceptContractEvolution: id => { asked.push(id); return new Promise(resolve => { answer = resolve; }); },
+        contractChanges: async () => ({ changes: listed[0]!.state === 'inReview' ? [] : [
+          { address: accepted.pullRequest!, file: 'apis/payments.yaml', change: 'evolution', openedAt: '2027-01-12T14:20:00Z' }] as ContractChange[] }),
+        sentEvolutions: async () => ({ evolutions: [listed[0]!] })
+      });
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: said, language: 'en', findings }));
+      await waitFor(() => expect(result.current.contractEvolutions?.waiting).toHaveLength(2));
+      expect(result.current.contractEvolutions).toMatchObject({ deciding: false, outcome: null, refusal: null, decided: null });
+      expect(result.current.sentEvolutions?.rows[0]?.state).toBe('In review');
+      act(() => result.current.contractEvolutions!.accept('e1'));
+      expect(result.current.contractEvolutions?.deciding).toBe(true);
+      listed = [accepted, listed[1]!];
+      await act(async () => answer(accepted));
+      await waitFor(() => expect(result.current.pullRequests.map(row => row.address)).toEqual(['https://github.com/payments/apis/pull/42']));
+      expect(asked).toEqual(['e1']);
+      expect(result.current.contractEvolutions).toMatchObject({
+        deciding: false, refusal: null, outcome: { text: 'Accepted by Inès', rejection: null, pullRequest: 'https://github.com/payments/apis/pull/42' }
+      });
+      expect(result.current.contractEvolutions?.waiting.map(row => row.key)).toEqual(['e9']);
+      expect(result.current.contractEvolutions?.decided).toMatchObject({ title: 'One already decided', rows: [{ key: 'e1' }] });
+      expect(result.current.sentEvolutions?.rows[0]?.state).toBe('Accepted');
+      expect(result.current.waiting.notes).toContain('1 change to read');
+      unmount();
+    });
+
+    it('is rejected with the reason given, and keeps its new state when the lists do not answer again', async () => {
+      const asked: string[][] = [];
+      let down = false;
+      const once = <T,>(answer: T) => async () => { if (down) { throw new Error('down'); } return answer; };
+      const api = fakeFoundryApi({
+        contractEvolutions: once({ evolutions: [{ ...aContractEvolution(), id: 'e2' }] }),
+        sentEvolutions: once({ evolutions: [rejected] }),
+        contractChanges: once({ changes: [{ address: 'https://github.com/payments/apis/pull/7', file: 'a.yaml', change: 'correction' }] as ContractChange[] }),
+        rejectContractEvolution: async (...parameters) => { asked.push(parameters); down = true; return rejected; }
+      });
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: said, language: 'en', findings }));
+      await waitFor(() => expect(result.current.contractEvolutions?.waiting).toHaveLength(1));
+      await act(async () => result.current.contractEvolutions!.reject('e2', 'another API does it'));
+      await waitFor(() => expect(result.current.contractEvolutions?.deciding).toBe(false));
+      expect(asked).toEqual([['e2', 'another API does it']]);
+      expect(result.current.contractEvolutions).toMatchObject({ waiting: [], decided: { rows: [{ key: 'e2' }] }, outcome: { text: 'Rejected by Inès' } });
+      expect(result.current.sentEvolutions?.rows).toHaveLength(1);
+      expect(result.current.pullRequests).toHaveLength(1);
+      unmount();
+    });
+
+    it('stays to decide when Foundry refuses, which the page says, until the next decision', async () => {
+      let refuse = true;
+      let reads = 0;
+      const api = fakeFoundryApi({
+        contractEvolutions: async () => { reads += 1;
+          // Meanwhile, another agent proposed one.
+          return { evolutions: [aContractEvolution(), rejected, { ...rejected, id: 'e3' }, ...(reads > 1 ? [{ ...aContractEvolution(), id: 'e9' }] : [])] };
+        },
+        acceptContractEvolution: async () => { if (refuse) { throw new FoundryRefusal('Le contrat a changé.', 'EvolutionOutdated', []); } return accepted; }
+      });
+      const { result, unmount } = renderHook(() => useOverview({ api, labels: said, language: 'en', findings }));
+      await waitFor(() => expect(result.current.contractEvolutions?.decided?.title).toBe('2 already decided'));
+      act(() => result.current.contractEvolutions!.accept('e1'));
+      await waitFor(() => expect(result.current.contractEvolutions?.refusal).toBe('The contract changed.'));
+      await waitFor(() => expect(result.current.contractEvolutions?.waiting.map(row => row.key)).toEqual(['e1', 'e9']));
+      expect(result.current.contractEvolutions).toMatchObject({ outcome: null, deciding: false });
+      refuse = false;
+      act(() => result.current.contractEvolutions!.accept('e1'));
+      expect(result.current.contractEvolutions?.refusal).toBeNull();
+      await waitFor(() => expect(result.current.contractEvolutions?.outcome?.text).toBe('Accepted by Inès'));
+      refuse = true;
+      act(() => result.current.contractEvolutions!.accept('e1'));
+      expect(result.current.contractEvolutions?.outcome).toBeNull();
+      await waitFor(() => expect(result.current.contractEvolutions?.refusal).toBe('The contract changed.'));
+      unmount();
+    });
+
+    it('is followed by the team whose agent asked for it, only when there are some or when they could not be read', async () => {
+      const [some, none, down] = [fakeFoundryApi({ sentEvolutions: async () => ({ evolutions: [accepted] }) }), fakeFoundryApi(),
+        fakeFoundryApi({ sentEvolutions: async () => { throw new Error('down'); } })];
+      const [one, free, unread] = [some, none, down].map(api => renderHook(() => useOverview({ api, labels: said, language: 'en', findings })));
+      expect(unread!.result.current.sentEvolutions).toBeNull();
+      await waitFor(() => expect(one!.result.current.sentEvolutions).toMatchObject({ title: 'Asked', intro: 'What became of them.', rows: [{ key: 'e1' }], unavailable: null }));
+      await waitFor(() => expect(unread!.result.current.sentEvolutions).toMatchObject({ rows: [], unavailable: 'Asked ones not read.' }));
+      await waitFor(() => expect(free!.result.current.waiting.notes).toEqual([]));
+      expect(free!.result.current.sentEvolutions).toBeNull();
+    });
   });
 
   it('shows empty states, never an invented figure, when nothing answers', async () => {

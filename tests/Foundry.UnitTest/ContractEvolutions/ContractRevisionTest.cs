@@ -46,9 +46,11 @@ public sealed class ContractRevisionTest
     public void A_passage_that_overlaps_itself_stands_more_than_once() =>
         Assert.Equal(1, Assert.Throws<EvolutionPassageAmbiguousException>(() => Revised("aaa", ("aa", "b"))).Edit);
 
-    [Fact]
-    public void What_hides_a_comment_is_no_passage() =>
-        Assert.Equal(1, Assert.Throws<EvolutionPassageNotFoundException>(() => new ContractWords("a # note", "a \0\0\0\0\0\0").RevisedBy([new ContractEdit("\0\0\0\0\0\0", "")])).Edit);
+    [Theory]
+    [InlineData("a # note", "a \0\0\0\0\0\0")]
+    [InlineData("# note", "\0\0\0\0\0\0")]
+    public void What_hides_a_comment_is_no_passage(string contract, string searched) =>
+        Assert.Equal(1, Assert.Throws<EvolutionPassageNotFoundException>(() => new ContractWords(contract, searched).RevisedBy([new ContractEdit("\0\0\0\0\0\0", "")])).Edit);
 
     [Theory]
     [InlineData("other-team", "Karim", "claude-code", "acme-payments", "why", "ab", "c")]

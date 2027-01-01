@@ -79,7 +79,23 @@ export type ContractEvolution = {
   reason: string;
   // Each passage, from this line of the contract on, with the lines around it.
   changes: { line: number; lines: CorrectionLine[] }[];
+  state: EvolutionState;
+  // Who decided, for which team space and when; null while in review.
+  decidedBy: string | null;
+  decidedByTeamSpace: string | null;
+  decidedAt: string | null;
+  // Once accepted.
+  pullRequest: string | null;
+  // Once rejected with a reason, and for the team space that rejected it alone.
+  rejectionReason: string | null;
 };
+
+export type EvolutionState = 'inReview' | 'pullRequestOpened' | 'rejected';
+
+// GET /api/contract-evolutions/sent: what became of those the agents of the team space proposed. A rejection tells no reason (NFR-02).
+export type SentEvolution = Pick<ContractEvolution, 'id' | 'api' | 'version' | 'proposedAt' | 'person' | 'agent' | 'reason' | 'state' | 'pullRequest'>;
+
+export type SentEvolutions = { evolutions: SentEvolution[] };
 
 export type ContractEvolutions = { evolutions: ContractEvolution[] };
 

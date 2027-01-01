@@ -23,6 +23,7 @@ using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.TeamContext;
+using Foundry.Domain.Proposal;
 
 namespace Foundry.Api.Shared;
 
@@ -170,6 +171,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ContractEvolutionRequest))]
 [JsonSerializable(typeof(ProposedEvolutionView))]
 [JsonSerializable(typeof(ContractEvolutionListView))]
+[JsonSerializable(typeof(SentEvolutionListView))]
 [JsonSerializable(typeof(ProposedContractView))]
 [JsonSerializable(typeof(ProposedContractRejection))]
 [JsonSerializable(typeof(OpenProposalsSummary))]
@@ -252,6 +254,7 @@ internal static class FoundryJson
             // The visibility of an API, as the body of its choice writes it: internal, public, private.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiVisibility>(JsonNamingPolicy.CamelCase));
             // How the mock of a partner stands, and the workflow of the sandbox repository: awaitingWorkflow, toMerge.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EvolutionState>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PartnerMockStanding>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             // What Foundry knows of a channel of an Events API: read, awaited, unreadable, undescribed, tooLarge.

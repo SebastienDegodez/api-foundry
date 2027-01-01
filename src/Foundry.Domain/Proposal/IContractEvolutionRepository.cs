@@ -10,4 +10,13 @@ public interface IContractEvolutionRepository
 
     /// <summary>The evolutions proposed for these APIs, whatever the team that proposes them.</summary>
     Task<IReadOnlyList<ContractEvolution>> AboutAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken);
+
+    /// <summary>The evolutions the agents of this team space proposed, whatever the API.</summary>
+    Task<IReadOnlyList<ContractEvolution>> ProposedByAsync(TeamSpaceId space, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Keeps the decision made on an evolution this repository gave; refused with <see cref="ProposalChangedMeanwhileException"/> when it was
+    /// decided meanwhile.
+    /// </summary>
+    Task SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken);
 }

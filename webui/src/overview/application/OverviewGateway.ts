@@ -1,5 +1,6 @@
 import type {
   ConsumerNotices,
+  ContractEvolution,
   ContractEvolutions,
   ContractChange,
   Decisions,
@@ -8,6 +9,7 @@ import type {
   ProposalCoverage,
   ProposedContract,
   ProposedContracts,
+  SentEvolutions,
   TeamPartnerDecisions
 } from '../../shared/kernel/foundry';
 
@@ -25,8 +27,11 @@ export interface OverviewGateway {
   deliveredExamples(): Promise<DeliveredExamples>;
   // The proposed contracts of the team space (FR-107): listed, read whole, then accepted or rejected once.
   proposedContracts(): Promise<ProposedContracts>;
-  // The changes agents propose of the contracts of the team's APIs (FR-204).
+  // The changes agents propose of the contracts of the team's APIs (FR-204), each accepted or rejected once; and those its own agents proposed.
   contractEvolutions(): Promise<ContractEvolutions>;
+  acceptContractEvolution(id: string): Promise<ContractEvolution>;
+  rejectContractEvolution(id: string, reason: string): Promise<ContractEvolution>;
+  sentEvolutions(): Promise<SentEvolutions>;
   proposedContract(id: string): Promise<ProposedContract>;
   acceptProposedContract(id: string): Promise<ProposedContract>;
   rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;
