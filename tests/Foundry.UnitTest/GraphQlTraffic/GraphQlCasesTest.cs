@@ -45,12 +45,12 @@ public sealed class GraphQlCasesTest
     /// <summary>The fields count by their place in the answer: those of a fragment on one type of several, those of a field asked twice, not one asked with arguments.</summary>
     [Theory]
     [InlineData("{ claim { number amount } }", """{ claim { owner { __typename ... on Person { name birthYear } } } }""", """{"claim":{"owner":{"__typename":"Person","name":"A","birthYear":1980}}}""", true)]
-    [InlineData("{ claim { number amount } }", "{ claim { status amount photo(size: 1) } }", """{"claim":{"status":"DECIDED","amount":1,"photo":"owner"}}""", false)]
+    [InlineData("{ claim { number amount } }", "{ claim { status amount photo(size: 1) } }", """{"claim":{"status":"DECIDED","amount":1,"photo":"p"}}""", false)]
     public async Task The_call_that_asks_for_the_most_places_gives_the_example(string first, string second, string data, bool isSecond)
     {
         var cases = await CasesAsync(ClaimsGraph.Schema().Content, (first, """{"claim":{"number":"1","amount":1}}"""), (second, data));
 
-        Assert.Equal(isSecond, Assert.Single(cases.Stream()).First.Response().Payload!.Body!.Json.Contains("owner", StringComparison.Ordinal));
+        Assert.Equal(isSecond, !Assert.Single(cases.Stream()).First.Response().Payload!.Body!.Json.Contains("number", StringComparison.Ordinal));
     }
 
     [Fact]
