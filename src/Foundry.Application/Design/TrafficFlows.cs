@@ -11,7 +11,7 @@ namespace Foundry.Application.Design;
 /// Microcks labels <see cref="Label"/>, <see cref="HostLabel"/> and <see cref="VersionLabel"/> and the lines of its
 /// <c>.foundry/mappings.yaml</c> that name it by its name and version. An API that declares a host or a version is bound
 /// by all its labels say, never by its name alone, which still counts beside the same name of another version. Another team's API is never a correspondence. A label or a mapping value
-/// longer than <see cref="Longest"/> characters names nothing; while Microcks does not answer, no label binds. Reads only:
+/// longer than <see cref="Longest"/> characters names nothing; while Microcks does not answer, no label binds, but for the traffic counts, which read its last reading. Reads only:
 /// the reads come through <see cref="TrafficReads"/>, holds no port.
 /// </summary>
 internal static class TrafficFlows

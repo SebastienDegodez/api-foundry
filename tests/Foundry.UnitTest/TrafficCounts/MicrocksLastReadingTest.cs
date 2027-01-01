@@ -83,6 +83,16 @@ public sealed class MicrocksLastReadingTest
     }
 
     [Fact]
+    public async Task Two_APIs_whose_names_and_versions_read_alike_keep_each_their_contract()
+    {
+        var (second, other) = (ApiIdentity.Of("payments", "21.0"), ApiIdentity.Of("payments2", "1.0"));
+        await lastReading.KeepContractAsync(second, new ContractDocument("payments.yaml", "payments"), Stop);
+        await lastReading.KeepContractAsync(other, new ContractDocument("payments2.yaml", "payments2"), Stop);
+
+        Assert.Equal("payments", (await lastReading.ContractOfAsync(second, Stop))?.Content);
+    }
+
+    [Fact]
     public async Task A_contract_kept_without_its_text_counts_as_never_read()
     {
         await KeepAsync();

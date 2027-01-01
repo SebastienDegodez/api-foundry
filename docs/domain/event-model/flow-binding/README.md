@@ -96,7 +96,7 @@ What identifies a call is its service, its host and its version (`FlowIdentity`)
 - An API that declares a host or a version still counts when Foundry tests whether a name is unique. When API Paiement 1.0 then declares nothing: the calls in `2.0.1`, in `1.0.0` or without `service.version` may be of either version, so they stay in the unmatched traffic. The team labels both versions, or a line of `mappings.yaml` binds the calls that remain.
 - **Never guessed.** When the labels of two APIs match a call, even one by its service alone and the other by its service and its host, the call stays in the unmatched traffic until a person decides: they correct a label, or add a line to `mappings.yaml`. That line names a service only: it binds every call of the service the labels leave.
 - Without `foundry-service-host` nor `foundry-service-version`, nothing changes: the name, then the label, then the line, whatever the host and the version. A blank label declares nothing; beside a host or a version, a label longer than 255 characters leaves the API bound by none of them.
-- While Microcks does not answer, what the labels ask for is unknown: an API the repository also holds is bound by its name alone until Microcks answers again.
+- While Microcks does not answer, what the labels ask for is unknown: an API the repository also holds is bound by its name alone until Microcks answers again. The [traffic counts](../traffic-counts/README.md) bind by the labels read last.
 - A call of an imported HAR file is matched by its path as before, whatever the labels say.
 
 The contract consolidated from the traffic of a flow ([Contract from traffic](../contract-from-traffic/README.md)) reads only its unmatched calls; it is refused when every call is bound.

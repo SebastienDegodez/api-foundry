@@ -45,7 +45,7 @@ Rules:
 
 ## Keep what Microcks holds
 
-Context: Test design. Trigger: `KeepMicrocksReading`, run first by the pass of the catalogue projection, one replica at a time, at start then every 10 minutes.
+Context: Test design. Trigger: `KeepMicrocksReading`, run last by the pass of the catalogue projection, one replica at a time, at start then every 10 minutes. An instance whose projection is switched off keeps none: it sums no counts either.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

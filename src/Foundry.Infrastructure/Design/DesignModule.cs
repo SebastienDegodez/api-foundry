@@ -308,6 +308,7 @@ public static class DesignModule
         services.TryAddSingleton(provider => new CountObservedTrafficUseCase(
             CountedSourcesOf(provider, configuration), provider.GetRequiredService<IObservedExchanges>(),
             provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<TimeProvider>()));
+        // The deleted APIs too: one restored while Microcks does not answer is counted again.
         services.TryAddSingleton(provider => new KeepMicrocksReadingUseCase(
             ContractsWithoutDeleted.WholeOf(provider.GetRequiredService<IMicrocksContractsGateway>()), provider.GetRequiredService<IMicrocksLastReadingGateway>()));
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
@@ -325,7 +326,7 @@ public static class DesignModule
     {
         var shown = provider.GetRequiredService<IMicrocksContractsGateway>();
         var microcks = MicrocksUrlOf(configuration) is null ? shown : new ContractsWithoutDeleted(
-            new MicrocksOrLastReading(ContractsWithoutDeleted.WholeOf(shown), provider.GetRequiredService<IMicrocksLastReadingGateway>()), provider.GetRequiredService<IDeletedApis>());
+            new MicrocksOrLastReading(shown, provider.GetRequiredService<IMicrocksLastReadingGateway>()), provider.GetRequiredService<IDeletedApis>());
         var owners = new OwnedApis(microcks, provider.GetRequiredService<ITeamHoldings>(), provider.GetRequiredService<IContractReaderGateway>());
         return new TrafficDesignSourceReader(
             new TeamContractSourcesReader(owners, microcks, provider.GetRequiredService<IDeclaredContractFiles>(), provider.GetRequiredService<ITeamRepositoryBindings>(),

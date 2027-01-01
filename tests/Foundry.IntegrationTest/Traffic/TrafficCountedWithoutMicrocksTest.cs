@@ -54,6 +54,20 @@ public sealed class TrafficCountedWithoutMicrocksTest : IDisposable
     }
 
     [Fact]
+    public async Task An_API_deleted_from_the_catalogue_is_still_read_so_that_it_is_counted_once_restored()
+    {
+        answers = false;
+        using (var replica = new CountsReplica(microcks.Address, volume.FullName, new ManualClock(Started)))
+        {
+            _ = replica.Client;
+            await DeleteAsync(replica.Services);
+        }
+
+        answers = true;
+        await ReadMicrocksOnceAsync();
+    }
+
+    [Fact]
     public async Task An_instance_Microcks_was_taken_from_counts_nothing_from_the_last_reading()
     {
         await ReadMicrocksOnceAsync();
