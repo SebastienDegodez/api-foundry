@@ -138,6 +138,17 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         await Host.ReadsMicrocksAsync(1);
     }
 
+    [Given(@"^« ([^»]+) » (\S+), (REST|GraphQL), interne, est de payments-team par son dépôt et porte dans Microcks le label « ([^»]+) »$")]
+    public Task LabelledInternalApiOfPayments(string api, string version, string type, string label)
+    {
+        labelled = (ApiIdentity.Of(api, version), type, label);
+        HoldsLabelled("acme/payments-api");
+        return Host.ReadsMicrocksAsync(1);
+    }
+
+    [Given("^Microcks ne répond plus$")]
+    public void MicrocksIsSilent() => Host.FallsSilent();
+
     [Given("^le catalogue connaît son équipe$")]
     public Task TheCatalogueKnows() => Host.ReadsMicrocksAsync(1);
 
@@ -149,9 +160,8 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         HoldsLabelled();
     }
 
-    private void HoldsLabelled()
+    private void HoldsLabelled(string from = "acme/shared-apis")
     {
-        const string from = "acme/shared-apis";
         var (api, type, label) = labelled;
         if (type == "REST")
         {
@@ -245,6 +255,9 @@ public sealed class PrivateApiTrafficSteps : IDisposable
 
     [Then("^les deux demandes sont refusées : Microcks n'a pas ce service$")]
     public void NoService() => Assert.Equal([typeof(MicrocksServiceNotFoundException), typeof(MicrocksServiceNotFoundException)], refusals.Select(refusal => refusal?.GetType()));
+
+    [Then("^les deux demandes sont refusées : Microcks ne répond pas$")]
+    public void NoAnswer() => Assert.Equal([typeof(MicrocksUnavailableException), typeof(MicrocksUnavailableException)], refusals.Select(refusal => refusal?.GetType()));
 
     [Then("^le test de « ([^»]+) » est proposé$")]
     public void TheTestIsProposed(string api)

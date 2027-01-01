@@ -190,3 +190,26 @@ Feature: Le trafic importé ne révèle pas une API privée
     When Karim liste les exemples tirés de ce flux, puis demande le contrat de « fraud-svc »
     Then aucune API n'a d'exemple
     And Foundry propose un contrat depuis le trafic de « fraud-svc »
+
+  @AC-02 @edge-case
+  Scenario: S19_Quand Microcks ne répond plus, le test Microcks d'un contrat du même nom est refusé comme un autre
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par affectation d'un administrateur
+    And le dépôt de orders-team porte les contrats de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    And un fichier HAR importé dans orders-team appelle « GET /scores »
+    And Microcks ne répond plus
+    When Karim demande le test Microcks de « GET /scores » pour « Fraud Scoring API » 1.0.0, puis pour « Unknown API » 1.0.0
+    Then les deux demandes sont refusées : Microcks ne répond pas
+
+  @AC-03 @edge-case
+  Scenario Outline: S20_Les labels d'une API interne se lisent toujours sur un contrat du même nom
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, <type>, interne, est de payments-team par son dépôt et porte dans Microcks le label « foundry-service-name=fraud-svc »
+    And le dépôt de orders-team porte les contrats <type> de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    When Karim liste les flux de ses API
+    Then le label « fraud-svc » rattache les flux à « Fraud Scoring API »
+
+    Examples:
+      | type    |
+      | REST    |
+      | GraphQL |
