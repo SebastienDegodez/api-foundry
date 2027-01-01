@@ -29,7 +29,7 @@ namespace Foundry.UnitTest.ContractEvolutions;
 [Binding]
 [Scope(Tag = "contract-evolution-review")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed class ContractEvolutionReviewSteps
+public sealed class ContractEvolutionReviewSteps : IDisposable
 {
     private static readonly TeamSpaceId Owner = new("payments-team");
     private static readonly TeamSpaceId Checkout = new("checkout-team");
@@ -47,6 +47,8 @@ public sealed class ContractEvolutionReviewSteps
     private readonly List<EvolutionId> proposed = [];
     private bool bound = true;
     private Exception? refusal;
+
+    private readonly CancellationTokenSource page = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -137,6 +139,14 @@ public sealed class ContractEvolutionReviewSteps
         kept.Full = false;
     }
 
+    public void Dispose() => page.Dispose();
+
+    [Given(@"^Inès ferme la page au moment où GitHub ouvre la pull request$")]
+    public void ThePageCloses() => forge.Opening = page.Cancel;
+
+    [Given(@"^le fichier du dépôt commence par une marque d'encodage$")]
+    public void AByteOrderMark() => TheFileChanged("openapi:", "\uFEFFopenapi:");
+
     [Given(@"^le dépôt a déjà la branche du changement, sans pull request$")]
     public void TheBranchAlone() => forge.BranchAlone = true;
 
@@ -155,6 +165,9 @@ public sealed class ContractEvolutionReviewSteps
 
     [When(@"^Inès, de payments-team, (accepte|rejette) une proposition qui n'existe pas$")]
     public Task InesDecidesNothing(string action) => DecideAsync(action, new EvolutionId(new string('0', 64)), Owner, SignedInUser.MemberOf(Owner.Value));
+
+    [When(@"^Léa, qui se dit de payments-team, accepte une proposition qui n'existe pas$")]
+    public Task LeaDecidesNothing() => DecideAsync("accepte", new EvolutionId(new string('0', 64)), Owner, SignedInUser.MemberOf("orders-team"));
 
     [When(@"^Paul, de checkout-team, (accepte|rejette) la proposition$")]
     public Task PaulDecides(string action) => DecideAsync(action, proposed[0], Checkout, SignedInUser.MemberOf(Checkout.Value));
@@ -184,6 +197,10 @@ public sealed class ContractEvolutionReviewSteps
     [When(@"^Paul, de checkout-team, demande les propositions envoyées par orders-team$")]
     public async Task HeAsksThoseOfAnotherTeam() => refusal = await Record.ExceptionAsync(() => new ListSentEvolutionsUseCase(kept, SignedInUser.MemberOf(Checkout.Value))
         .HandleAsync(new ListSentEvolutionsQuery(new TeamSpaceId("orders-team")), Token));
+
+    [When(@"^Paul, de checkout-team, demande où en est une proposition d'orders-team$")]
+    public async Task HeAsksForOneOfAnotherTeam() => refusal = await Record.ExceptionAsync(() => new RetrieveSentEvolutionUseCase(kept, SignedInUser.MemberOf(Checkout.Value))
+        .HandleAsync(new RetrieveSentEvolutionQuery(new TeamSpaceId("orders-team"), proposed[0]), Token));
 
     [Then(@"^une pull request est ouverte sur payments/apis, depuis main, avec « (\S+) » :$")]
     public void OnePullRequest(string path, string text)
@@ -215,6 +232,13 @@ public sealed class ContractEvolutionReviewSteps
         var before = repository.Files[0].Text.Split("\r\n");
         before[4] = "reasons: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]";
         Assert.Equal(string.Join("\r\n", before), Assert.Single(Assert.Single(forge.Opened).Files()).Content);
+    }
+
+    [Then(@"^le fichier de la pull request commence encore par cette marque$")]
+    public void TheMarkStays()
+    {
+        Assert.Null(refusal);
+        Assert.StartsWith("\uFEFFopenapi:", Assert.Single(Assert.Single(forge.Opened).Files()).Content, StringComparison.Ordinal);
     }
 
     [Then(@"^aucune pull request n'est ouverte$")]
@@ -344,7 +368,7 @@ public sealed class ContractEvolutionReviewSteps
         var contracts = new RepositoryEvolvedContracts(ownership, repository, repository, Identities());
         refusal = await Record.ExceptionAsync(() => action == "accepte"
             ? new AcceptContractEvolutionUseCase(contracts, kept, Sources(user), new MessagesContractEvolutionWording(), forge,
-                new ContractChangeJournal(journal, clock, TraceDoubles.SilentContractChangeLog(), events)).HandleAsync(new AcceptContractEvolutionCommand(space, id, reviewer), Token)
+                new ContractChangeJournal(journal, clock, TraceDoubles.SilentContractChangeLog(), events)).HandleAsync(new AcceptContractEvolutionCommand(space, id, reviewer), page.Token)
             : new RejectContractEvolutionUseCase(ownership, kept, clock, user).HandleAsync(new RejectContractEvolutionCommand(space, id, reviewer, new DecisionReason(reason)), Token));
     }
 
@@ -415,6 +439,7 @@ public sealed class ContractEvolutionReviewSteps
 
         public Task SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (Full)
             {
                 throw new IOException("the disk is full");
@@ -435,8 +460,12 @@ public sealed class ContractEvolutionReviewSteps
 
         public bool BranchAlone { get; set; }
 
+        public Action Opening { get; set; } = () => { };
+
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
+            Opening();
+            cancellationToken.ThrowIfCancellationRequested();
             if (BranchAlone || Opened.Exists(former => former.Branch() == delivery.Branch()))
             {
                 throw new PullRequestBranchExistsException(delivery.Branch());

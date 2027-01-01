@@ -88,6 +88,8 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
     Then la décision est refusée : « EvolutionReservedToOwnerTeam »
     When Inès, de payments-team, rejette une proposition qui n'existe pas
     Then la décision est refusée : « EvolutionReservedToOwnerTeam »
+    When Léa, qui se dit de payments-team, accepte une proposition qui n'existe pas
+    Then la décision est refusée : « NotATeamSpaceMember »
 
   @edge
   Scenario Outline: R6_Une décision est définitive
@@ -152,6 +154,12 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
     Then le fichier de la pull request ne change que la ligne 5, et garde les fins de ligne de Windows
 
   @edge
+  Scenario: R9b_Un fichier qui commence par une marque d'encodage est trouvé, et la garde
+    Given le fichier du dépôt commence par une marque d'encodage
+    When Inès, de payments-team, accepte la proposition
+    Then le fichier de la pull request commence encore par cette marque
+
+  @edge
   Scenario Outline: R10_Sans le fichier du contrat, rien n'est ouvert ni décidé
     Given <cas>
     When Inès, de payments-team, accepte la proposition
@@ -195,6 +203,13 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
     Then 1 pull request est ouverte
     And payments-team lit la proposition « PullRequestOpened », décidée par Inès de payments-team, avec le lien de la pull request
 
+  @edge
+  Scenario: R12c_Inès peut fermer la page dès que GitHub ouvre la pull request, sa décision est gardée
+    Given Inès ferme la page au moment où GitHub ouvre la pull request
+    When Inès, de payments-team, accepte la proposition
+    Then payments-team lit la proposition « PullRequestOpened », décidée par Inès de payments-team, avec le lien de la pull request
+    And le journal de payments-team garde l'ouverture de la pull request par Inès, et l'annonce
+
   @error
   Scenario: R12b_Une branche du même nom sans pull request se dit, et rien n'est décidé
     Given le dépôt a déjà la branche du changement, sans pull request
@@ -214,4 +229,6 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
   @security
   Scenario: R14_Personne ne suit les propositions d'une équipe dont il n'est pas
     When Paul, de checkout-team, demande les propositions envoyées par orders-team
+    Then la lecture est refusée : « NotATeamSpaceMember »
+    When Paul, de checkout-team, demande où en est une proposition d'orders-team
     Then la lecture est refusée : « NotATeamSpaceMember »
