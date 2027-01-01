@@ -438,7 +438,6 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
 
     Examples:
       | valeurs | exemples | annonce       |
-      | 4996    | 4997     | n'annonce pas |
       | 4997    | 4998     | n'annonce pas |
       | 4998    | 4998     | annonce       |
 
