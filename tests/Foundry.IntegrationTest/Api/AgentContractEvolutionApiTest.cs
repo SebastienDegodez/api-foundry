@@ -118,7 +118,7 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
 
     [Theory]
     [InlineData("payments-api", "why", 20, HttpStatusCode.UnprocessableEntity, "EvolutionPassageNotFound")]
-    [InlineData("payments-api", "why", 21, HttpStatusCode.BadRequest, "MalformedRequest")]
+    [InlineData("payments-api", "why", 21, HttpStatusCode.BadRequest, "ListTooLong")]
     [InlineData(" ", "why", 1, HttpStatusCode.BadRequest, "MalformedRequest")]
     [InlineData("payments-api", " ", 1, HttpStatusCode.BadRequest, "MalformedRequest")]
     [InlineData("unknown-api", "why", 1, HttpStatusCode.NotFound, "NoContractToEvolve")]

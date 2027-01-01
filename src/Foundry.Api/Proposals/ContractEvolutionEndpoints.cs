@@ -18,9 +18,10 @@ internal static class ContractEvolutionEndpoints
     {
         api.MapPost("/portal/agents/contract-evolutions", async (ContractEvolutionRequest asked, HttpContext context, CallerTeamSpace caller, ProposeContractEvolutionUseCase propose, IHostApplicationLifetime lifetime) =>
         {
+            var (api, request) = (asked.ApiAsked(), asked.Request());
             var agent = McpAgents.NamedIn(context) ?? throw new AgentNotRecognisedException();
             var author = new EvolutionAuthor(caller.Of(context), new ProposingAgent(CallerName.Of(context).Name, agent.Client.Id));
-            var command = new ProposeContractEvolutionCommand(author, asked.ApiAsked(), asked.Request());
+            var command = new ProposeContractEvolutionCommand(author, api, request);
             await propose.HandleAsync(command, lifetime.ApplicationStopping);
             return new ProposedEvolutionView(command.Id.Value, command.Api.Value, "inReview");
         }).WithMetadata(new LongText("reason", ContractEvolutionRequest.LongestReason), new LongText("edits", ContractEvolutionRequest.LongestPassage));
@@ -39,14 +40,20 @@ internal sealed record ContractEvolutionRequest(string Api, string Reason, IRead
 
     public ApiName ApiAsked() => string.IsNullOrWhiteSpace(Api) ? throw new MalformedRequestException("api") : new ApiName(Api);
 
+    /// <summary>Its edits are counted first: more than <see cref="MostEdits"/> are refused as any list beyond its size, whoever asks.</summary>
     public EvolutionRequest Request()
     {
+        if (Edits?.Count > MostEdits)
+        {
+            throw new ReceivedTooLongException(ReceivedTooLongException.List, "edits", MostEdits);
+        }
+
         if (string.IsNullOrWhiteSpace(Reason))
         {
             throw new MalformedRequestException("reason");
         }
 
-        return Edits is { Count: > 0 and <= MostEdits } ? new(Reason, [.. Edits.Select(EditOf)]) : throw new MalformedRequestException("edits");
+        return Edits is { Count: > 0 } ? new(Reason, [.. Edits.Select(EditOf)]) : throw new MalformedRequestException("edits");
     }
 
     private static ContractEdit EditOf(ContractEditRequest? asked, int index) => asked switch
