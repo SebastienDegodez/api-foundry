@@ -162,6 +162,26 @@ public sealed class GraphQlChecksTest
     public void An_answer_in_double_braces_is_named_even_for_an_operation_the_schema_does_not_declare() =>
         Assert.Equal(["response"], Details(FindingReason.NotAnsweredAsWritten, One("lost", "query lost { lost }", "", "lost: '{{ now() }}'")));
 
+    // What Foundry writes for a field that changes is evaluated as it means; anything else would be too, and was not meant.
+    [Theory]
+    [InlineData("films: '{{ uuid() }}'", "")]
+    [InlineData("films: [{id: '{{ now(yyyy-MM-dd) }}'}, '{{ randomString(16) }}']", "")]
+    [InlineData("films: '{{ randomString(128) }}'", "")]
+    [InlineData("films: '{{ randomString(15) }}'", "response")]
+    [InlineData("films: '{{ randomString(129) }}'", "response")]
+    [InlineData("films: '{{ uuid() }} '", "response")]
+    [InlineData("films: ['{{ now() }}']", "response")]
+    [InlineData("films: {'{{ uuid() }}': 1}", "response")]
+    [InlineData("films: '{{ uuid() }}'}, errors: [{message: '{{ uuid() }}'}], more: {a: 1", "response")]
+    [InlineData("films: 1}, '{{ uuid() }}': {a: 1", "response")]
+    [InlineData("films: 1}, extensions: , more: {a: 1", "")]
+    public void Only_an_expression_foundry_writes_is_an_answer(string answer, string place) =>
+        Assert.Equal(place.Length == 0 ? [] : [place], Details(FindingReason.NotAnsweredAsWritten, One("films", FilmsQuery, Films, answer)));
+
+    [Fact]
+    public void An_answer_that_is_no_object_is_read_too() =>
+        Assert.Equal(["response"], Details(FindingReason.NotAnsweredAsWritten, One("films", FilmsQuery, Films, "films: 1").Replace("body: {data: { films: 1 } }", "body: '{{ uuid() }}'", StringComparison.Ordinal)));
+
     // Three examples of the same arguments: each of the last two names the first, the one the mock gives.
     [Fact]
     public void The_first_of_the_examples_with_the_same_arguments_is_the_one_named() =>

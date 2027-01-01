@@ -73,7 +73,7 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
         ValueTraces noted = Noted(reading, answer, places.Lacking(type, types), answered);
         cases.Count(new CountedCall(
             new AskedReading(reading, Told(reading, answer, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places).Answered(answered.Outcome.Errors)),
-            new ToldCall(new ComparedArguments(Key.InExamplesFile(), GraphQlAnswering.Compared(arguments.Json)), name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
+            new ToldCall(ComparedArguments.Of(Key, arguments), name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
                 new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), noted), new SentCall(sent, example => answered.Outcome.Errors?.Told(example, asked) ?? example)))));
     }
 

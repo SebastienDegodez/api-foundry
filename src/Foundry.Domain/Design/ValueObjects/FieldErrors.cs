@@ -8,8 +8,8 @@ internal sealed record FieldErrors(ValueList<ObservedError> Errors, DataForm Dat
     /// <summary>The most errors an example keeps: no person reads more.</summary>
     internal const int Most = 20;
 
-    /// <summary>The class of the answer: its codes, whatever their order and how many times each; the same for all those without a code.</summary>
-    internal FieldPartition Partition() => new("errors " + string.Join(' ', Errors.Select(error => error.Detail.Code?.Json).OfType<string>().Distinct().Order(StringComparer.Ordinal)));
+    /// <summary>The class of the answer: its codes, each between its quotes, whatever their order and how many times each; the same for all those without a code.</summary>
+    internal FieldPartition Partition() => new("errors " + string.Concat(Errors.Select(error => error.Detail.Code?.Json).OfType<string>().Distinct().Order(StringComparer.Ordinal)));
 
     /// <summary>The example with these errors, each path under the names of the schema: what the mock gives back, whatever the aliases of the client.</summary>
     internal Example Told(Example example, SelectedField asked)
@@ -34,7 +34,7 @@ internal sealed record ObservedError(ExampleValue Message, ErrorDetail Detail)
 {
     /// <summary>The errors of a JSON array, each an object with a text as message, what every client reads; what is none is left aside.</summary>
     internal static IReadOnlyList<ObservedError> In(string? json) =>
-        [.. (json is null ? null : JsonText.Elements(new ExampleValue(json)) ?? [])?.Select(error => JsonMembers.Of(error.Json)).Select(Read).OfType<ObservedError>() ?? []];
+        [.. (json is null ? null : JsonText.Elements(new ExampleValue(json)))?.Select(error => JsonMembers.Of(error.Json)).Select(Read).OfType<ObservedError>() ?? []];
 
     private static ObservedError? Read(JsonMembers members) => members.Member("message") is ['"', ..] message
         ? new ObservedError(new ExampleValue(message), ErrorDetail.Of(members))
@@ -67,13 +67,14 @@ internal sealed record ToldError(ObservedError Observed, IReadOnlyList<ExampleVa
         + (Path.Count == 0 ? string.Empty : ",\"path\":[" + string.Join(',', Path.Select(step => step.Json)) + "]")
         + (Observed.Detail.Code is { } code ? ",\"extensions\":{\"code\":" + code.Json + "}" : string.Empty) + "}";
 
-    /// <summary>The example with the texts kept of this error traced to the call, a masked message noted to complete.</summary>
+    /// <summary>The example with the texts kept of this error traced to the call, a masked message noted to complete, a text Microcks would evaluate noted too.</summary>
     internal Example Traced(Example example, ValuePath place)
     {
         var message = place.Property("message");
         var isMasked = MaskedText.Masks(Observed.Message);
         var traced = example.TracedAs(message, Observed.Message, isMasked ? ValueOrigin.Masked() : ValueOrigin.Observed());
         var noted = isMasked ? traced.Noted(new ValueNote(message, ValueNote.MaskedValueToComplete)) : traced;
-        return Observed.Detail.Code is { } code ? noted.TracedAs(place.Property("extensions").Property("code"), code, ValueOrigin.Observed()) : noted;
+        var told = Observed.Detail.Code is { } code ? noted.TracedAs(place.Property("extensions").Property("code"), code, ValueOrigin.Observed()) : noted;
+        return TemplateMembers.Of(new ExampleValue(Json()), place).Aggregate(told, (error, path) => error.Noted(new ValueNote(path, ValueNote.ObservedTemplate)));
     }
 }
