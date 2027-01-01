@@ -53,6 +53,44 @@ public sealed class KeptContractEvolutionsTests : IDisposable
         Assert.Single(skipped);
     }
 
+    [Theory]
+    [InlineData("\"decidedAt\":\"2027", "\"decidedAt\":\"the year 2027")]
+    [InlineData("\"reviewer\":\"ines\"", "\"reviewer\":null")]
+    [InlineData(",\"reason\":\"budget\"", "")]
+    public async Task A_decision_that_is_none_is_skipped_and_told(string former, string changed)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var evolutions = new FileContractEvolutions(folder, skipped.Add);
+        await evolutions.AddAsync(Evolution("a1"), token);
+        var evolution = Assert.Single(await evolutions.AboutAsync([Payments], token));
+        evolution.Reject(new DecidingTeam(new TeamSpaceId("payments-team"), new DecisionStamp(new Reviewer("ines"), DateTimeOffset.UnixEpoch.AddYears(57))), new DecisionReason("budget"));
+        await evolutions.SaveAsync(evolution, token);
+        var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        var written = await File.ReadAllTextAsync(file, token);
+        Assert.Contains(former, written, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(file, written.Replace(former, changed, StringComparison.Ordinal), token);
+
+        Assert.Empty(await evolutions.AboutAsync([Payments], token));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public async Task A_linked_file_is_not_written()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var evolutions = new FileContractEvolutions(folder, skipped.Add);
+        await evolutions.AddAsync(Evolution("a1"), token);
+        var evolution = Assert.Single(await evolutions.AboutAsync([Payments], token));
+        evolution.Reject(new DecidingTeam(new TeamSpaceId("payments-team"), new DecisionStamp(new Reviewer("ines"), DateTimeOffset.UnixEpoch)), DecisionReason.None());
+        var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        var elsewhere = Path.Combine(folder, "elsewhere.json");
+        File.Move(file, elsewhere);
+        File.CreateSymbolicLink(file, elsewhere);
+
+        await Assert.ThrowsAsync<IOException>(() => evolutions.SaveAsync(evolution, token));
+        Assert.DoesNotContain("reviewer", await File.ReadAllTextAsync(elsewhere, token), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_linked_folder_is_neither_read_nor_written()
     {

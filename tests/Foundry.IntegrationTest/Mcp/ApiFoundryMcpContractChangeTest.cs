@@ -36,7 +36,7 @@ public sealed partial class ApiFoundryMcpTest
         Assert.False(proposedIsError, proposed);
         Assert.False(againIsError, again);
         var kept = Assert.Single(await mcp.EvolutionsOfAsync("acme-payments"));
-        Assert.True(JsonNode.DeepEquals(new JsonObject { ["id"] = kept.Id.Value, ["api"] = "acme-payments", ["state"] = "inReview" }, JsonNode.Parse(proposed)), proposed);
+        Assert.True(JsonNode.DeepEquals(new JsonObject { ["id"] = kept.Id.Value, ["api"] = "acme-payments", ["state"] = "inReview", ["pullRequest"] = null }, JsonNode.Parse(proposed)), proposed);
         Assert.Equal(proposed, again);
         var ((author, _), (_, (reason, changes))) = kept.File();
         Assert.Equal(("checkout-team", "foundry-agent", "checkout searches refunds by « reference »"), (author.Space.Value, author.Agent.Client, reason));

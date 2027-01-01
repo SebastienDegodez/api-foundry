@@ -6,11 +6,16 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Access;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -43,10 +48,14 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
 
     public CountedForge Forge { get; } = new();
 
+    /// <summary>What « apis/payments.yaml » holds in the repository paiements declares; no space declares a repository when it is none.</summary>
+    public string? RepositoryContract { get; set; }
+
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>(storage)
     {
         ["foundry.catalogue.projection-interval"] = "0",
         ["foundry.mcp.person-client"] = Gateway,
+        ["foundry.github.team-bindings"] = RepositoryContract is null ? "" : "paiements=acme/apis",
     };
 
     /// <summary>The settings of an instance whose state is in this folder, in files or in SQLite.</summary>
@@ -100,6 +109,17 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
         return await SendAsync(request);
     }
 
+    /// <summary>The catalogue, then the agent of Karim, a contributor of checkout, which they connect for this space.</summary>
+    public async Task ConnectClaudeAsync(PersonAgent claude, string space = Checkout, bool mayPropose = true)
+    {
+        await GiveAsync(SpaceRole.Contributor);
+        await HoldCatalogueAsync();
+        await new AgentJournal(Services.GetRequiredService<IAgentLines>())
+            .RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(claude, clock.GetUtcNow()), Stop);
+        var (connected, _, _) = await AsKarimAsync(HttpMethod.Post, "/api/my-agents/connections", new { client = claude.Client.Id, space, mayPropose });
+        Assert.Equal(HttpStatusCode.NoContent, connected);
+    }
+
     /// <summary>What someone else signed in to the page asks, known by this name and by the address made of it.</summary>
     public Task<(HttpStatusCode Status, JsonElement Body, string? Cache)> AsAsync(string person, HttpMethod method, string route, string groups = "none") =>
         AsKarimAsync(method, route, null, groups, (TestIdentity.SubjectHeader, person), (TestIdentity.EmailHeader, $"{person}@acme.example"));
@@ -135,6 +155,13 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
             services.Replace(ServiceDescriptor.Singleton<IPullRequestForgeGateway>(Forge));
             services.Replace(ServiceDescriptor.Singleton<IApiContractTextsGateway>(new Texts()));
+            if (RepositoryContract is not null)
+            {
+                var repository = new Repository(this);
+                services.AddSingleton<IRepositoryContractsGateway>(repository);
+                services.AddSingleton<IRepositoryContractFilesGateway>(repository);
+                services.AddSingleton<ITeamRepositoriesGateway>(repository);
+            }
         });
     }
 
@@ -150,6 +177,21 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
         public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
 
         public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
+    }
+
+    /// <summary>The repository acme/apis of paiements, which holds one contract.</summary>
+    private sealed class Repository(PersonalTokenHost host) : IRepositoryContractsGateway, IRepositoryContractFilesGateway, ITeamRepositoriesGateway
+    {
+        private static readonly RepositoryName Apis = new(Foundry.Domain.SharedKernel.Forge.GitHub, "acme/apis");
+
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(location.Path.Value == "apis/payments.yaml" ? new ContractDocument("payments.yaml", host.RepositoryContract!) : null);
+
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<RepositoryFiles?>(new RepositoryFiles(["apis/payments.yaml"], false));
+
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(teamSpaceId.Value == "paiements" ? new AllowedRepositories([Apis]) : AllowedRepositories.None());
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
