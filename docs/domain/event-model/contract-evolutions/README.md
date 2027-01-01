@@ -67,6 +67,7 @@ Rules:
 
 - **Nothing changes.** Neither the contract, nor its repository, nor its mock: a person of the owner team decides.
 - **An exact change.** Each `before` stands once in the contract, as written, and no other edit touches it. The refusal gives the edit, counted from 1.
+- **Whatever the line ends.** A passage of several lines is found in a file written on Windows as in any other.
 - **A comment stays unknown.** A passage that is only in a comment, or that crosses one, is not found: proposing tells an agent nothing that reading hides.
 - **Still that contract.** The text, once changed, is read as OpenAPI or AsyncAPI, and names the same API.
 - **Kept once.** The same change, for the same reason, by the same agent of the same person and team space, is the proposal already there.

@@ -12520,7 +12520,7 @@ paths:
     post:
       operationId: "ContractEvolutionResource_propose"
       summary: "Propose a change of a contract"
-      description: "An agent proposes to the team that owns an API an exact change of its contract in force (propose_contract_change of API Foundry MCP), with why, in the name of the person who connected it and of the team space it was given. Each edit replaces a passage found once in the contract, as /api/portal/apis/{name}/contract-text gives it. The proposal waits for a person of the owner team: the contract and its mock do not change. The same proposal sent again is kept once. A team space has 20 proposals in review at most for an API."
+      description: "An agent proposes to the team that owns an API an exact change of its contract in force (propose_contract_change of API Foundry MCP), with why, in the name of the person who connected it and of the team space it was given. Each edit replaces a passage found once in the contract, as /api/portal/apis/{name}/contract-text gives it, without the #… that stands for a comment. The proposal waits for a person of the owner team: the contract and its mock do not change. The same proposal sent again is kept once. A team space has 20 proposals in review at most for an API."
       requestBody:
         required: true
         content:

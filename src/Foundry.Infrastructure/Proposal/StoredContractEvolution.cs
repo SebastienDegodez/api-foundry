@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Proposal;
 
 /// <summary>An evolution of a contract as every storage mode keeps it (FR-204), one JSON document each: plain fields, so that a change of the domain leaves it readable.</summary>
 internal sealed record StoredContractEvolution(
-    string Id, string TeamSpace, string Person, string Agent, string ProposedAt, string Api, string Version, string Reason, List<StoredContractEdit> Changes)
+    string Id, string TeamSpace, string Person, string Agent, string ProposedAt, string Api, string Version, string Reason, List<StoredContractEdit?> Changes)
 {
     public static string TextOf(ContractEvolution evolution) => JsonSerializer.Serialize(Of(evolution), StoredContractEvolutionJson.Documents.StoredContractEvolution);
 
@@ -20,7 +20,7 @@ internal sealed record StoredContractEvolution(
         {
             return JsonSerializer.Deserialize(document, StoredContractEvolutionJson.Documents.StoredContractEvolution)?.Evolution();
         }
-        catch (Exception unreadable) when (unreadable is JsonException or FormatException)
+        catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException)
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped(Printable.Of("Skipped the unreadable evolution of a contract: " + unreadable.Message));
@@ -37,7 +37,7 @@ internal sealed record StoredContractEvolution(
 
     private ContractEvolution Evolution() => ContractEvolution.Propose(new EvolutionId(Id),
         new FiledEvolution(new EvolutionAuthor(new TeamSpaceId(TeamSpace), new ProposingAgent(Person, Agent)), StoreFiles.Instant(ProposedAt)),
-        new EvolutionSubject(ApiIdentity.Of(Api, Version), new EvolutionRationale(Reason, [.. Changes.Select(change => change.Change())])));
+        new EvolutionSubject(ApiIdentity.Of(Api, Version), new EvolutionRationale(Reason, [.. Changes.Select(change => change?.Change() ?? throw new FormatException("a change of an evolution is missing"))])));
 }
 
 /// <summary>One change: the passage and what replaces it, then its lines from that line of the contract on, each after <c>-</c>, <c>+</c> or a space.</summary>

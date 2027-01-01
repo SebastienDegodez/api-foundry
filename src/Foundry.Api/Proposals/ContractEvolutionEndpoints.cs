@@ -31,7 +31,7 @@ internal static class ContractEvolutionEndpoints
 }
 
 /// <summary>What an agent proposes: the API, why, and each passage of its contract with what replaces it.</summary>
-internal sealed record ContractEvolutionRequest(string Api, string Reason, IReadOnlyList<ContractEditRequest?> Edits)
+internal sealed record ContractEvolutionRequest(string Api, string Reason, IReadOnlyList<ContractEditRequest?>? Edits)
 {
     public const int LongestReason = 1_000;
     public const int LongestPassage = 20_000;
@@ -46,19 +46,23 @@ internal sealed record ContractEvolutionRequest(string Api, string Reason, IRead
             throw new MalformedRequestException("reason");
         }
 
-        return Edits.Count is 0 or > MostEdits ? throw new MalformedRequestException("edits") : new(Reason.Trim(), [.. Edits.Select(EditOf)]);
+        return Edits is { Count: > 0 and <= MostEdits } ? new(Reason, [.. Edits.Select(EditOf)]) : throw new MalformedRequestException("edits");
     }
 
     private static ContractEdit EditOf(ContractEditRequest? asked, int index) => asked switch
     {
         null => throw new MalformedRequestException($"edits[{index}]"),
-        { Before.Length: 0 } => throw new MalformedRequestException($"edits[{index}].before"),
-        _ => new(asked.Before, asked.After),
+        { Before: null or "" } => throw new MalformedRequestException($"edits[{index}].before"),
+        { After: null } => throw new MalformedRequestException($"edits[{index}].after"),
+        _ => new(WithUnixLineEnds(asked.Before), WithUnixLineEnds(asked.After)),
     };
+
+    // The contract is searched with these line ends, whatever its file has.
+    private static string WithUnixLineEnds(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
 }
 
 /// <summary>A passage of the contract, as written, and what replaces it.</summary>
-internal sealed record ContractEditRequest(string Before, string After);
+internal sealed record ContractEditRequest(string? Before, string? After);
 
 /// <summary>The evolution kept: its identifier, its API and <c>inReview</c>; nothing of the team that reviews it (NFR-02).</summary>
 internal sealed record ProposedEvolutionView(string Id, string Api, string State);

@@ -101,7 +101,7 @@ Feature: Un agent propose à l'équipe propriétaire de changer le contrat de so
     Given le fichier du contrat a les fins de ligne de Windows
     When l'agent de Karim propose :
       | avant                                | après                                 |
-      | type: string\n                enum: [CUSTOMER_REQUEST, FRAUD] | type: string |
+      | type: string\n          enum: [CUSTOMER_REQUEST, FRAUD] | type: text |
     Then payments-team a 1 proposition à relire
     And son changement 1 se lit à partir de la ligne 8 :
       """
@@ -110,7 +110,7 @@ Feature: Un agent propose à l'équipe propriétaire de changer le contrat de so
                reason:
       -          type: string
       -          enum: [CUSTOMER_REQUEST, FRAUD]
-      +          type: string
+      +          type: text
                amount:
                  type: integer
       """
