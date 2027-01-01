@@ -2296,17 +2296,28 @@ paths:
                       "ui.overview.consumerNotices.subscribed": "{0}, which {1} is subscribed to,",
                       "ui.overview.consumerNotices.unavailable": "The notices to consumers could not be read this time: open the Overview again later.",
                       "ui.overview.contractEvolutions": "Changes agents propose",
+                      "ui.overview.contractEvolutions.accept": "Accept and open the pull request",
+                      "ui.overview.contractEvolutions.acceptedBy": "Accepted by {0}, of {1}, on {2} at {3}",
                       "ui.overview.contractEvolutions.by": "{0}, of {1}, with {2}",
+                      "ui.overview.contractEvolutions.decided.many": "{0} changes already decided",
+                      "ui.overview.contractEvolutions.decided.one": "1 change already decided",
                       "ui.overview.contractEvolutions.fromLine": "From line {0}",
-                      "ui.overview.contractEvolutions.intro": "An agent needs something the contract of one of your APIs does not have. Proposing it changed neither the contract nor its mock.",
+                      "ui.overview.contractEvolutions.intro": "An agent needs something the contract of one of your APIs does not have. Accepting opens a pull request on its repository: the contract changes once it is merged.",
+                      "ui.overview.contractEvolutions.pullRequest": "Read the pull request",
                       "ui.overview.contractEvolutions.read.many": "Read the {0} changes",
                       "ui.overview.contractEvolutions.read.one": "Read the change",
+                      "ui.overview.contractEvolutions.reject": "Reject",
+                      "ui.overview.contractEvolutions.reject.confirm": "Reject this change",
+                      "ui.overview.contractEvolutions.reject.reason": "Why, for your team only",
+                      "ui.overview.contractEvolutions.rejectedBy": "Rejected by {0}, of {1}, on {2} at {3}",
+                      "ui.overview.contractEvolutions.rejection": "Reason: {0}",
                       "ui.overview.contractEvolutions.unavailable": "The changes agents propose could not be read this time: open the Overview again later.",
                       "ui.overview.contracts.many": "{0} proposed contracts to decide",
                       "ui.overview.contracts.one": "1 proposed contract to decide",
                       "ui.overview.deliveredExamples": "Delivered examples",
                       "ui.overview.deliveries": "Deliveries",
                       "ui.overview.deliveries.kind.correction": "contract correction",
+                      "ui.overview.deliveries.kind.evolution": "contract change another team asked for",
                       "ui.overview.deliveries.kind.examples": "examples",
                       "ui.overview.deliveries.kind.update": "contract update",
                       "ui.overview.deliveries.merged": "Merged automatically",
@@ -2371,6 +2382,13 @@ paths:
                       "ui.overview.proposedContracts.rejectedBy": "rejected by {0} on {1} at {2}",
                       "ui.overview.proposedContracts.required": "required",
                       "ui.overview.proposedContracts.unavailable": "The proposed contracts could not be read this time: open the Overview again later.",
+                      "ui.overview.sentEvolutions": "Changes your agents asked for",
+                      "ui.overview.sentEvolutions.by": "{0}, with {1}",
+                      "ui.overview.sentEvolutions.inReview": "In review",
+                      "ui.overview.sentEvolutions.intro": "What became of the contract changes your agents proposed to the teams that own the APIs.",
+                      "ui.overview.sentEvolutions.pullRequestOpened": "Accepted: the contract changes once the pull request is merged",
+                      "ui.overview.sentEvolutions.rejected": "Rejected",
+                      "ui.overview.sentEvolutions.unavailable": "The changes your agents asked for could not be read this time: open the Overview again later.",
                       "ui.overview.subtitle": "What is waiting for {0}",
                       "ui.overview.subtitle.team": "What is waiting for your team",
                       "ui.overview.waiting.nothing": "Nothing is waiting: no finding to handle, no example to review.",
@@ -4709,13 +4727,13 @@ paths:
                         proposedAt: '2027-01-08T10:05:00Z'
                         person: Karim
                         agent: claude-code
-                        reason: an order may be paid in two times
+                        reason: a customer may pay an order in two payments
                         state: pullRequestOpened
                         pullRequest: https://github.com/acme-orders/orders-api-contracts/pull/12
   /api/contract-evolutions/{id}/accept:
     post:
       operationId: acceptContractEvolution
-      summary: Accepts a change an agent proposes: opens its pull request and answers it as it now is (FR-204).
+      summary: 'Accepts a change an agent proposes: opens its pull request and answers it as it now is (FR-204).'
       parameters:
         - name: id
           in: path

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReadOnlyReason } from '../../../shared/ChangeButton/ChangeButton';
 import type { EvolutionRow } from '../../application/contractEvolutions';
-import type { ContractEvolutionsZone } from '../useContractEvolutions';
+import type { ContractEvolutionsZone } from '../useContractEvolutions/useContractEvolutions';
 import { ContractEvolutions } from './ContractEvolutions';
 
 const row: EvolutionRow = {
