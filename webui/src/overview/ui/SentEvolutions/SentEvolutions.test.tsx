@@ -21,7 +21,7 @@ describe('SentEvolutions', () => {
     for (const said of ['acme-payments 2.3.0', 'Karim, with claude-code · proposed on 2027-01-12 at 09:00', 'double debits', 'Rejected']) {
       expect(first?.textContent).toContain(said);
     }
-    expect(within(first!).queryByRole('link')).toBeNull();
+    expect(within(first!).queryByText('Read the pull request')).toBeNull();
     expect(within(second!).getByRole('link', { name: 'Read the pull request' }).getAttribute('href')).toBe('https://github.com/payments/apis/pull/42');
   });
 

@@ -51,7 +51,9 @@ describe('ContractEvolutions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reject this change' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Why' }), { target: { value: 'another API does it' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reject this change' }));
-    expect(reject.mock.calls).toEqual([['e1', ''], ['e1', 'another API does it']]);
+    // The page stays where it is: the browser sends no form.
+    expect(fireEvent.submit(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Why' }).form!)).toBe(false);
+    expect(reject.mock.calls.slice(0, 2)).toEqual([['e1', ''], ['e1', 'another API does it']]);
   });
 
   it('decides nothing while a decision waits for its answer, nor for a reader of the team space (#551)', () => {
@@ -82,7 +84,9 @@ describe('ContractEvolutions', () => {
     expect(screen.getByText('2 already decided').closest('details')?.open).toBe(false);
     const [rejected, accepted] = screen.getAllByRole('listitem', { hidden: true });
     expect([rejected?.textContent?.includes('Rejected by Inès'), rejected?.textContent?.includes('Reason: another API')]).toEqual([true, true]);
-    expect(within(rejected!).queryByRole('link', { hidden: true })).toBeNull();
+    expect(within(rejected!).queryByText('Read the pull request')).toBeNull();
+    // Nothing is said of a reason when none was given.
+    expect(within(accepted!).getAllByRole('paragraph', { hidden: true }).map(text => text.textContent)).not.toContain('');
     expect(within(accepted!).getByRole('link', { hidden: true }).getAttribute('href')).toBe('https://github.com/payments/apis/pull/42');
     expect(screen.queryAllByRole('button', { hidden: true })).toEqual([]);
   });

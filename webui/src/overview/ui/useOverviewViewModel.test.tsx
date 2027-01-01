@@ -147,7 +147,7 @@ describe('useOverviewViewModel', () => {
 
   describe('a change of a contract an agent proposes (#551)', () => {
     const said = {
-      'ui.overview.evolutions.one': '1 change to read', 'ui.overview.contractEvolutions.decided.one': '1 already decided',
+      'ui.overview.evolutions.one': '1 change to read', 'ui.overview.contractEvolutions.decided.one': 'One already decided',
       'ui.overview.contractEvolutions.decided.many': '{0} already decided', 'ui.overview.contractEvolutions.acceptedBy': 'Accepted by {0}',
       'ui.overview.contractEvolutions.rejectedBy': 'Rejected by {0}', 'ui.refusal.EvolutionOutdated': 'The contract changed.',
       'ui.overview.sentEvolutions': 'Asked', 'ui.overview.sentEvolutions.intro': 'What became of them.',
@@ -184,7 +184,7 @@ describe('useOverviewViewModel', () => {
         deciding: false, refusal: null, outcome: { text: 'Accepted by Inès', rejection: null, pullRequest: 'https://github.com/payments/apis/pull/42' }
       });
       expect(result.current.contractEvolutions?.waiting.map(row => row.key)).toEqual(['e9']);
-      expect(result.current.contractEvolutions?.decided).toMatchObject({ title: '1 already decided', rows: [{ key: 'e1' }] });
+      expect(result.current.contractEvolutions?.decided).toMatchObject({ title: 'One already decided', rows: [{ key: 'e1' }] });
       expect(result.current.sentEvolutions?.rows[0]?.state).toBe('Accepted');
       expect(result.current.waiting.notes).toContain('1 change to read');
       unmount();
@@ -215,15 +215,18 @@ describe('useOverviewViewModel', () => {
       let refuse = true;
       let reads = 0;
       const api = fakeFoundryApi({
-        contractEvolutions: async () => { reads += 1; return { evolutions: [aContractEvolution(), rejected, { ...rejected, id: 'e3' }] }; },
+        contractEvolutions: async () => { reads += 1;
+          // Meanwhile, another agent proposed one.
+          return { evolutions: [aContractEvolution(), rejected, { ...rejected, id: 'e3' }, ...(reads > 1 ? [{ ...aContractEvolution(), id: 'e9' }] : [])] };
+        },
         acceptContractEvolution: async () => { if (refuse) { throw new FoundryRefusal('Le contrat a changé.', 'EvolutionOutdated', []); } return accepted; }
       });
       const { result, unmount } = renderHook(() => useOverview({ api, labels: said, language: 'en', findings }));
       await waitFor(() => expect(result.current.contractEvolutions?.decided?.title).toBe('2 already decided'));
       act(() => result.current.contractEvolutions!.accept('e1'));
       await waitFor(() => expect(result.current.contractEvolutions?.refusal).toBe('The contract changed.'));
-      await waitFor(() => expect(reads).toBe(2));
-      expect(result.current.contractEvolutions).toMatchObject({ outcome: null, deciding: false, waiting: [{ key: 'e1' }] });
+      await waitFor(() => expect(result.current.contractEvolutions?.waiting.map(row => row.key)).toEqual(['e1', 'e9']));
+      expect(result.current.contractEvolutions).toMatchObject({ outcome: null, deciding: false });
       refuse = false;
       act(() => result.current.contractEvolutions!.accept('e1'));
       expect(result.current.contractEvolutions?.refusal).toBeNull();
