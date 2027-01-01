@@ -17,11 +17,14 @@ public sealed record AnsweredGraphQl
 
     private AnswerOutcome Outcome { get; }
 
-    /// <summary>None for an answer at another status that says no error: nothing tells what it is.</summary>
+    /// <summary>Whether a body is an answer of GraphQL: it always has one of these.</summary>
+    internal static bool Is(JsonMembers body) => body.Member("data") is not null || body.Member("errors") is not null;
+
+    /// <summary>None for an answer that is none of GraphQL, nor for one at another status that says no error: nothing tells what it is.</summary>
     internal static AnsweredGraphQl? Of(JsonMembers body, string status)
     {
         var errors = ObservedError.In(body.Member("errors"));
-        return status == Success || errors.Count > 0
+        return Is(body) && (status == Success || errors.Count > 0)
             ? new AnsweredGraphQl(AnsweredData.Of(body.Member("data")), new AnswerOutcome(status == Success, errors))
             : null;
     }

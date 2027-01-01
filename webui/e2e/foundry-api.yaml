@@ -2074,6 +2074,7 @@ paths:
                       "ui.nav.menu": "Menu",
                       "ui.nav.menu.close": "Close the menu",
                       "ui.note.DeducedValueToReview": "value deduced from the contract alone (a boolean, the code or the Problem Details of a declared error): to review, not a final value",
+                      "ui.note.FieldsNotAsked": "not asked by the client: left out of the example, so the mock does not answer it",
                       "ui.note.FieldWithArgumentsLeftOut": "asked with arguments by the client: left out, as the query of an example gives none",
                       "ui.note.GenericPlaceholder": "generic identifier numbered after its name: to replace with a real one",
                       "ui.note.IncompleteExchange": "incomplete exchange: the observed response carried no body",
@@ -2083,6 +2084,7 @@ paths:
                       "ui.note.OutsideContract": "outside the contract: the contract does not allow the observed value",
                       "ui.note.RequiredValueToComplete": "required, and neither the contract nor a dictionary gives a value: to complete",
                       "ui.note.SharedIdentifier": "identifier the team gives, already taken by another example of the operation that nothing else tells apart: kept, the mock serves only one of them",
+                      "ui.note.StatusNotServed": "observed at another status: the mock always answers a call of GraphQL with 200",
                       "ui.notice": "{0}: {1}",
                       "ui.notices": "Notices",
                       "ui.operations.access": "Authentication",
@@ -2302,11 +2304,29 @@ paths:
                       "ui.overview.consumerNotices.operation": "{0}, called by {1},",
                       "ui.overview.consumerNotices.subscribed": "{0}, which {1} is subscribed to,",
                       "ui.overview.consumerNotices.unavailable": "The notices to consumers could not be read this time: open the Overview again later.",
+                      "ui.overview.contractEvolutions": "Changes agents propose",
+                      "ui.overview.contractEvolutions.accept": "Accept and open the pull request",
+                      "ui.overview.contractEvolutions.acceptedBy": "Accepted by {0}, of {1}, on {2} at {3}",
+                      "ui.overview.contractEvolutions.by": "{0}, of {1}, with {2}",
+                      "ui.overview.contractEvolutions.decided.many": "{0} changes already decided",
+                      "ui.overview.contractEvolutions.decided.one": "1 change already decided",
+                      "ui.overview.contractEvolutions.fromLine": "From line {0}",
+                      "ui.overview.contractEvolutions.intro": "An agent needs something the contract of one of your APIs does not have. Accepting opens a pull request on its repository: the contract changes once it is merged.",
+                      "ui.overview.contractEvolutions.pullRequest": "Read the pull request",
+                      "ui.overview.contractEvolutions.read.many": "Read the {0} changes",
+                      "ui.overview.contractEvolutions.read.one": "Read the change",
+                      "ui.overview.contractEvolutions.reject": "Reject",
+                      "ui.overview.contractEvolutions.reject.confirm": "Reject this change",
+                      "ui.overview.contractEvolutions.reject.reason": "Why, for your team only",
+                      "ui.overview.contractEvolutions.rejectedBy": "Rejected by {0}, of {1}, on {2} at {3}",
+                      "ui.overview.contractEvolutions.rejection": "Reason: {0}",
+                      "ui.overview.contractEvolutions.unavailable": "The changes agents propose could not be read this time: open the Overview again later.",
                       "ui.overview.contracts.many": "{0} proposed contracts to decide",
                       "ui.overview.contracts.one": "1 proposed contract to decide",
                       "ui.overview.deliveredExamples": "Delivered examples",
                       "ui.overview.deliveries": "Deliveries",
                       "ui.overview.deliveries.kind.correction": "contract correction",
+                      "ui.overview.deliveries.kind.evolution": "contract change another team asked for",
                       "ui.overview.deliveries.kind.examples": "examples",
                       "ui.overview.deliveries.kind.update": "contract update",
                       "ui.overview.deliveries.merged": "Merged automatically",
@@ -2314,6 +2334,8 @@ paths:
                       "ui.overview.deliveries.opened": "Opened",
                       "ui.overview.deliveries.ready": "Approved",
                       "ui.overview.deliveries.zip": "ZIP",
+                      "ui.overview.evolutions.many": "{0} changes of contracts proposed by agents",
+                      "ui.overview.evolutions.one": "1 change of a contract proposed by an agent",
                       "ui.overview.examples.ai": "{0}% of the proposed values set by AI, flagged",
                       "ui.overview.examples.many": "{0} examples to review",
                       "ui.overview.examples.none": "No example to review",
@@ -2369,6 +2391,13 @@ paths:
                       "ui.overview.proposedContracts.rejectedBy": "rejected by {0} on {1} at {2}",
                       "ui.overview.proposedContracts.required": "required",
                       "ui.overview.proposedContracts.unavailable": "The proposed contracts could not be read this time: open the Overview again later.",
+                      "ui.overview.sentEvolutions": "Changes your agents asked for",
+                      "ui.overview.sentEvolutions.by": "{0}, with {1}",
+                      "ui.overview.sentEvolutions.inReview": "In review",
+                      "ui.overview.sentEvolutions.intro": "What became of the contract changes your agents proposed to the teams that own the APIs.",
+                      "ui.overview.sentEvolutions.pullRequestOpened": "Accepted: the contract changes once the pull request is merged",
+                      "ui.overview.sentEvolutions.rejected": "Rejected",
+                      "ui.overview.sentEvolutions.unavailable": "The changes your agents asked for could not be read this time: open the Overview again later.",
                       "ui.overview.subtitle": "What is waiting for {0}",
                       "ui.overview.subtitle.team": "What is waiting for your team",
                       "ui.overview.waiting.nothing": "Nothing is waiting: no finding to handle, no example to review.",
@@ -3655,9 +3684,10 @@ paths:
                       "ui.sources.bodyAttributes": "Body attributes read",
                       "ui.sources.candidates": "Candidates from traffic",
                       "ui.sources.candidates.leftOut": "{0} calls left out: a contract keeps at most 100 classes",
-                      "ui.sources.candidates.sameArguments": "{0} calls left out: another example already has their arguments, the only one the mock would give",
                       "ui.sources.candidates.many": "{0} candidates on {1} operations",
+                      "ui.sources.candidates.none": "No candidate",
                       "ui.sources.candidates.one": "{0} candidates on {1} operation",
+                      "ui.sources.candidates.sameArguments": "{0} calls left out: another example already has their arguments, the only one the mock would give",
                       "ui.sources.collector": "Collector configuration",
                       "ui.sources.collector.intro": "A standard Collector, configured only. Masking stays with the sender.",
                       "ui.sources.guardrail.serverSpans": "Ignore spans that are not HTTP server calls",
@@ -3684,9 +3714,9 @@ paths:
                       "ui.sources.patterns.confirm": "Confirm",
                       "ui.sources.patterns.confirmOf": "Confirm {0}",
                       "ui.sources.patterns.correct": "Correct",
-                      "ui.sources.patterns.corrected": "Corrected pattern of {0}",
                       "ui.sources.patterns.correctHint": "Rename a parameter, or write the segment a path really holds (/orders/history): the calls that follow take it.",
                       "ui.sources.patterns.correctOf": "Correct {0}",
+                      "ui.sources.patterns.corrected": "Corrected pattern of {0}",
                       "ui.sources.patterns.fixed": "fixed path",
                       "ui.sources.patterns.hidden": "{0} more patterns are not listed: the first 500 are.",
                       "ui.sources.patterns.intro": "The paths of this space's traffic, their variable part named after the contract, else the team's dictionary, else the segment before it, never a generic name. Confirm a pattern, or correct it once: the correction applies to the calls that follow.",
@@ -3731,6 +3761,22 @@ paths:
                       "ui.sources.switchedOff": "Reception switched off",
                       "ui.sources.title": "Sources",
                       "ui.sources.token": "Team token",
+                      "ui.sources.unread": "Calls of {0} not read",
+                      "ui.sources.unread.attributes": "Your service must send the attributes http.request.body.content and http.response.body.content. It masks the sensitive values itself, before it sends them.",
+                      "ui.sources.unread.help": "Send the traffic of a service",
+                      "ui.sources.unread.help.address": "https://sebastiendegodez.github.io/api-foundry.io/guides/traffic/send-traffic",
+                      "ui.sources.unread.help.newWindow": "(new window)",
+                      "ui.sources.unread.many": "{0} calls {1}",
+                      "ui.sources.unread.one": "{0} call {1}",
+                      "ui.sources.unread.reason.batch": "holding several queries at once",
+                      "ui.sources.unread.reason.no-request-body": "without the body of the request",
+                      "ui.sources.unread.reason.no-response-body": "without an answer of GraphQL to read",
+                      "ui.sources.unread.reason.outside-schema": "outside the schema",
+                      "ui.sources.unread.reason.query-not-sent": "without the text of the query",
+                      "ui.sources.unread.reason.subscription": "to a subscription, which Microcks does not serve",
+                      "ui.sources.unread.reason.too-large": "beyond what Foundry reads",
+                      "ui.sources.unread.reason.unknown-type": "without the type of the answer (__typename)",
+                      "ui.sources.unread.reason.unreadable-query": "whose query cannot be read",
                       "ui.sources.waiting": "Waiting for traffic",
                       "ui.tab.admin": "Instance",
                       "ui.tab.agents": "Connect an agent",
@@ -4640,6 +4686,163 @@ paths:
                         microcks: {import: imported, lastTest: {outcome: passed, at: '2026-12-12T09:12:00Z'}, laterVersion: null}
                     microcksReadAt: '2026-12-13T08:00:00Z'
                     stale: true
+  /api/contract-evolutions:
+    get:
+      operationId: contractEvolutions
+      summary: The changes agents propose of the contracts of the team's APIs (FR-204). One example, a value added to an enumeration.
+      responses:
+        '200':
+          description: The changes proposed, the most recent first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEvolutions'
+              examples:
+                evolutions:
+                  value:
+                    evolutions:
+                      - id: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+                        api: acme-payments
+                        version: 2.3.0
+                        proposedAt: '2027-01-12T09:00:00Z'
+                        teamSpace: checkout-team
+                        person: Karim
+                        agent: claude-code
+                        reason: checkout has to refund the double debits
+                        changes:
+                          - line: 11
+                            lines:
+                              - {kind: UNCHANGED, text: '      properties:'}
+                              - {kind: UNCHANGED, text: '        reason:'}
+                              - {kind: UNCHANGED, text: '          type: string'}
+                              - {kind: REMOVED, text: '          enum: [CUSTOMER_REQUEST, FRAUD]'}
+                              - {kind: ADDED, text: '          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]'}
+                              - {kind: UNCHANGED, text: '        amount:'}
+                              - {kind: UNCHANGED, text: '          type: integer'}
+                        state: inReview
+                        decidedBy: null
+                        decidedByTeamSpace: null
+                        decidedAt: null
+                        pullRequest: null
+                        rejectionReason: null
+  /api/contract-evolutions/sent:
+    get:
+      operationId: sentEvolutions
+      summary: What became of the changes of contracts the agents of the team space proposed (FR-204). One example, one in review and one accepted.
+      responses:
+        '200':
+          description: The changes proposed, the most recent first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SentEvolutions'
+              examples:
+                evolutions:
+                  value:
+                    evolutions:
+                      - id: 1b2c3d4e5f60718293a4b5c6d7e8f9011b2c3d4e5f60718293a4b5c6d7e8f901
+                        api: acme-shipping
+                        version: 1.4.0
+                        proposedAt: '2027-01-11T15:30:00Z'
+                        person: Karim
+                        agent: claude-code
+                        reason: the order page has to show the carrier
+                        state: inReview
+                        pullRequest: null
+                      - id: 2c3d4e5f60718293a4b5c6d7e8f9011b2c3d4e5f60718293a4b5c6d7e8f9011b
+                        api: acme-orders
+                        version: 3.0.1
+                        proposedAt: '2027-01-08T10:05:00Z'
+                        person: Karim
+                        agent: claude-code
+                        reason: a customer may pay an order in two payments
+                        state: pullRequestOpened
+                        pullRequest: https://github.com/acme-orders/orders-api-contracts/pull/12
+  /api/contract-evolutions/{id}/accept:
+    post:
+      operationId: acceptContractEvolution
+      summary: 'Accepts a change an agent proposes: opens its pull request and answers it as it now is (FR-204).'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            accepted:
+              value: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+      responses:
+        '200':
+          description: The change, as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEvolution'
+              examples:
+                accepted:
+                  value:
+                    id: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+                    api: acme-payments
+                    version: 2.3.0
+                    proposedAt: '2027-01-12T09:00:00Z'
+                    teamSpace: checkout-team
+                    person: Karim
+                    agent: claude-code
+                    reason: checkout has to refund the double debits
+                    changes: []
+                    state: pullRequestOpened
+                    decidedBy: Inès
+                    decidedByTeamSpace: payments-team
+                    decidedAt: '2027-01-12T14:20:00Z'
+                    pullRequest: https://github.com/acme-payments/payments-api-contracts/pull/42
+                    rejectionReason: null
+  /api/contract-evolutions/{id}/reject:
+    post:
+      operationId: rejectContractEvolution
+      summary: Rejects a change an agent proposes, with a reason if any (FR-204).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            rejected:
+              value: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string}
+            examples:
+              rejected:
+                value: {reason: another API does it}
+      responses:
+        '200':
+          description: The change, as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEvolution'
+              examples:
+                rejected:
+                  value:
+                    id: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+                    api: acme-payments
+                    version: 2.3.0
+                    proposedAt: '2027-01-12T09:00:00Z'
+                    teamSpace: checkout-team
+                    person: Karim
+                    agent: claude-code
+                    reason: checkout has to refund the double debits
+                    changes: []
+                    state: rejected
+                    decidedBy: Inès
+                    decidedByTeamSpace: payments-team
+                    decidedAt: '2027-01-12T14:25:00Z'
+                    pullRequest: null
+                    rejectionReason: another API does it
   /api/proposed-contracts:
     get:
       operationId: proposedContracts
@@ -5297,9 +5500,10 @@ paths:
                 candidates:
                   value:
                     apis:
-                      - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0}
-                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3, sameArguments: 0}
-                      - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0, sameArguments: 0}
+                      - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0, unread: []}
+                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3, sameArguments: 0, unread: []}
+                      - {apiName: Acme Claims Graph, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 0, operations: 0, incomplete: 0, leftOut: 0, sameArguments: 0, unread: [{reason: no-request-body, calls: 200}, {reason: outside-schema, calls: 1}]}
+                      - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0, sameArguments: 0, unread: []}
                     unreached: []
     post:
       operationId: openTrafficCandidates
@@ -13946,6 +14150,65 @@ components:
                         outcome: {type: string, enum: [passed, failed]}
                         at: {type: string, format: date-time}
                 laterVersion: {type: [string, 'null']}
+    ContractEvolutions:
+      type: object
+      required: [evolutions]
+      properties:
+        evolutions:
+          type: array
+          items: {$ref: '#/components/schemas/ContractEvolution'}
+    ContractEvolution:
+      type: object
+      required: [id, api, version, proposedAt, teamSpace, person, agent, reason, changes, state, decidedBy, decidedByTeamSpace, decidedAt, pullRequest, rejectionReason]
+      properties:
+        id: {type: string}
+        api: {type: string}
+        version: {type: string}
+        proposedAt: {type: string, format: date-time}
+        teamSpace: {type: string}
+        person: {type: string}
+        agent: {type: string}
+        reason: {type: string}
+        changes:
+          type: array
+          items:
+            type: object
+            required: [line, lines]
+            properties:
+              line: {type: integer}
+              lines:
+                type: array
+                items:
+                  type: object
+                  required: [kind, text]
+                  properties:
+                    kind: {type: string, enum: [UNCHANGED, REMOVED, ADDED]}
+                    text: {type: string}
+        state: {type: string, enum: [inReview, pullRequestOpened, rejected]}
+        decidedBy: {type: string, nullable: true}
+        decidedByTeamSpace: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        pullRequest: {type: string, nullable: true}
+        rejectionReason: {type: string, nullable: true}
+    SentEvolutions:
+      type: object
+      required: [evolutions]
+      properties:
+        evolutions:
+          type: array
+          items:
+            type: object
+            required: [id, api, version, proposedAt, person, agent, reason, state, pullRequest]
+            properties:
+              id: {type: string}
+              api: {type: string}
+              version: {type: string}
+              proposedAt: {type: string, format: date-time}
+              person: {type: string}
+              agent: {type: string}
+              reason: {type: string}
+              state: {type: string, enum: [inReview, pullRequestOpened, rejected]}
+              pullRequest: {type: string, nullable: true}
     ProposedContracts:
       type: object
       required: [contracts]
@@ -14355,7 +14618,7 @@ components:
           type: array
           items:
             type: object
-            required: [apiName, apiVersion, source, owners, common, changeable, candidates, operations, incomplete, leftOut, sameArguments]
+            required: [apiName, apiVersion, source, owners, common, changeable, candidates, operations, incomplete, leftOut, sameArguments, unread]
             properties:
               apiName: {type: string}
               apiVersion: {type: string}
@@ -14368,6 +14631,12 @@ components:
               incomplete: {type: integer}
               leftOut: {type: integer}
               sameArguments: {type: integer}
+              unread:
+                type: array
+                items:
+                  type: object
+                  required: [reason, calls]
+                  properties: {reason: {type: string}, calls: {type: integer}}
         unreached: {type: array, items: {type: string}}
     HarImportView:
       type: object

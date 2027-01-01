@@ -243,6 +243,20 @@ services:
       greenhouse:
         condition: service_started
 
+  # Sends the recorded calls of a GraphQL API once, straight to Foundry for claims-team (karim), then exits: no service to build.
+  #   docker compose ... --profile demo run --rm graphql-traffic sends them again.
+  graphql-traffic:
+    profiles: ["demo"]
+    image: curlimages/curl:8.17.0
+    # claims-team's token in traffic/tokens.properties: change both together, or Foundry refuses the export (401).
+    command: ["-fsS", "-o", "/dev/null", "-w", "%{http_code} session of claims-graph sent\n", "-X", "POST", "http://foundry-api:4318/v1/traces",
+      "-H", "Content-Type: application/json", "-H", "x-foundry-token: fdy_7c31a9e4f05b62d8c1", "--data-binary", "@/claims-graph-session.otlp.json"]
+    volumes:
+      - ./traffic/claims-graph-session.otlp.json:/claims-graph-session.otlp.json:ro
+    depends_on:
+      foundry-ready:
+        condition: service_healthy
+
   # Walkthrough 1.3 (profile "insurance"): the underwriting service of an insurer, its traces sent straight to Foundry for
   # claims-team (karim), and the navigation of its advisors, which Foundry turns into Arazzo workflows.
   #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile insurance up -d --build

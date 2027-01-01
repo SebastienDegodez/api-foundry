@@ -5,7 +5,8 @@ import type { SourcesViewModel } from '../useSourcesViewModel';
 
 export type TrafficCandidatesProps = { label: SourcesViewModel['label']; candidates: SourcesViewModel['candidates'] };
 
-// The APIs the traffic holds candidate examples for, filtered by ownership, each opened into a proposal.
+// The APIs the traffic holds candidate examples for, filtered by ownership, each opened into a proposal,
+// with the calls that give none and why.
 export const TrafficCandidates = ({ label, candidates }: TrafficCandidatesProps) => (
   <>
     <h4>{label('ui.sources.candidates')}</h4>
@@ -27,12 +28,30 @@ export const TrafficCandidates = ({ label, candidates }: TrafficCandidatesProps)
                   {candidate.ownership.chip}
                 </span>
               ) : null}
-              <OfOneApi api={candidate.apiName}>
-                <ChangeButton className="primary small" disabled={candidate.open.disabled} title={candidate.open.title}
-                  aria-label={candidate.open.ariaLabel} onClick={candidate.open.run}>
-                  {label('ui.sources.openCandidates')}
-                </ChangeButton>
-              </OfOneApi>
+              {candidate.open ? (
+                <OfOneApi api={candidate.apiName}>
+                  <ChangeButton className="primary small" disabled={candidate.open.disabled} title={candidate.open.title}
+                    aria-label={candidate.open.ariaLabel} onClick={candidate.open.run}>
+                    {label('ui.sources.openCandidates')}
+                  </ChangeButton>
+                </OfOneApi>
+              ) : null}
+              {candidate.unread ? (
+                <div className="unread">
+                  <h5>{candidate.unread.title}</h5>
+                  <ul aria-label={candidate.unread.title}>
+                    {candidate.unread.reasons.map(reason => <li key={reason.key}>{reason.text}</li>)}
+                  </ul>
+                  {candidate.unread.correction ? (
+                    <p>
+                      {candidate.unread.correction.text}
+                      {' '}<a href={candidate.unread.correction.address} target="_blank" rel="noreferrer">
+                        {candidate.unread.correction.help} <span className="visually-hidden">{candidate.unread.correction.newWindow}</span>
+                      </a>
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </li>
           ))}
           {candidates.empty ? <li className="empty">{candidates.empty}</li> : null}

@@ -28,7 +28,7 @@ public sealed class ProposeTrafficExamplesUseCase(
     public async ValueTask<ProposedExamples> HandleAsync(ProposeTrafficExamplesQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireChange(query.TeamSpaceId, query.Api.Name);
-        var api = (await TrafficReads.Of(sources.Rest).CandidatesAsync(query.TeamSpaceId, sources.GraphQl.Asked, GraphQlTrafficReads.Of(sources.GraphQl), cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(query.Api))
+        var api = (await TrafficReads.Of(sources.Rest).CandidatesAsync(query.TeamSpaceId, sources.GraphQl.Asked, GraphQlTrafficReads.Of(sources.GraphQl), cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(query.Api) && found.Cases.Stream().Any())
             ?? throw new TrafficCandidatesNotFoundException(query.Api);
         api.Owner.RequireChangeBy(query.TeamSpaceId, api.Api);
         var observed = api.Cases;

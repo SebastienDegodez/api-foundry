@@ -67,6 +67,18 @@ public sealed class RepeatableCreationsApiTest : IDisposable
         Assert.Equal(1, await OpenAsync(host));
     }
 
+    /// <summary>A generation cannot be tried: its key is not given up for a word it does not read.</summary>
+    [Fact]
+    public async Task A_creation_that_cannot_be_tried_keeps_its_key()
+    {
+        var host = Started("file");
+
+        await SendAsync(host, Upload(Proposals.Contract), Key, Generation + "?dryRun=true");
+        await SendAsync(host, Upload(Proposals.Contract), Key, Generation + "?dryRun=true");
+
+        Assert.Equal(1, await OpenAsync(host));
+    }
+
     [Fact]
     public async Task Without_a_key_or_with_the_key_of_someone_else_each_request_creates()
     {

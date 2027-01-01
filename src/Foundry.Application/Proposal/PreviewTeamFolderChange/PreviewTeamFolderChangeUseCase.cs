@@ -1,6 +1,4 @@
 using Foundry.Application.Shared;
-using Foundry.Domain.SharedKernel;
-using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
 
 namespace Foundry.Application.Proposal;
 
@@ -17,16 +15,7 @@ public sealed class PreviewTeamFolderChangeUseCase(
     {
         query.Edit.RequireRightOf(user, query.TeamSpaceId);
         var revision = await query.Edit.RevisedByAsync(sources, query.TeamSpaceId, cancellationToken);
-        var change = TeamFolderChanges.Prepare(revision, wording, query.Edit, query.Author,
-            await languages.OfAsync(query.TeamSpaceId, cancellationToken));
-        return new TeamFolderChangePreviewViewModel(
-            change.File.Path.Value,
-            change.File.Branch().Value,
-            change.Differences.Added(),
-            change.Differences.Removed(),
-            change.Differences.Stream().Select(line => new DiffLine(Enum.Parse<LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
-            change.Description.Title.Value,
-            change.Description.Body.Value,
-            change.Flags);
+        return TeamFolderChanges.Prepare(revision, wording, query.Edit, query.Author,
+            await languages.OfAsync(query.TeamSpaceId, cancellationToken)).Shown();
     }
 }

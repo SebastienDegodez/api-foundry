@@ -38,7 +38,7 @@ public sealed class AnswerReaderTest
     {
         var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(ClaimsGraph.Schema(), TestContext.Current.CancellationToken));
 
-        Assert.Equal(candidates, contract.CasesFor([Observed(query, """{"data":{"claim":null}}""")]).Stream().Count());
+        Assert.Equal(candidates, contract.CasesFor([Observed(query, """{"data":{"claim":null}}""")]).Cases.Stream().Count());
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public sealed class AnswerReaderTest
         var query = "{ claims { " + (asked == "policy" ? "policy { " + numbers + " }" : numbers) + " } }";
         var answer = string.Join(',', Enumerable.Repeat(asked == "policy" ? "{\"policy\":{\"number\":\"1\"}}" : "{\"number\":\"1\"}", objects));
 
-        Assert.Equal(candidates, contract.CasesFor([Observed(query, "{\"data\":{\"claims\":[" + answer + "]}}")]).Stream().Count());
+        Assert.Equal(candidates, contract.CasesFor([Observed(query, "{\"data\":{\"claims\":[" + answer + "]}}")]).Cases.Stream().Count());
     }
 
     /// <summary>A fragment within another is walked again for each object: a chain of them costs its depth.</summary>
@@ -63,7 +63,7 @@ public sealed class AnswerReaderTest
         var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(ClaimsGraph.Schema(), TestContext.Current.CancellationToken));
         var chain = string.Join(' ', Enumerable.Range(0, 400).Select(level => $"fragment F{level} on Claim {{ number ...F{level + 1} }}")) + " fragment F400 on Claim { number }";
 
-        Assert.Empty(contract.CasesFor([Observed("{ claims { ...F0 } } " + chain, "{\"data\":{\"claims\":[" + string.Join(',', Enumerable.Repeat("{}", 1_000)) + "]}}")]).Stream());
+        Assert.Empty(contract.CasesFor([Observed("{ claims { ...F0 } } " + chain, "{\"data\":{\"claims\":[" + string.Join(',', Enumerable.Repeat("{}", 1_000)) + "]}}")]).Cases.Stream());
     }
 
     private static ObservedGraphQl Observed(string query, string answered)
@@ -71,7 +71,7 @@ public sealed class AnswerReaderTest
         var json = new MediaType("application/json");
         var request = GraphQlRequest.Of(new ObservedCall(
             new ObservedRequest(new CallTarget("POST", "/graphql"), new ObservedInput(string.Empty, new ObservedBody("{\"query\":\"" + query + "\"}", json))),
-            new ObservedResponse("200", new ObservedBody(answered, json))))!;
+            new ObservedResponse("200", new ObservedBody(answered, json)))).Read!;
         return new ObservedGraphQl(GraphQlQueries.Asked(request.Sent)!, request);
     }
 

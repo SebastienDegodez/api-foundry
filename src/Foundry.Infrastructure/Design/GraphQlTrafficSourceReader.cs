@@ -25,5 +25,5 @@ internal sealed class GraphQlTrafficSourceReader(IOwnedApis ownership, IMicrocks
         }
     }
 
-    public AskedGraphQl? Asked(SentGraphQl sent) => GraphQlQueries.Asked(sent);
+    public CallReading<AskedGraphQl> Asked(SentGraphQl sent) => GraphQlQueries.Read(sent);
 }

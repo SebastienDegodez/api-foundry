@@ -2,11 +2,6 @@
 
 The calls a GraphQL API receives become its examples: Foundry finds in each trace the query or the mutation called, its arguments and its answer, and proposes one example per case, reviewed and delivered as those of a REST API.
 
-**Built in part.** Each story removes from the list below what it makes real.
-
-- Built: the flow is bound, a call gives its example however it is written, and a case gives one, an answer with errors included, its masked and changing values resolved. A call that is not read gives none, and nothing says it yet.
-- To build: calls not read, the demo.
-
 Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md); [Traffic observation](../traffic.md) is read and does not change. Tactical design: [design.md](../../../architecture/design.md) § GraphQL calls of the traffic. PRD: E2.1, E2.2, E2.3, E2.4, E2.14, E2.15, E2.16, E1.11.
 
 ```mermaid
@@ -62,7 +57,7 @@ Rules:
 - **One observed call per field at the root.** `{ a: claim(…) {…} b: claim(…) {…} }` is two calls of `QUERY claim`.
 - **Arguments as values.** A variable, a literal and a default value all give the same argument; one the call does not give takes the default of the schema, and is absent without one.
 - **The answer under the names of the schema.** An alias is undone, a fragment is unfolded on the type of each object. The type comes from the schema, or from `__typename` under a union or an interface; without it the call is not read (`unknown-type`).
-- **What the client left out is not asked**: a field out of the selection, or refused by `@skip` or `@include`.
+- **What the client left out is not asked**: a field out of the selection, or refused by `@skip` or `@include`, and an object whose every field is.
 - **A field of the answer asked with arguments** has no place in the example, whose query asks for it without any: it is left out and noted `FieldWithArgumentsLeftOut`.
 - **The text of the query is never copied.** The example's query is written from the schema, as [when it is generated](../graphql-examples/README.md), and asks only for the fields the example answers. Neither a comment, nor a name a client chose, nor an extension reaches a file.
 - **A field of a type among several is not judged.** The generation describes one type of a union or of an interface: a value of the others is never noted `OutsideContract`, and the checks of the delivery hold it against its own type.
@@ -99,21 +94,23 @@ Observed: `TrafficCandidateList.Apis`, `ProposalReview.Items`, `.Files`, `.Notes
 
 Trigger: a person opens the Sources screen.
 
-Each call bound to a GraphQL API that gives no example is counted once, under the first reason met. An API whose calls all failed is listed, without a way to open it.
+Each call bound to a GraphQL API that gives no example is counted once, under the first reason met. An API whose calls all failed is listed, without a way to open it. A call some field of which gives an example is read: nothing is counted for its other fields. The reason is a fixed identifier, never the message of the parser nor an extract of the query.
 
 | Reason | When |
 | --- | --- |
 | `no-request-body` | the service did not send the body of the request |
-| `no-response-body` | the service did not send the answer, or it is no JSON |
-| `query-not-sent` | only the hash of a persisted query was sent |
+| `query-not-sent` | what goes with a query was sent without it: only its hash, or its name |
+| `batch` | an array of queries, or of their hashes, in one call |
+| `no-response-body` | the service did not send the answer, or what it sent holds no answer of GraphQL to a field asked that the mock could give |
 | `unreadable-query` | the text is no GraphQL, or no operation has the name asked |
-| `batch` | an array of queries in one call |
 | `subscription` | Microcks serves none |
-| `outside-schema` | a field or an argument the schema does not have |
+| `outside-schema` | a field or an argument the schema does not have: a server refuses the whole query, whatever its other fields |
 | `unknown-type` | a union or an interface answered without `__typename` |
-| `too-large` | beyond the bounds of the reading |
+| `too-large` | beyond the bounds of the reading, an answer too long, too deep or cut short, or an operation of the schema no example is designed for |
 
-An introspection, a query of `__typename` alone and a call that is no GraphQL (`GET /health`) are neither read nor counted. `no-request-body` counts only a `POST` answered by a body with `data` or `errors`, or by no body at all.
+An introspection or a query of `__typename` alone that was answered, a query whose every field is left out by `@skip` or `@include`, and a call that is no GraphQL (`GET /health`) are neither read nor counted. GraphQL is asked with a `POST` or a `GET`: a call of another method is never counted. Nothing but its content tells the others apart, so `no-request-body`, `query-not-sent` and `unreadable-query` count only a call whose answer holds `data` or `errors`, or, for the first two, was not sent. A request body too long or cut short, without an answer of GraphQL, therefore stays uncounted.
+
+Observed: `TrafficCandidateList.Apis[].Unread`, the most frequent reason first. The screen names the two attributes to send when a body is missing, and leads to the guide that tells how.
 
 ## Limits
 

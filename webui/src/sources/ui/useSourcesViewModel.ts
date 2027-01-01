@@ -15,7 +15,7 @@ import { forgeName } from '../../shared/application/forge';
 import { repositoryOption } from '../../shared/kernel/repository';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { MINE, filtered, filters, ownership } from '../../shared/application/ownership';
-import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from '../application/sources';
+import { aliases, candidatesText, collectorConfiguration, harReport, lacksBody, receptionReport, receptionStatus, unreadCallsText } from '../application/sources';
 
 export type SourcesViewModelInput = {
   api: SourcesGateway;
@@ -53,7 +53,13 @@ export type SourcesViewModel = {
       apiName: string;
       count: string;
       ownership: { tone: 'common' | 'other'; title: string; chip: string } | null;
-      open: { title: string; ariaLabel: string; disabled: boolean; run: () => void };
+      // The calls that give no example, and what the service must send when it left a body out.
+      unread: {
+        title: string;
+        reasons: { key: string; text: string }[];
+        correction: { text: string; address: string; help: string; newWindow: string } | null;
+      } | null;
+      open: { title: string; ariaLabel: string; disabled: boolean; run: () => void } | null;
     }[];
     empty: string | null;
   } | null;
@@ -236,7 +242,18 @@ export const useSourcesViewModel = ({ api, labels, onOpened, onRefusal }: Source
           ownership: owned.chip
             ? { tone: owned.kind === 'common' ? 'common' : 'other', title: owned.title, chip: owned.chip }
             : null,
-          open: {
+          unread: candidate.unread.length > 0 ? {
+            title: label('ui.sources.unread', name),
+            reasons: candidate.unread.map(unread => ({ key: unread.reason, text: unreadCallsText(label, unread) })),
+            correction: lacksBody(candidate.unread) ? {
+              text: label('ui.sources.unread.attributes'),
+              address: label('ui.sources.unread.help.address'),
+              help: label('ui.sources.unread.help'),
+              newWindow: label('ui.sources.unread.help.newWindow')
+            } : null
+          } : null,
+          // Nothing to open without a candidate.
+          open: candidate.candidates === 0 ? null : {
             title: owned.kind === 'other' || owned.kind === 'unknown' ? owned.title : '',
             ariaLabel: label('ui.sources.openCandidatesOf', name),
             disabled: opening !== null || !candidate.changeable,

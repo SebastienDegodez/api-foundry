@@ -52,7 +52,8 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
         var expected = $$$"""
             {"evolutions":[{"id":"{{{proposed.GetProperty("id").GetString()}}}","api":"payments-api","version":"1.0.0","proposedAt":"2027-01-12T09:00:00Z","teamSpace":"checkout","person":"karim","agent":"claude-code",
             "reason":"checkout refunds","changes":[{"line":1,"lines":[{"kind":"UNCHANGED","text":"openapi: 3.0.3"},{"kind":"UNCHANGED","text":"info: {title: payments-api, version: '1.0.0'}"},{"kind":"UNCHANGED","text":"# ask Nadia first"},
-            {"kind":"REMOVED","text":"paths: {}"},{"kind":"ADDED","text":"paths: {/refunds: {}}"}]}]}],"page":{"number":1,"size":30,"total":1}}
+            {"kind":"REMOVED","text":"paths: {}"},{"kind":"ADDED","text":"paths: {/refunds: {}}"}]}],
+            "state":"inReview","decidedBy":null,"decidedByTeamSpace":null,"decidedAt":null,"pullRequest":null,"rejectionReason":null}],"page":{"number":1,"size":30,"total":1}}
             """;
         Assert.True(JsonElement.DeepEquals(JsonDocument.Parse(expected).RootElement, listed), listed.GetRawText());
         Assert.Equal(0, ofCheckout.GetProperty("evolutions").GetArrayLength());
@@ -221,12 +222,7 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
     {
         var now = new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero);
         var host = hosts[storage] = new PersonalTokenHost(PersonalTokenHost.StorageIn(folder.FullName, storage), new FakeTimeProvider(now));
-        await host.GiveAsync(SpaceRole.Contributor);
-        await host.HoldCatalogueAsync();
-        await new AgentJournal(host.Services.GetRequiredService<IAgentLines>())
-            .RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(Claude, now), TestContext.Current.CancellationToken);
-        var (connected, _, _) = await host.AsKarimAsync(HttpMethod.Post, "/api/my-agents/connections", new { client = "claude-code", space, mayPropose });
-        Assert.Equal(HttpStatusCode.NoContent, connected);
+        await host.ConnectClaudeAsync(Claude, space, mayPropose);
         return host;
     }
 

@@ -1,0 +1,112 @@
+@scope (section.overview section.zone[aria-labelledby='contract-evolutions-title']) {
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--card-title);
+    font-weight: 700;
+  }
+  p {
+    margin: 0;
+  }
+  .intro,
+  .who {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1em;
+  }
+  .rows > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35em;
+    color: var(--ink);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.95em;
+  }
+  .reason {
+    white-space: pre-line;
+  }
+  .decided {
+    font-weight: 600;
+  }
+  .refusal {
+    color: var(--ink);
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+  [role='status'] {
+    display: grid;
+    gap: 0.35em;
+    color: var(--ink);
+    font-size: 0.9em;
+  }
+  .decisions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 1em;
+    align-items: baseline;
+    margin-top: 0.35em;
+  }
+  .decisions details[open] {
+    flex-basis: 100%;
+  }
+  form {
+    display: grid;
+    justify-items: start;
+    gap: 0.35em;
+    margin-top: 0.5em;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .past > .rows {
+    margin-top: 0.75em;
+  }
+  summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+  .change {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35em;
+    margin-top: 0.5em;
+  }
+  pre {
+    margin: 0;
+    max-height: 24em;
+    overflow: auto;
+    padding: 0.5em 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  pre > span {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: 0 0.75em;
+    white-space: pre;
+  }
+  .added {
+    background: var(--added);
+    color: var(--accepted);
+  }
+  .removed {
+    background: var(--removed);
+    color: var(--rejected);
+  }
+}

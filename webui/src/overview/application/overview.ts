@@ -3,9 +3,11 @@
 import type {
   ConsumerNotice,
   ContractChange,
+  ContractEvolution,
   DecisionEntry,
   DeliveredExample,
   DeliveredExamples,
+  SentEvolution,
   Delivery,
   ExampleInMicrocks,
   OpenProposals,
@@ -66,7 +68,7 @@ export type PullRequest = {
   merged: boolean;
 };
 
-const linked = (address: string | undefined): address is string => /^https:\/\//.test(address ?? '');
+export const linked = (address: string | null | undefined): address is string => /^https:\/\//.test(address ?? '');
 
 // The digits ending an address, with or without a closing slash.
 function trailingNumber(address: string): string {
@@ -225,6 +227,10 @@ export type OverviewData = {
   reading: MicrocksReading;
   // The proposed contracts of the team space (FR-107); null when the resource did not answer.
   proposed: ProposedContractEntry[] | null;
+  // The changes agents propose of the contracts of the team's APIs (FR-204); null when the resource did not answer.
+  evolutions: ContractEvolution[] | null;
+  // What became of those the agents of the team space proposed; null when the resource did not answer.
+  sent: SentEvolution[] | null;
   open: OpenProposals | null;
   // The notices to the consumers of the team space (FR-303); null when the resource did not answer.
   notices: ConsumerNotice[] | null;
@@ -233,12 +239,14 @@ export type OverviewData = {
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, partners, changes, delivered, proposed, open, notices] = await Promise.all([
+  const [decisions, partners, changes, delivered, proposed, evolutions, sent, open, notices] = await Promise.all([
     api.decisions().catch(() => null),
     api.partnerDecisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.deliveredExamples().catch(() => null),
     api.proposedContracts().catch(() => null),
+    api.contractEvolutions().catch(() => null),
+    api.sentEvolutions().catch(() => null),
     api.openProposals().catch(() => null),
     api.consumerNotices().catch(() => null)
   ]);
@@ -251,6 +259,8 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     delivered: delivered?.entries ?? [],
     reading: microcksReading(delivered),
     proposed: proposed?.contracts ?? null,
+    evolutions: evolutions?.evolutions ?? null,
+    sent: sent?.evolutions ?? null,
     open,
     notices: notices?.notices ?? null
   };

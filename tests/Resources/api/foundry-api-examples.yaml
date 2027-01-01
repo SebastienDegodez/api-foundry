@@ -4290,6 +4290,20 @@ operations:
             number: 1
             size: 30
             total: 0
+  GET /api/contract-evolutions/sent:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          evolutions: []
+          page:
+            number: 1
+            size: 30
+            total: 0
   GET /api/proposed-contracts:
     none:
       request:

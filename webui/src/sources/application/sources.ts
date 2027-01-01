@@ -67,6 +67,7 @@ export function collectorConfiguration(endpoint: string) {
 // the calls left out once the contract had the most classes it keeps (E2.16):
 // the cut is said, never silent.
 export function candidatesText(label: Label, api: Pick<CandidateApi, 'candidates' | 'operations'> & { leftOut?: number | undefined; sameArguments?: number | undefined }) {
+  if (api.candidates === 0) return label('ui.sources.candidates.none');
   const text = label(api.operations === 1 ? 'ui.sources.candidates.one' : 'ui.sources.candidates.many',
     api.candidates, api.operations);
   return [
@@ -74,6 +75,16 @@ export function candidatesText(label: Label, api: Pick<CandidateApi, 'candidates
     ...((api.leftOut ?? 0) > 0 ? [label('ui.sources.candidates.leftOut', api.leftOut)] : []),
     ...((api.sameArguments ?? 0) > 0 ? [label('ui.sources.candidates.sameArguments', api.sameArguments)] : [])
   ].join(' · ');
+}
+
+// Zone 3: the calls of a GraphQL API that give no example, one line per reason: « 200 calls without the body of the request ».
+export function unreadCallsText(label: Label, unread: CandidateApi['unread'][number]) {
+  return label(unread.calls === 1 ? 'ui.sources.unread.one' : 'ui.sources.unread.many', unread.calls, label(`ui.sources.unread.reason.${unread.reason}`));
+}
+
+// Whether the service left a body out: the screen then says which attributes to send.
+export function lacksBody(unread: CandidateApi['unread']) {
+  return unread.some(({ reason }) => reason === 'no-request-body' || reason === 'no-response-body');
 }
 
 // Zone 3: the HAR import (E2.17). The file is posted as it is, its bytes

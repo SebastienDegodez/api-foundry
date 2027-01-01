@@ -17,6 +17,7 @@ async function nothingWaits(page: Page) {
   await answer('**/api/traffic/divergences', body => ({ ...body, apis: [] }));
   await answer('**/api/proposals/open', body => ({ ...body, pendingItems: 0 }));
   await answer('**/api/proposed-contracts', () => ({ contracts: [] }));
+  await answer('**/api/contract-evolutions*', () => ({ evolutions: [] }));
 }
 
 test.describe('standalone Overview', () => {

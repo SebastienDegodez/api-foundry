@@ -1,12 +1,14 @@
-// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature, graphql-errors.feature, graphql-values.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
+// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature, graphql-errors.feature, graphql-values.feature, graphql-unread-calls.feature, graphql-sample.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S66_).
+// with their number (S1_…S77_).
 using System.Globalization;
+using System.Text;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -18,6 +20,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.Traffic;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -94,6 +97,15 @@ public sealed class GraphQlTrafficSteps
         contracts.ImportApi(ApiIdentity.Of(name, version), ClaimsGraph.Rest());
         contracts.ImportFrom(ApiIdentity.Of(name, version), Repository);
     }
+
+    [Given("^l'API GraphQL « Claims graph » du sample$")]
+    public async Task TheApiOfTheSample() =>
+        Import(ApiIdentity.Of("Claims graph", "1.0.0"), new ContractDocument("claims-graph-1.0.0.graphql", await SampleFileAsync("claims-graph-1.0.0.graphql")));
+
+    [When("^le sample envoie sa session enregistrée$")]
+    public async Task TheSampleSendsItsSession() =>
+        traffic.Append(Claims, new ReceivedTraffic(traffic.GetUtcNow(),
+            new Spans(await new OtlpTraces().SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(await SampleFileAsync("claims-graph-session.otlp.json")), Token)).Receive(BodyAttributes.Standard())));
 
     [Given("^aucune correspondance de plus$")]
     public static void NoFurtherCorrespondence()
@@ -175,6 +187,9 @@ public sealed class GraphQlTrafficSteps
     [When(@"^le service « ([^»]+) » reçoit le corps (.+) et répond (\d+) et (.+)$")]
     public void TheServiceReceivesTheBody(string service, string sent, int status, string answered) => Receive(Claims, service, status, Body(sent), Body(answered));
 
+    [When("^le service « ([^»]+) » reçoit « ((?:DELETE|PUT) [^»]+) » sans rien répondre$")]
+    public void TheServiceReceivesAnotherMethod(string service, string request) => traffic.Receive(Claims, 1, service, request, (200, string.Empty, string.Empty));
+
     [When("^Karim importe un fichier HAR qui contient un appel de « claim »$")]
     public void AHarFile()
     {
@@ -186,7 +201,7 @@ public sealed class GraphQlTrafficSteps
         static HttpMessage Message(string body) => new(new Headers(new Dictionary<string, string>()), new MessageBody(body));
     }
 
-    [When(@"^Karim ouvre les candidats de « (\S+) (\S+) »$")]
+    [When(@"^Karim ouvre les candidats de « ([^»]+) (\S+) »$")]
     public Task KarimOpens(string name, string version) => OpenAsync(Claims, ApiIdentity.Of(name, version));
 
     [When(@"^Nadia, de payments-team, ouvre les candidats de « (\S+) (\S+) »$")]
@@ -334,8 +349,36 @@ public sealed class GraphQlTrafficSteps
     public async Task TheApiHasOneCandidate(string name, string version) =>
         Assert.Equal([(name + " " + version, 1)], (await CandidatesAsync()).Apis.SelectMany(api => api.Cases.Stream().Select(found => (Named(api.Api), found.Calls().Value))));
 
+    [When(@"^le service « ([^»]+) » reçoit une requête de (\d+) caractères$")]
+    public void TheServiceReceivesALongQuery(string service, int length) => Ask(service, "{ claim { number } }".PadRight(length), OneAnswer);
+
+    [When(@"^le service « ([^»]+) » reçoit une requête imbriquée (\d+) fois$")]
+    public void TheServiceReceivesANestedQuery(string service, int depth) => Ask(service, string.Concat(Enumerable.Repeat("{ a", depth)) + new string('}', depth), OneAnswer);
+
+    [When(@"^le service « ([^»]+) » reçoit une réponse de (\d+) objets à une requête de (\d+) champs$")]
+    public void TheServiceGivesALargeAnswer(string service, int objects, int fields) => Ask(service,
+        "{ claims { " + string.Concat(Enumerable.Repeat("number ", fields)) + "} }", "{\"data\":{\"claims\":[" + string.Join(',', Enumerable.Repeat("{\"number\":\"1\"}", objects)) + "]}}");
+
+    [Then(@"^« ([^»]+) (\S+) » a (\d+) candidats? et ces appels non lus :$")]
+    public async Task TheseCallsWereNotRead(string name, string version, int candidates, DataTable expected)
+    {
+        var api = await ApiAsync(name, version);
+        Assert.Equal(candidates, api.Cases.Stream().Count());
+        Assert.Equal(expected.Rows.Select(row => (row["raison"], long.Parse(row["appels"], CultureInfo.InvariantCulture))), api.Unread.Select(unread => (unread.Reason.Text(), unread.Calls)));
+    }
+
+    [Then(@"^l'ouverture de « (\S+) (\S+) » est refusée, faute de candidat$")]
+    public async Task TheOpeningIsRefusedWithoutCandidate(string name, string version)
+    {
+        refusal = await Record.ExceptionAsync(() => OpenAsync(Claims, ApiIdentity.Of(name, version)));
+        TheOpeningIsRefused(name, version);
+    }
+
     [Then(@"^« (\S+) (\S+) » n'a aucun candidat$")]
-    public async Task TheApiHasNoCandidate(string name, string version) => Assert.DoesNotContain(name + " " + version, (await CandidatesAsync()).Apis.Select(api => Named(api.Api)));
+    public async Task TheApiHasNoCandidate(string name, string version) => Assert.DoesNotContain(name + " " + version, (await CandidatesAsync()).Apis.Where(api => api.Cases.Stream().Any()).Select(api => Named(api.Api)));
+
+    [Then(@"^« (\S+) (\S+) » n'est pas listée$")]
+    public async Task TheApiIsNotListed(string name, string version) => Assert.DoesNotContain(name + " " + version, (await CandidatesAsync()).Apis.Select(api => Named(api.Api)));
 
     [Then("^les API qui ont des candidats sont « ([^»]+) »$")]
     public async Task TheApisWithCandidates(string names) => Assert.Equal(names.Split(", "), (await CandidatesAsync()).Apis.Select(api => Named(api.Api)));
@@ -365,7 +408,19 @@ public sealed class GraphQlTrafficSteps
     private void Receive(TeamSpaceId team, string service, int status, string sent, string answered) =>
         traffic.Receive(team, 1, service, GraphQlEndpoint, (status, sent, answered));
 
-    private static string Body(string written) => written == Nothing ? string.Empty : written;
+    private void Ask(string service, string query, string answered) =>
+        Receive(Claims, service, 200, $$"""{"query":{{System.Text.Json.JsonSerializer.Serialize(query)}}}""", answered);
+
+    private async Task<ApiTrafficCandidates> ApiAsync(string name, string version) => (await CandidatesAsync()).Apis.Single(api => Named(api.Api) == name + " " + version);
+
+    private static Task<string> SampleFileAsync(string name) => File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "GraphQlTraffic", "sample", name), Token);
+
+    private static string Body(string written) => written switch
+    {
+        Nothing => string.Empty,
+        "un corps trop imbriqué" => "{\"data\":" + string.Concat(Enumerable.Repeat("{\"a\":", 20)) + "1" + new string('}', 21),
+        _ => written,
+    };
 
     private async Task OpenAsync(TeamSpaceId team, ApiIdentity api) =>
         await proposeExamples.HandleAsync(new ProposeTrafficExamplesQuery(Proposal.Value, team, api), Token).SubmittedIn(proposals, Token);
@@ -411,7 +466,7 @@ public sealed class GraphQlTrafficSteps
     {
         YamlMappingNode members => "{" + string.Join(',', members.Children.Select(member => Quoted(Text(member.Key)!) + ":" + Json(member.Value))) + "}",
         YamlSequenceNode elements => "[" + string.Join(',', elements.Children.Select(Json)) + "]",
-        YamlScalarNode { Style: YamlDotNet.Core.ScalarStyle.Plain } scalar when scalar.Value is "null" or "" || double.TryParse(scalar.Value, CultureInfo.InvariantCulture, out _) => scalar.Value is { Length: > 0 } plain ? plain : "null",
+        YamlScalarNode { Style: YamlDotNet.Core.ScalarStyle.Plain } scalar when scalar.Value is "null" or "true" or "false" or "" || double.TryParse(scalar.Value, CultureInfo.InvariantCulture, out _) => scalar.Value is { Length: > 0 } plain ? plain : "null",
         _ => Quoted(Text(node)!),
     };
 

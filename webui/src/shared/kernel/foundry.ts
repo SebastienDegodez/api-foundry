@@ -67,6 +67,38 @@ export type ProposedContractEntry = {
 
 export type ProposedContracts = { contracts: ProposedContractEntry[] };
 
+// GET /api/contract-evolutions: the changes agents propose of the contracts of the team's APIs, the most recent first (FR-204).
+export type ContractEvolution = {
+  id: string;
+  api: string;
+  version: string;
+  proposedAt: string;
+  teamSpace: string;
+  person: string;
+  agent: string;
+  reason: string;
+  // Each passage, from this line of the contract on, with the lines around it.
+  changes: { line: number; lines: CorrectionLine[] }[];
+  state: EvolutionState;
+  // Who decided, for which team space and when; null while in review.
+  decidedBy: string | null;
+  decidedByTeamSpace: string | null;
+  decidedAt: string | null;
+  // Once accepted.
+  pullRequest: string | null;
+  // Once rejected with a reason, and for the team space that rejected it alone.
+  rejectionReason: string | null;
+};
+
+export type EvolutionState = 'inReview' | 'pullRequestOpened' | 'rejected';
+
+// GET /api/contract-evolutions/sent: what became of those the agents of the team space proposed. A rejection tells no reason (NFR-02).
+export type SentEvolution = Pick<ContractEvolution, 'id' | 'api' | 'version' | 'proposedAt' | 'person' | 'agent' | 'reason' | 'state' | 'pullRequest'>;
+
+export type SentEvolutions = { evolutions: SentEvolution[] };
+
+export type ContractEvolutions = { evolutions: ContractEvolution[] };
+
 export type ProposedField = { place: string; path: string; required: boolean; types: string[] };
 
 export type ProposedOperation = { method: string; path: string; calls: number; fields: ProposedField[] };
@@ -1438,6 +1470,8 @@ export type CandidateApi = {
   incomplete: number;
   leftOut: number;
   sameArguments: number;
+  // The calls of a GraphQL API that give no example, by reason, the most frequent first.
+  unread: { reason: string; calls: number }[];
 };
 export type TrafficCandidates = { apis: CandidateApi[]; unreached: string[] };
 

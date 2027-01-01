@@ -32,9 +32,10 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
     internal IEnumerable<ContractContent> JsonOf(string method, string path)
     {
         var operation = Operation(method, path);
-        var read = operation.TryGetValue("requestBody", out var request) ? JsonIn(Of(request)).Select(schema => new ContractContent("read", schema)) : [];
-        var answered = Of(operation["responses"]).Where(answer => answer.Key.ToString()!.StartsWith('2')).SelectMany(answer => JsonIn(Referred(answer.Value)));
-        return read.Concat(answered.Select(schema => new ContractContent("answered", schema)));
+        var read = operation.TryGetValue("requestBody", out var request) ? JsonIn(Of(request)).Select(schema => new ContractContent("read", "", schema)) : [];
+        var answered = Of(operation["responses"]).Where(answer => answer.Key.ToString()!.StartsWith('2'))
+            .SelectMany(answer => JsonIn(Referred(answer.Value)).Select(schema => new ContractContent("answered", answer.Key.ToString()!, schema)));
+        return read.Concat(answered);
     }
 
     /// <summary>The contents the contract lets hold anything: an object without field, a list without row, each by its place.</summary>
@@ -120,8 +121,8 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
     private static Dictionary<object, object> Of(object node) => (Dictionary<object, object>)node;
 }
 
-/// <summary>A content of an operation: whether the host reads it or answers it, and its schema.</summary>
-internal sealed record ContractContent(string Use, object Schema);
+/// <summary>A content of an operation: whether the host reads it or answers it, the status it is answered with, and its schema.</summary>
+internal sealed record ContractContent(string Use, string Status, object Schema);
 
 /// <summary>A text, a list or a map an operation receives, and what the contract says of its size.</summary>
 internal sealed record ReceivedInput(string Place, string Kind, IReadOnlyList<Dictionary<object, object>> Told)

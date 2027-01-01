@@ -16,6 +16,9 @@ public sealed record ApiTrafficCandidates(ApiIdentity Api, string Source, ApiOwn
     /// <summary>What the mock makes of the candidates of an operation: some of a GraphQL API are never given (E1.11).</summary>
     internal IReadOnlyList<DesignNotice> Notices { get; init; } = [];
 
+    /// <summary>The calls of a GraphQL API that give no example, by reason, the most frequent first (E2.3).</summary>
+    public IReadOnlyList<UnreadCalls> Unread { get; init; } = [];
+
     /// <summary>One candidate per class, first appeared first.</summary>
     public ExampleSet Examples() => Cases.Candidates();
 }

@@ -49,6 +49,9 @@ import type {
   DeliveredExamples,
   ProposedContract,
   ProposedContracts,
+  ContractEvolution,
+  ContractEvolutions,
+  SentEvolutions,
   DeliveryPreview,
   DictionaryProposals,
   DivergenceFollowUps,
@@ -166,6 +169,12 @@ export interface FoundryApi {
   deliveredExamples(): Promise<DeliveredExamples>;
   // The proposed contracts of the team space (FR-107), one whole, and the decision on one: accept or reject.
   proposedContracts(): Promise<ProposedContracts>;
+  // The changes agents propose of the contracts of the team's APIs (FR-204).
+  contractEvolutions(): Promise<ContractEvolutions>;
+  // A person of the team decides once; and what became of those its own agents proposed.
+  acceptContractEvolution(id: string): Promise<ContractEvolution>;
+  rejectContractEvolution(id: string, reason: string): Promise<ContractEvolution>;
+  sentEvolutions(): Promise<SentEvolutions>;
   proposedContract(id: string): Promise<ProposedContract>;
   acceptProposedContract(id: string): Promise<ProposedContract>;
   rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;

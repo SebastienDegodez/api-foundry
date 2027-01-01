@@ -28,20 +28,8 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
     public async Task HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
     {
-        reads.User().RequireReviewer();
-        command.Change.Edit.RequireRightOf(reads.User(), command.TeamSpaceId);
-        var @base = command.Change.Base;
-        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(@base.Repository, await reads.BoundToAsync(command.TeamSpaceId, cancellationToken)))
-        {
-            throw new ForgeRepositoryNotFoundException(@base);
-        }
-
-        var repository = @base.Repository;
-        (await reads.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        var revision = await command.Change.Edit.RevisedByAsync(sources, command.TeamSpaceId, cancellationToken);
-        var change = TeamFolderChanges.Prepare(revision, wording, command.Change.Edit, command.Author,
-            await reads.LanguageOfAsync(command.TeamSpaceId, cancellationToken));
-        var delivery = PullRequestDelivery.Of(@base, change.File, change.Description);
+        var change = await TeamFolderPullRequests.PrepareAsync(reads, sources, wording, new(command.TeamSpaceId, command.Change, command.Author), cancellationToken);
+        var delivery = PullRequestDelivery.Of(command.Change.Base, change.File, change.Description);
         // The forge call is the first write: it and the event finish under a budget, so a stop cannot leave a pull request
         // the forge opened untold. A failing handler never fails the opening.
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);

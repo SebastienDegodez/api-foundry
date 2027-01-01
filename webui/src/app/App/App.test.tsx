@@ -147,7 +147,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   }
   if (method === 'GET' && url.endsWith('/api/traffic/candidates')) {
     return { status: 200, body: { unreached: [], apis: [{ apiName: 'Order API', apiVersion: '1.3', source: 'microcks', owners: ['payments-team'], common: false, changeable: true,
-      candidates: 4, operations: 2, incomplete: 0, leftOut: 0, sameArguments: 0 }] } };
+      candidates: 4, operations: 2, incomplete: 0, leftOut: 0, sameArguments: 0, unread: [] }] } };
   }
   if (method === 'POST' && url.endsWith('/api/traffic/candidates')) return { status: 201, body: aProposal({ proposalId: 'prop-9' }) };
   if (url.endsWith('/api/traffic/path-patterns')) return { status: 200, body: { algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] } };

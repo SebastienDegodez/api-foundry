@@ -19,6 +19,7 @@ internal static class ClaimsGraph
           search(text: String): [Found!]!
           receipt(id: ID, holder: String): Receipt
           printedAt: String
+          auditor: Auditor
         }
 
         type Mutation {
@@ -50,6 +51,8 @@ internal static class ClaimsGraph
           number: String!
           holder: String
         }
+
+        interface Auditor { name: String! }
 
         interface Party { name: String! }
 

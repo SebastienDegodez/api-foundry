@@ -8860,8 +8860,8 @@ paths:
                       properties:
                         change:
                           type: "string"
-                          description: "Whether it corrects the contract or updates it to the traffic"
-                          enum: ["correction", "update"]
+                          description: "Whether it corrects the contract, updates it to the traffic or makes the change another team asked for"
+                          enum: ["correction", "update", "evolution"]
                         file:
                           type: "string"
                           maxLength: 20000000
@@ -12643,7 +12643,7 @@ paths:
     post:
       operationId: "ContractEvolutionResource_propose"
       summary: "Propose a change of a contract"
-      description: "An agent proposes to the team that owns an API an exact change of its contract in force (propose_contract_change of API Foundry MCP), with why, in the name of the person who connected it and of the team space it was given. Each edit replaces a passage found once in the contract, as /api/portal/apis/{name}/contract-text gives it, without the #… that stands for a comment. The proposal waits for a person of the owner team: the contract and its mock do not change. The same proposal sent again is kept once. A team space has 20 proposals in review at most for an API."
+      description: "An agent proposes to the team that owns an API an exact change of its contract in force (propose_contract_change of API Foundry MCP), with why, in the name of the person who connected it and of the team space it was given. Each edit replaces a passage found once in the contract, as /api/portal/apis/{name}/contract-text gives it, without the #… that stands for a comment. The proposal waits for a person of the owner team: the contract and its mock do not change. The same proposal sent again is kept once, and answers what the owner team decided of it. A team space has 20 proposals in review at most for an API."
       requestBody:
         required: true
         content:
@@ -12696,7 +12696,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["id", "api", "state"]
+                required: ["id", "api", "state", "pullRequest"]
                 properties:
                   id:
                     type: "string"
@@ -12708,12 +12708,17 @@ paths:
                     description: "The name of the API"
                   state:
                     type: "string"
-                    enum: ["inReview"]
-                    description: "Where the proposal stands: a person of the owner team has not decided yet"
+                    enum: ["inReview", "pullRequestOpened", "rejected"]
+                    description: "Where the proposal stands: it waits for a person of the owner team, or what that person decided of it when it is sent again"
+                  pullRequest:
+                    type: ["string", "null"]
+                    format: uri
+                    description: "The address of the pull request once the owner team accepted it; null until then, and when it rejected it"
               example:
                 id: "9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
                 api: "acme-payments"
                 state: "inReview"
+                pullRequest: null
         "400":
           $ref: "#/components/responses/Unreadable"
         "401":
@@ -21178,7 +21183,7 @@ paths:
     get:
       operationId: "ContractEvolutionResource_list"
       summary: "List the changes of contracts agents propose"
-      description: "The changes agents propose of the contracts of the APIs the team space owns, the most recent first: who proposes each, why, and its passages with the lines around them. An API that changes hands takes its proposals with it."
+      description: "The changes agents propose of the contracts of the APIs the team space owns, the most recent first: who proposes each, why, its passages with the lines around them, and what was decided of it. An API that changes hands takes its proposals with it."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -21199,67 +21204,7 @@ paths:
                     type: "array"
                     description: "The proposals, the most recent first"
                     items:
-                      type: "object"
-                      required: ["id", "api", "version", "proposedAt", "teamSpace", "person", "agent", "reason", "changes"]
-                      properties:
-                        id:
-                          type: "string"
-                          description: "The identifier of the proposal"
-                          pattern: "^[0-9a-f]{64}$"
-                        api:
-                          type: "string"
-                          maxLength: 20000000
-                          description: "The name of the API"
-                        version:
-                          type: "string"
-                          maxLength: 20000000
-                          description: "The version of the contract the agent read"
-                        proposedAt:
-                          type: "string"
-                          description: "When it was proposed, in UTC"
-                          format: date-time
-                        teamSpace:
-                          type: "string"
-                          pattern: "^[a-z0-9][a-z0-9-]*$"
-                          description: "The team space that proposes it"
-                        person:
-                          type: "string"
-                          maxLength: 20000000
-                          description: "The person who connected the agent"
-                        agent:
-                          type: "string"
-                          maxLength: 20000000
-                          description: "The agent"
-                        reason:
-                          type: "string"
-                          maxLength: 20000000
-                          description: "Why the contract should change, as the agent wrote it"
-                        changes:
-                          type: "array"
-                          description: "The changes, in the order the agent gave them"
-                          items:
-                            type: "object"
-                            required: ["line", "lines"]
-                            properties:
-                              line:
-                                type: "integer"
-                                minimum: 1
-                                description: "The line of the contract the passage starts at"
-                              lines:
-                                type: "array"
-                                description: "The lines of the passage and those around it"
-                                items:
-                                  type: "object"
-                                  required: ["kind", "text"]
-                                  properties:
-                                    kind:
-                                      type: "string"
-                                      enum: ["UNCHANGED", "REMOVED", "ADDED"]
-                                      description: "What becomes of the line"
-                                    text:
-                                      type: "string"
-                                      maxLength: 20000000
-                                      description: "The line"
+                      $ref: "#/components/schemas/ContractEvolution"
                   page:
                     $ref: "#/components/schemas/PageOfList"
               example:
@@ -21278,6 +21223,12 @@ paths:
                           - {kind: "UNCHANGED", text: "          type: string"}
                           - {kind: "REMOVED", text: "          enum: [CUSTOMER_REQUEST, FRAUD]"}
                           - {kind: "ADDED", text: "          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"}
+                    state: "inReview"
+                    decidedBy: null
+                    decidedByTeamSpace: null
+                    decidedAt: null
+                    pullRequest: null
+                    rejectionReason: null
                 page: {number: 1, size: 30, total: 1}
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -21285,6 +21236,289 @@ paths:
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  /api/contract-evolutions/sent:
+    get:
+      operationId: "ContractEvolutionResource_sent"
+      summary: "List the changes of contracts the agents of the team proposed"
+      description: "What became of the changes the agents of the team space proposed to the teams that own the APIs, the most recent first. A rejection tells no reason: the team that owns the API keeps it."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["evolutions", "page"]
+                properties:
+                  evolutions:
+                    type: "array"
+                    description: "The changes, the most recent first"
+                    items:
+                      type: "object"
+                      required: ["id", "api", "version", "proposedAt", "person", "agent", "reason", "state", "pullRequest"]
+                      properties:
+                        id:
+                          type: "string"
+                          description: "The identifier of the change"
+                          pattern: "^[0-9a-f]{64}$"
+                        api:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The name of the API"
+                        version:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The version of the contract the agent read"
+                        proposedAt:
+                          type: "string"
+                          description: "When it was proposed, in UTC"
+                          format: date-time
+                        person:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The person who connected the agent"
+                        agent:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The agent"
+                        reason:
+                          type: "string"
+                          maxLength: 1000
+                          description: "Why the contract should change, as the agent wrote it"
+                        state:
+                          type: "string"
+                          enum: ["inReview", "pullRequestOpened", "rejected"]
+                          description: "Whether the change waits for the team that owns the API, was accepted, which opened its pull request, or was rejected"
+                        pullRequest:
+                          type: ["string", "null"]
+                          format: uri
+                          description: "The address of the pull request, null unless the change was accepted"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
+              example:
+                evolutions:
+                  - id: "9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
+                    api: "acme-payments"
+                    version: "2.3.0"
+                    proposedAt: "2027-01-12T09:00:00Z"
+                    person: "Karim"
+                    agent: "claude-code"
+                    reason: "checkout has to refund the double debits"
+                    state: "pullRequestOpened"
+                    pullRequest: "https://github.com/acme-payments/payments-api-contracts/pull/42"
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  "/api/contract-evolutions/{id}/accept":
+    post:
+      operationId: "ContractEvolutionResource_accept"
+      summary: "Accept the change of a contract an agent proposed"
+      description: "A person of the team that owns the API accepts the change: Foundry makes it again in the file of the contract, in the repository of the team, and opens its pull request; the contract in force changes once it is merged. Answers the change as it now is."
+      parameters:
+        - name: "id"
+          description: "The identifier of the change, as the list gives it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9a-f]{64}$"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractEvolution"
+              example:
+                id: "9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
+                api: "acme-payments"
+                version: "2.3.0"
+                proposedAt: "2027-01-12T09:00:00Z"
+                teamSpace: "checkout-team"
+                person: "Karim"
+                agent: "claude-code"
+                reason: "checkout has to refund the double debits"
+                changes:
+                  - line: 11
+                    lines:
+                      - {kind: "UNCHANGED", text: "          type: string"}
+                      - {kind: "REMOVED", text: "          enum: [CUSTOMER_REQUEST, FRAUD]"}
+                      - {kind: "ADDED", text: "          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"}
+                state: "pullRequestOpened"
+                decidedBy: "Inès"
+                decidedByTeamSpace: "payments-team"
+                decidedAt: "2027-01-12T14:25:00Z"
+                pullRequest: "https://github.com/acme-payments/payments-api-contracts/pull/42"
+                rejectionReason: null
+        "400":
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson. ForgePermissionMissing: Foundry may not write in the repository of the contract"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: [ForgePermissionMissing, ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          description: "EvolutionReservedToOwnerTeam: no such change is proposed for an API the team space owns. ForgeRepositoryNotFound: Foundry does not reach the repository of the contract"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "Foundry does not reach the branch main of acme-payments/payments-api-contracts", reason: "ForgeRepositoryNotFound", parameters: ["acme-payments/payments-api-contracts", "main"]}
+        "409":
+          description: "EvolutionOutdated: a passage is no longer once in the file. EvolutionAlreadyDecided: a decision is final. ContractFileNotFound: the repository of the team holds no readable contract of the API. ProposalChangedMeanwhile: another person decided at the same time. TeamFolderOutdated: the file changed while the pull request was opened, accept again. PullRequestBranchExists, ForgeRulesRefused, PullRequestRefused: the repository did not take the pull request. DeliveryBlocked: a check of the pull request fails, a secret in the reason for instance"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the contract of acme-payments changed in its repository since: this change no longer fits. Reject it, or ask for it again", reason: "EvolutionOutdated", parameters: ["acme-payments"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "ForgeUnavailable: the forge of the repository does not answer, and nothing was decided"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Service Unavailable", status: 503, detail: "GitHub unavailable", reason: "ForgeUnavailable", parameters: ["GitHub"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  "/api/contract-evolutions/{id}/reject":
+    post:
+      operationId: "ContractEvolutionResource_reject"
+      summary: "Reject the change of a contract an agent proposed"
+      description: "A person of the team that owns the API rejects the change, with a reason or without. No pull request is opened, and the reason is told to that team space alone. Answers the change as it now is."
+      parameters:
+        - name: "id"
+          description: "The identifier of the change, as the list gives it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9a-f]{64}$"
+        - $ref: "#/components/parameters/TeamSpace"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                reason:
+                  type: "string"
+                  maxLength: 2000
+                  description: "Why the change is rejected, kept for the team that owns the API"
+            example:
+              reason: "refunds go through another API"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractEvolution"
+              example:
+                id: "9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
+                api: "acme-payments"
+                version: "2.3.0"
+                proposedAt: "2027-01-12T09:00:00Z"
+                teamSpace: "checkout-team"
+                person: "Karim"
+                agent: "claude-code"
+                reason: "checkout has to refund the double debits"
+                changes:
+                  - line: 11
+                    lines:
+                      - {kind: "UNCHANGED", text: "          type: string"}
+                      - {kind: "REMOVED", text: "          enum: [CUSTOMER_REQUEST, FRAUD]"}
+                      - {kind: "ADDED", text: "          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"}
+                state: "rejected"
+                decidedBy: "Inès"
+                decidedByTeamSpace: "payments-team"
+                decidedAt: "2027-01-12T14:25:00Z"
+                pullRequest: null
+                rejectionReason: "refunds go through another API"
+        "400":
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: [ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
+        "404":
+          description: "EvolutionReservedToOwnerTeam: no such change is proposed for an API the team space owns"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "no change to decide on here: only the team that owns the API accepts or rejects it", reason: "EvolutionReservedToOwnerTeam", parameters: []}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "409":
+          description: "EvolutionAlreadyDecided: a decision is final. ProposalChangedMeanwhile: another person decided at the same time"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "this change of acme-payments is already decided: a decision is final", reason: "EvolutionAlreadyDecided", parameters: ["acme-payments"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
         default:
           description: "Error answered by the host"
       tags:
@@ -22090,7 +22324,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/config.yaml"
-                branch: "foundry/confidence-threshold"
+                branch: "foundry/config-5c1e07ab"
                 addedLines: 1
                 removedLines: 1
                 diff:
@@ -22100,8 +22334,8 @@ paths:
                     text: "  confidenceThreshold: 0.80"
                   - kind: "ADDED"
                     text: "  confidenceThreshold: 0.90"
-                title: "foundry: set the confidence threshold to 0.90"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22136,10 +22370,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openThreshold"
       summary: "Open the pull request of a confidence threshold"
-      description: "Opens the pull request that changes the confidence threshold of the team space; it holds once merged."
+      description: "Opens the pull request that changes the confidence threshold of the team space; it holds once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22166,6 +22401,27 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/config.yaml"
+                branch: "foundry/config-5c1e07ab"
+                addedLines: 1
+                removedLines: 1
+                diff:
+                  - kind: "UNCHANGED"
+                    text: "ai:"
+                  - kind: "REMOVED"
+                    text: "  confidenceThreshold: 0.80"
+                  - kind: "ADDED"
+                    text: "  confidenceThreshold: 0.90"
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22177,7 +22433,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/13"
-                branch: "foundry/confidence-threshold"
+                branch: "foundry/config-5c1e07ab"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
@@ -22241,7 +22497,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/dictionaries/currencies.yaml"
-                branch: "foundry/dictionary-currencies"
+                branch: "foundry/currencies-3b8f21d4"
                 addedLines: 1
                 removedLines: 0
                 diff:
@@ -22255,8 +22511,8 @@ paths:
                     text: "  - USD"
                   - kind: "ADDED"
                     text: "  - CHF"
-                title: "foundry: update dictionary currencies.yaml"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/dictionaries/currencies.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22291,7 +22547,7 @@ paths:
     post:
       operationId: "TeamFolderResource_openDictionary"
       summary: "Open the pull request of a dictionary"
-      description: "Opens the pull request that writes this dictionary of the team space; it holds once merged."
+      description: "Opens the pull request that writes this dictionary of the team space; it holds once merged. With dryRun, it is only tried."
       parameters:
         - name: "name"
           description: "The name of the dictionary"
@@ -22302,6 +22558,7 @@ paths:
             maxLength: 2000
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22333,6 +22590,31 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/dictionaries/currencies.yaml"
+                branch: "foundry/currencies-3b8f21d4"
+                addedLines: 1
+                removedLines: 0
+                diff:
+                  - kind: "UNCHANGED"
+                    text: "field: currency"
+                  - kind: "UNCHANGED"
+                    text: "values:"
+                  - kind: "UNCHANGED"
+                    text: "  - EUR"
+                  - kind: "UNCHANGED"
+                    text: "  - USD"
+                  - kind: "ADDED"
+                    text: "  - CHF"
+                title: "Edit .foundry/dictionaries/currencies.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22344,7 +22626,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/12"
-                branch: "foundry/dictionary-currencies"
+                branch: "foundry/currencies-3b8f21d4"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
@@ -22397,7 +22679,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/dictionaries/order-status.yaml"
-                branch: "foundry/dictionary-order-status"
+                branch: "foundry/order-status-7a90c3e5"
                 addedLines: 1
                 removedLines: 0
                 diff:
@@ -22409,8 +22691,8 @@ paths:
                     text: "  - PAID"
                   - kind: "ADDED"
                     text: "  - SHIPPED"
-                title: "foundry: add SHIPPED to the dictionary order-status.yaml"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/dictionaries/order-status.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22441,10 +22723,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openDictionaryValue"
       summary: "Open the pull request of a value added to a dictionary"
-      description: "Opens the pull request that adds a value seen in the traffic to the dictionary it is proposed to; it holds once merged."
+      description: "Opens the pull request that adds a value seen in the traffic to the dictionary it is proposed to; it holds once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22472,6 +22755,29 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/dictionaries/order-status.yaml"
+                branch: "foundry/order-status-7a90c3e5"
+                addedLines: 1
+                removedLines: 0
+                diff:
+                  - kind: "UNCHANGED"
+                    text: "field: status"
+                  - kind: "UNCHANGED"
+                    text: "values:"
+                  - kind: "UNCHANGED"
+                    text: "  - PAID"
+                  - kind: "ADDED"
+                    text: "  - SHIPPED"
+                title: "Edit .foundry/dictionaries/order-status.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22483,7 +22789,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/15"
-                branch: "foundry/dictionary-order-status"
+                branch: "foundry/order-status-7a90c3e5"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
@@ -22491,7 +22797,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowed"
         "404":
-          description: "ObservedValueNotFound"
+          description: "ObservedValueNotFound: the traffic does not propose this value. ForgeRepositoryNotFound: the team space does not reach this repository, or the forge does not"
           content:
             application/problem+json:
               schema:
@@ -22541,7 +22847,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/memory/currency.yaml"
-                branch: "foundry/memory-currency"
+                branch: "foundry/currency-d1f6b82c"
                 addedLines: 3
                 removedLines: 0
                 diff:
@@ -22551,8 +22857,8 @@ paths:
                     text: "values:"
                   - kind: "ADDED"
                     text: "  - CHF"
-                title: "foundry: promote CHF into the memory of currency"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/memory/currency.yaml"
+                body: "Edited in Foundry by Claire: 3 lines added, none removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22592,10 +22898,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openMemory"
       summary: "Open the pull request of a value kept in memory"
-      description: "Opens the pull request that writes a value Foundry learned into the memory of the team space; it holds once merged."
+      description: "Opens the pull request that writes a value Foundry learned into the memory of the team space; it holds once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22623,6 +22930,27 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/memory/currency.yaml"
+                branch: "foundry/currency-d1f6b82c"
+                addedLines: 3
+                removedLines: 0
+                diff:
+                  - kind: "ADDED"
+                    text: "field: currency"
+                  - kind: "ADDED"
+                    text: "values:"
+                  - kind: "ADDED"
+                    text: "  - CHF"
+                title: "Edit .foundry/memory/currency.yaml"
+                body: "Edited in Foundry by Claire: 3 lines added, none removed."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22634,13 +22962,15 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/14"
-                branch: "foundry/memory-currency"
+                branch: "foundry/currency-d1f6b82c"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -22719,7 +23049,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/config.yaml"
-                branch: "foundry/settings"
+                branch: "foundry/config-9e42d6f0"
                 addedLines: 1
                 removedLines: 1
                 diff:
@@ -22733,8 +23063,8 @@ paths:
                     text: "  retentionDays: 7"
                   - kind: "ADDED"
                     text: "  retentionDays: 14"
-                title: "foundry: update the settings of the team space"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Settings screen after a review."
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22781,10 +23111,11 @@ paths:
     post:
       operationId: "TeamFolderResource_openSettings"
       summary: "Open the pull request of new settings"
-      description: "Opens the pull request that changes these settings of the team space; they hold once merged."
+      description: "Opens the pull request that changes these settings of the team space; they hold once merged. With dryRun, it is only tried."
       parameters:
         - $ref: "#/components/parameters/TeamSpace"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/DryRun"
       requestBody:
         required: true
         content:
@@ -22811,6 +23142,31 @@ paths:
         - identityToken: []
         - browserSession: []
       responses:
+        "200":
+          description: "What the pull request would do, when it is only tried: nothing is opened"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamFolderChange"
+              example:
+                path: ".foundry/config.yaml"
+                branch: "foundry/config-9e42d6f0"
+                addedLines: 1
+                removedLines: 1
+                diff:
+                  - kind: "REMOVED"
+                    text: "prLanguage: fr"
+                  - kind: "ADDED"
+                    text: "prLanguage: en"
+                  - kind: "UNCHANGED"
+                    text: "traffic:"
+                  - kind: "REMOVED"
+                    text: "  retentionDays: 7"
+                  - kind: "ADDED"
+                    text: "  retentionDays: 14"
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
+                flags: []
         "201":
           description: "Created"
           headers:
@@ -22822,7 +23178,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/16"
-                branch: "foundry/settings"
+                branch: "foundry/config-9e42d6f0"
         "400":
           description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
@@ -22846,6 +23202,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -23352,6 +23710,7 @@ paths:
                     incomplete: 0
                     leftOut: 0
                     sameArguments: 0
+                    unread: []
                   - apiName: "Acme Reference Data API"
                     apiVersion: "1.2.0"
                     source: "git"
@@ -23363,6 +23722,7 @@ paths:
                     incomplete: 1
                     leftOut: 3
                     sameArguments: 0
+                    unread: []
                 unreached: []
                 page: {number: 1, size: 30, total: 2}
         "400":
@@ -25564,6 +25924,15 @@ components:
         type: "string"
         maxLength: 2000
         pattern: "^[a-z0-9][a-z0-9-]*$"
+    DryRun:
+      name: "dryRun"
+      description: "true to try without doing: Foundry checks everything it knows and answers 200 with what it would open. The forge is not asked, so it may still refuse the real call. A key sent with a try stays free. false when absent"
+      in: "query"
+      required: false
+      schema:
+        type: "boolean"
+        default: false
+      example: true
     IdempotencyKey:
       name: "Idempotency-Key"
       in: "header"
@@ -26264,6 +26633,93 @@ components:
           type: ["string", "null"]
           format: "date-time"
           description: "The date of the last commit that changed the card; null when the forge told none"
+    ContractEvolution:
+      type: "object"
+      description: "A change of a contract an agent proposed, as the team that owns the API reads it"
+      required: ["id", "api", "version", "proposedAt", "teamSpace", "person", "agent", "reason", "changes", "state", "decidedBy", "decidedByTeamSpace", "decidedAt", "pullRequest", "rejectionReason"]
+      properties:
+        id:
+          type: "string"
+          description: "The identifier of the proposal"
+          pattern: "^[0-9a-f]{64}$"
+        api:
+          type: "string"
+          maxLength: 20000000
+          description: "The name of the API"
+        version:
+          type: "string"
+          maxLength: 20000000
+          description: "The version of the contract the agent read"
+        proposedAt:
+          type: "string"
+          description: "When it was proposed, in UTC"
+          format: date-time
+        teamSpace:
+          type: "string"
+          pattern: "^[a-z0-9][a-z0-9-]*$"
+          description: "The team space that proposes it"
+        person:
+          type: "string"
+          maxLength: 20000000
+          description: "The person who connected the agent"
+        agent:
+          type: "string"
+          maxLength: 20000000
+          description: "The agent"
+        reason:
+          type: "string"
+          maxLength: 20000000
+          description: "Why the contract should change, as the agent wrote it"
+        changes:
+          type: "array"
+          description: "The changes, in the order the agent gave them"
+          items:
+            type: "object"
+            required: ["line", "lines"]
+            properties:
+              line:
+                type: "integer"
+                minimum: 1
+                description: "The line of the contract the passage starts at"
+              lines:
+                type: "array"
+                description: "The lines of the passage and those around it"
+                items:
+                  type: "object"
+                  required: ["kind", "text"]
+                  properties:
+                    kind:
+                      type: "string"
+                      enum: ["UNCHANGED", "REMOVED", "ADDED"]
+                      description: "What becomes of the line"
+                    text:
+                      type: "string"
+                      maxLength: 20000000
+                      description: "The line"
+        state:
+          type: "string"
+          enum: ["inReview", "pullRequestOpened", "rejected"]
+          description: "Whether it waits for a person, was accepted, which opened its pull request, or was rejected"
+        decidedBy:
+          type: ["string", "null"]
+          pattern: "\\S"
+          description: "Who decided, null while it waits"
+        decidedByTeamSpace:
+          type: ["string", "null"]
+          pattern: "^[a-z0-9][a-z0-9-]*$"
+          description: "The team space they decided for, null while it waits"
+        decidedAt:
+          type: ["string", "null"]
+          format: date-time
+          description: "When it was decided, in UTC; null while it waits"
+        pullRequest:
+          type: ["string", "null"]
+          format: uri
+          description: "The address of the pull request, null unless it was accepted"
+        rejectionReason:
+          type: ["string", "null"]
+          maxLength: 2000
+          description: "Why it was rejected; null when it was not, when no reason was given, and for a team space other than the one that rejected it"
     ContractText:
       type: "object"
       description: "A part of the text of a contract"
@@ -33220,7 +33676,7 @@ components:
     ApiCandidates:
       type: "object"
       description: "How many examples the traffic of an API could give."
-      required: ["apiName", "apiVersion", "source", "owners", "common", "changeable", "candidates", "operations", "incomplete", "leftOut", "sameArguments"]
+      required: ["apiName", "apiVersion", "source", "owners", "common", "changeable", "candidates", "operations", "incomplete", "leftOut", "sameArguments", "unread"]
       properties:
         apiName:
           type: "string"
@@ -33261,6 +33717,23 @@ components:
         sameArguments:
           type: "integer"
           description: "How many calls of a GraphQL API give no example, another one having their arguments: the only one the mock would give"
+        unread:
+          type: "array"
+          description: "How many calls of a GraphQL API give no example, by reason, the most frequent first"
+          items:
+            $ref: "#/components/schemas/UnreadCallsOfReason"
+    UnreadCallsOfReason:
+      type: "object"
+      description: "How many calls were not read for one reason."
+      required: ["reason", "calls"]
+      properties:
+        reason:
+          type: "string"
+          description: "Why: the service sent no body, the query is not in the call or cannot be read, the schema does not allow it, or the answer says too little"
+          enum: ["no-request-body", "query-not-sent", "batch", "no-response-body", "unreadable-query", "subscription", "outside-schema", "unknown-type", "too-large"]
+        calls:
+          type: "integer"
+          description: "How many calls"
     ConsolidatedContract:
       type: "object"
       description: "A contract written from the traffic of a flow."

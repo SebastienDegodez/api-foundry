@@ -20,6 +20,13 @@ public sealed record PullRequestDelivery(PullRequestBranches Branches, PullReque
             new PullRequestChange(file.Commit(), description));
     }
 
+    /// <summary>The same change on a branch of this evolution alone: two agents may ask for the same change, and each has its pull request.</summary>
+    public PullRequestDelivery For(EvolutionId evolution)
+    {
+        const int digits = 8;
+        return this with { Branches = Branches with { Head = new BranchName($"{Branch().Value}-{evolution.Value[..digits]}") } };
+    }
+
     public RepositoryBranch Base()
     {
         return Branches.Base;

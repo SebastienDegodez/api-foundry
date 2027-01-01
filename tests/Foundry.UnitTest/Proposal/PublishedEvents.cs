@@ -15,6 +15,7 @@ internal sealed class PublishedEvents(params IDomainEventHandler<ProposalPullReq
     public async Task PublishAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken)
         where TEvent : IDomainEvent
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Published.Add(domainEvent);
         if (domainEvent is not ProposalPullRequestOpened opened)
         {
