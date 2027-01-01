@@ -12671,6 +12671,7 @@ paths:
                     pattern: "^[0-9a-f]{64}$"
                   api:
                     type: "string"
+                    maxLength: 20000000
                     description: "The name of the API"
                   state:
                     type: "string"
@@ -21174,9 +21175,11 @@ paths:
                           pattern: "^[0-9a-f]{64}$"
                         api:
                           type: "string"
+                          maxLength: 20000000
                           description: "The name of the API"
                         version:
                           type: "string"
+                          maxLength: 20000000
                           description: "The version of the contract the agent read"
                         proposedAt:
                           type: "string"
@@ -21184,15 +21187,19 @@ paths:
                           format: date-time
                         teamSpace:
                           type: "string"
+                          pattern: "^[a-z0-9][a-z0-9-]*$"
                           description: "The team space that proposes it"
                         person:
                           type: "string"
+                          maxLength: 20000000
                           description: "The person who connected the agent"
                         agent:
                           type: "string"
+                          maxLength: 20000000
                           description: "The agent"
                         reason:
                           type: "string"
+                          maxLength: 20000000
                           description: "Why the contract should change, as the agent wrote it"
                         changes:
                           type: "array"
@@ -21218,6 +21225,7 @@ paths:
                                       description: "What becomes of the line"
                                     text:
                                       type: "string"
+                                      maxLength: 20000000
                                       description: "The line"
                   page:
                     $ref: "#/components/schemas/PageOfList"
@@ -26226,9 +26234,11 @@ components:
       properties:
         api:
           type: "string"
+          maxLength: 20000000
           description: "The name of the API"
         version:
           type: "string"
+          maxLength: 20000000
           description: "The version in force, whose text it is"
         from:
           type: "integer"
@@ -26246,6 +26256,7 @@ components:
             type: "integer"
         text:
           type: "string"
+          maxLength: 20000000
           description: "These lines as the team wrote them, #… in the place of each comment"
     A2aAgentCard:
       type: "object"
