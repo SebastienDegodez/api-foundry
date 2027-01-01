@@ -1,5 +1,6 @@
 import type {
   ConsumerNotices,
+  ContractEvolutions,
   ContractChange,
   Decisions,
   DeliveredExamples,
@@ -24,6 +25,8 @@ export interface OverviewGateway {
   deliveredExamples(): Promise<DeliveredExamples>;
   // The proposed contracts of the team space (FR-107): listed, read whole, then accepted or rejected once.
   proposedContracts(): Promise<ProposedContracts>;
+  // The changes agents propose of the contracts of the team's APIs (FR-204).
+  contractEvolutions(): Promise<ContractEvolutions>;
   proposedContract(id: string): Promise<ProposedContract>;
   acceptProposedContract(id: string): Promise<ProposedContract>;
   rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;

@@ -78,7 +78,8 @@ Refusals: `NotAnInternalUser`, `NotATeamSpaceMember`, `ReaderMayNotChange`, `Age
 
 ## Read what is proposed for its APIs
 
-Trigger: a member of the owner team, a reader included, asks `GET /api/contract-evolutions`.
+Trigger: a member of the owner team, a reader included, opens the [Overview](../overview/README.md), which asks `GET /api/contract-evolutions`: its zone
+« Changes agents propose » says who asks for what and why, and unfolds the exact lines.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
