@@ -99,6 +99,7 @@ Rules:
 
 - **The owner team alone.** The team space that proposes does not read it here, and no agent reads this list.
 - **In its place.** Each change shows the three lines before and after it, and the number of its first line. In a contract written on one very long line, the passage stands alone.
+- **Nothing hidden.** A character that shows nothing, or that turns the direction of reading, is written as its code: the change reads as it would be made.
 - **The API decides.** An API that changes hands takes its proposals to its new team, with their decisions; the reason of a rejection stays with the team space that gave it.
 
 ## Accept a change
@@ -131,7 +132,7 @@ Rules:
 - **The file of the repository.** The change is made in the file as it is today, comments and line ends kept, not in the text the agent read. Between two
   versions of the API, it goes to the one the agent read, when it is still there.
 - **It fits, or it waits.** A passage that is gone, or that stands twice, refuses the acceptance; the change stays in review, to reject or to ask for again.
-- **As it is.** The reviewer does not rewrite the change: what they want otherwise, they write in the pull request.
+- **Not rewritten.** The reviewer does not rewrite the change: what they want otherwise, they write in the pull request.
 - **Checked like any delivery.** A secret, in the change or in its reason, or a contract that is not valid, blocks the pull request. Its text says who asks, why, who accepted, and
   whether the change breaks a consumer.
 - **A pull request of its own.** Two agents that ask for the same change have one each, which names the right team.

@@ -143,6 +143,9 @@ describe('useOverviewViewModel', () => {
     expect(one!.result.current.waiting.notes).toContain('1 change to read');
     await waitFor(() => expect(free!.result.current.contractEvolutions).toBeNull());
     await waitFor(() => expect(unread!.result.current.contractEvolutions).toMatchObject({ waiting: [], unavailable: 'Not read this time.' }));
+    // A list that was not read may hold some: the page never says then that nothing waits.
+    expect(free!.result.current.waiting.title).toBe('Nothing is waiting.');
+    expect(unread!.result.current.waiting.title).not.toBe('Nothing is waiting.');
   });
 
   describe('a change of a contract an agent proposes (#551)', () => {

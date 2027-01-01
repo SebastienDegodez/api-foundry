@@ -18,7 +18,7 @@ export const EvolutionItem = ({ row, zone, label }: EvolutionItemProps) => (
         <div key={change.key} className="change">
           <p className="who">{change.from}</p>
           <pre>
-            {change.lines.map(line => <div key={line.key} className={line.kind}>{line.text}</div>)}
+            {change.lines.map(line => <span key={line.key} className={line.kind}>{line.text}</span>)}
           </pre>
         </div>
       ))}

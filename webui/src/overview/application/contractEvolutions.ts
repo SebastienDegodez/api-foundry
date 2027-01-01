@@ -26,6 +26,9 @@ export type EvolutionDecided = { text: string; rejection: string | null; pullReq
 
 export type SentEvolutionRow = Pick<EvolutionRow, 'key' | 'api' | 'by' | 'proposed' | 'reason'> & { state: string; pullRequest: string | null };
 
+// Another team writes these texts: a character that shows nothing, or that turns the direction of reading, shows as its code.
+const visible = (text: string) => text.replace(/\p{Cf}/gu, hidden => `[U+${hidden.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`);
+
 export const inReview = (evolution: Pick<ContractEvolution, 'state'>) => evolution.state === 'inReview';
 
 // No link to a pull request outside https.
@@ -53,7 +56,7 @@ export function evolutionRows(label: Label, evolutions: ContractEvolution[]): Ev
     changes: evolution.changes.map((change, key) => ({
       key,
       from: label('ui.overview.contractEvolutions.fromLine', change.line),
-      lines: change.lines.map((line, at) => ({ key: at, kind: diffKind(line), text: diffLine(line) }))
+      lines: change.lines.map((line, at) => ({ key: at, kind: diffKind(line), text: visible(diffLine(line)) }))
     })),
     decided: inReview(evolution) ? null : decidedText(label, evolution)
   }));
