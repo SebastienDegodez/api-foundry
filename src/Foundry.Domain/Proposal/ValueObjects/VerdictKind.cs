@@ -6,7 +6,7 @@ namespace Foundry.Domain.Proposal;
 /// rule accepts an item automatically, and a person cancels that acceptance, which sends the item back to pending
 /// (E4.3). The team's rule of automatic merge merges the pull request of an item, or stops trying: neither changes
 /// its decision (E4.3, E1.13). A person opens the pull request delivering an item, which changes no decision either
-/// (E1.5, E1.13).
+/// (E1.5, E1.13). A person takes the whole proposal back: its items are decided no more.
 /// </summary>
 public enum VerdictKind
 {
@@ -18,6 +18,7 @@ public enum VerdictKind
     AutomaticallyMerged,
     AutomaticMergeStopped,
     PullRequestOpened,
+    ProposalDiscarded,
 }
 
 /// <summary>What a <see cref="VerdictKind"/> does to the item it rules on.</summary>

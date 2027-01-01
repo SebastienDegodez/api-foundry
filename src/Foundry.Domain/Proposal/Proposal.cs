@@ -139,6 +139,20 @@ public sealed class Proposal
         return [.. reviewed.Keys().Select(key => new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling))];
     }
 
+    /// <summary>Whether it is approved without any example that leaves: a pull request opened from it is told by no decision.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public bool LeftUntold()
+    {
+        return IsApproved() && reviewed.Delivered().Count == 0;
+    }
+
+    /// <summary>The decisions this proposal taken back journals, one per item. Nothing is recorded here: the caller journals them.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ProposalItemDecided> Discarded(DecisionStamp stamp)
+    {
+        return [.. reviewed.Keys().Select(key => new ProposalItemDecided(new DecidedItem(identity.Id, key), new Ruling(Verdict.ProposalDiscarded(), stamp)))];
+    }
+
     /// <summary>
     /// The decisions a pull request of this proposal journals, one per item it delivers, decided by <paramref name="ruling"/>.
     /// Nothing is recorded here: the caller journals them, outside the lock, once the pull request is open.

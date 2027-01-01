@@ -297,6 +297,8 @@ public sealed class PrivateUploadedContractSteps : IDisposable
     {
         public int Merged { get; private set; }
 
+        public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             new(new OpenedPullRequest(new Uri("https://git.acme.example/pull/1"), delivery.Branch(), new PullRequestPin("1", new MergeCommit("a1b2c3d"))));
 

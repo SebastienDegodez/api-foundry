@@ -115,6 +115,8 @@ public sealed class ReceivedSizesTest(FoundryHost host) : IClassFixture<FoundryH
         foreach (var one in Received().Where(one => one.Input.Most is not null))
         {
             using var call = one.With(one.Input.Most!.Value + over);
+            // Someone else for each operation: together they ask more in a minute than one person may.
+            call.Headers.Add(TestIdentity.SubjectHeader, $"caller of {one.Method} {one.Path}");
             try
             {
                 using var answer = await client.SendAsync(call, TestContext.Current.CancellationToken);

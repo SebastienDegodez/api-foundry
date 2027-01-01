@@ -185,6 +185,8 @@ public sealed class ArchivedSpacesApiTest : IDisposable
     {
         public int Asked { get; private set; }
 
+        public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>(settings) { ["foundry.proposals.follow-up-interval"] = "PT0S" };
 
         public Task FollowAsync() => Services.GetRequiredService<FollowOpenedPullRequestsUseCase>().HandleAsync(new FollowOpenedPullRequestsCommand(PassId.New()), Token);

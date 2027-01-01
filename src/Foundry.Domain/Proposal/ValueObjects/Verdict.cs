@@ -41,6 +41,11 @@ public sealed record Verdict(VerdictKind Decision, DecisionReason Reason)
         return new Verdict(VerdictKind.PullRequestOpened, address);
     }
 
+    public static Verdict ProposalDiscarded()
+    {
+        return new Verdict(VerdictKind.ProposalDiscarded, DecisionReason.None());
+    }
+
     public static Verdict Rejected(DecisionReason reason)
     {
         return new Verdict(VerdictKind.Rejected, reason);

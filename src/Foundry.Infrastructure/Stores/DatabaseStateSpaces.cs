@@ -16,6 +16,7 @@ internal sealed class DatabaseStateSpaces(IStateDatabase database) : IStateSpace
         UNION SELECT team_space FROM decisions
         UNION SELECT team_space FROM contract_changes
         UNION SELECT team_space FROM delivered_examples
+        UNION SELECT team_space FROM opened_pull_requests
         UNION SELECT team_space FROM microcks_readings
         UNION SELECT team_space FROM replica_traffic_counts
         UNION SELECT team_space FROM summed_traffic_counts

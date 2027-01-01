@@ -199,6 +199,9 @@ public static class ProposalModule
         // The pinned opening of a pull request goes to the team's rule of automatic merge (E4.3), a domain event handler.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDomainEventHandler<ProposalPullRequestOpened>, MergeAutomaticallyUseCase>(
             provider => provider.GetRequiredService<MergeAutomaticallyUseCase>()));
+        // Whoever opened a pull request is remembered, so that they alone close it (#1207).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IDomainEventHandler<PullRequestOpened>, RememberOpenedPullRequestHandler>());
+        services.TryAddSingleton<ClosePullRequestUseCase>();
         services.TryAddSingleton<IOpenPullRequestSources>(provider => new OpenPullRequestSources(provider.GetRequiredService<IProposalRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<IDeliverySources>()));
         // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.
@@ -227,6 +230,7 @@ public static class ProposalModule
         services.TryAddSingleton<IProposalAccess, ProposalAccess>();
         services.TryAddSingleton<AcceptItemUseCase>();
         services.TryAddSingleton<RejectItemUseCase>();
+        services.TryAddSingleton<DiscardProposalUseCase>();
         services.TryAddSingleton<ICorrectionSources>(provider => new ProposalCorrectionSources(provider.GetRequiredService<IDecisionClock>(),
             new ExampleEditing(provider.GetRequiredService<IValueConformance>(), provider.GetRequiredService<IExampleCorrector>())));
         // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.

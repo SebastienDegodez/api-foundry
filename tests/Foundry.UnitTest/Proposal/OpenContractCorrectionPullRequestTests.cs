@@ -39,7 +39,9 @@ public sealed class OpenContractCorrectionPullRequestTests
 
         await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, correction, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new PullRequestOpened(previewed.Branch, "https://github.com/payments/order-api/pull/1"), Assert.Single(events.Published));
+        var announced = new PullRequestOpened(PaymentsTeam, new PullRequestOrigin(PullRequestKind.ContractCorrection, null), RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "main"),
+            new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/1"), new BranchName(previewed.Branch)));
+        Assert.Equal(announced, Assert.Single(events.Published));
         Assert.Equal(1, journal.Asked);
         await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => CorrectionWiring.RetrieveOpened(journal)
             .HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction), TestContext.Current.CancellationToken).AsTask());

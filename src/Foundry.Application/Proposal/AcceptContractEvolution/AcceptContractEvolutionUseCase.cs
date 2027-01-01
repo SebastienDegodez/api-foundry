@@ -39,7 +39,7 @@ public sealed class AcceptContractEvolutionUseCase(
         await evolutions.SaveAsync(evolution, budget.Token);
         await ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(space, delivered, budget.Token), journal.NotKept, now, reviewer,
             new ChangedContract(ContractChange.Evolution, prepared.Path), opened, new ContractChangeDelivered.OpenedBy(id.Value, id.Value, opened.Branch));
-        await journal.PublishAsync(new PullRequestOpened(opened.Branch.Value, opened.Address.ToString()), budget.Token);
+        await journal.PublishAsync(new PullRequestOpened(space, new PullRequestOrigin(PullRequestKind.ContractEvolution, evolution.File().Subject.Api.Name), delivery.Base(), opened), budget.Token);
     }
 
     private async Task<ContractCorrections.PreparedCorrection> PreparedAsync(AcceptContractEvolutionCommand command, EvolutionFile evolution, CancellationToken cancellationToken)

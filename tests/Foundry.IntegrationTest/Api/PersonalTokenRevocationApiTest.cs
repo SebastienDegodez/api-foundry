@@ -55,6 +55,24 @@ public sealed class PersonalTokenRevocationApiTest : IDisposable
         Assert.Equal(("nadia", new DateTimeOffset(2027, 1, 14, 10, 15, 0, TimeSpan.Zero)), (Text(told, "person"), told.GetProperty("at").GetDateTimeOffset()));
     }
 
+    // #1207: what a person created is taken back at the address they created it at
+    [Fact]
+    public async Task A_person_takes_back_a_token_at_the_address_they_created_it_at()
+    {
+        var host = await StartedAsync("file");
+        var token = await host.CreateAsync("reading");
+        var id = await IdAsync(host);
+
+        var (ofAnother, refusal, _) = await host.AsAsync("paul", HttpMethod.Delete, $"{Mine}/{id}");
+        var (revoked, _, cache) = await host.AsKarimAsync(HttpMethod.Delete, $"{Mine}/{id}");
+        var (twice, _, _) = await host.AsKarimAsync(HttpMethod.Delete, $"{Mine}/{id}");
+        var (after, _, _) = await host.WithAsync(token, HttpMethod.Get, Catalogue);
+
+        Assert.Equal((HttpStatusCode.NotFound, "PersonalTokenNotFound"), (ofAnother, Proposals.Refusal(refusal)));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent, "no-store"), (revoked, twice, cache));
+        Assert.Equal(HttpStatusCode.Unauthorized, after);
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public async Task The_administrator_of_a_space_reads_and_revokes_its_tokens_alone_and_the_others_are_as_unknown(string mode)

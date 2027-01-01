@@ -14,6 +14,7 @@ timeline
     CorrectItem : a person corrects one value of an example
     ValidateEditedValue : Query, raises no event
     ApproveProposal : a person approves the whole proposal
+    DiscardProposal : a person takes back a proposal made by mistake
     RetrieveProposal : Query, raises no event
     DownloadExamplesArchive : Query, raises no event
   section Event
@@ -28,7 +29,7 @@ timeline
 
 ## Rules
 
-- **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
+- **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event. `DiscardProposal` does too, but for a proposal the journal tells was already taken back.
 - **Kept beyond the process.** A proposal survives a restart and every replica serves the same one (PRD §11 Scalability): each change a use case commits is saved before it answers, and a request on another replica reads it. A change made on a proposal that another request changed, approved or forgot since it was read is refused with `ProposalChangedMeanwhile`: the proposal keeps nothing of it, though the journal, written before the commit, may already hold the entry (and a cancelled automatic acceptance its withdrawal proposal); the person reloads the proposal and decides again. Retention is the team space's own (`traffic.retentionDays`, 1 to 30 days, 7 by default and for any other value, H3), counted from the proposal's first save, since a proposal holds values read from traffic; its decisions stay in the journal (§11 Audit).
 - **An agent proposes, a person decides.** Every decision on a proposal, and every pull request, is refused with `ReviewNeedsAPerson` (403) to an agent or another program that calls with the token of a person, whatever the rights of that person (A6.8). The person decides from the web page, from a page whose client the instance names (`FOUNDRY_OIDC_PERSON_CLIENTS`), or with a personal token « Proposal » on [the routes open to it](../personal-tokens/README.md#what-a-token-gives). Foundry does not tell an agent from a script: a script takes such a personal token. The same refusal covers the contracts proposed from the traffic, the migration guides and the initialisation of an SDK repository. The [automatic acceptance](../automatic-acceptance/README.md) a team chose applies to what an agent submits as to any proposal: a person still opens the pull request.
 - **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
@@ -124,6 +125,23 @@ Refusal: a failed check of E1.10 returns the error result `DeliveryBlocked` with
 
 Observed: `ProposalApproved`; `ProposalReview.Approved`; the `ApprovalRefused` error result, its `PendingCount` and its message; `ExamplesArchive` without the rejected examples.
 
+## Discard a proposal
+
+Trigger: a person takes back a proposal made by mistake, theirs or an agent's: `DELETE` at the address it was asked at, followed by its identifier (`/api/proposals/{id}`, and the same after `/api/proposals/microcks`, `/api/proposals/repository`, `/api/proposals/scenarios`, `/api/traffic/candidates` and `/api/workflows/arazzo-examples`). Any of these addresses takes back any proposal of the team space.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `DiscardProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Reviewer: Reviewer` |
+| Reads | Gateway | `IDecisionJournalGateway` | whether a pull request was opened from the proposal, or whether it was already taken back |
+| State change | Domain Event | `ProposalItemDecided` | one per item, `Decision` = `ProposalDiscarded`, who and when |
+| State change | Repository | `IProposalRepository.Remove` | the proposal leaves the team space |
+| Refusal | Exception | `ProposalDelivered` (409) | a pull request was opened from it: the answer gives its address, and the pull request is what to close |
+| Refusal | Exception | `ProposalAlreadyApproved` (409) | it is approved without any example that leaves: the journal cannot tell whether its pull request was opened |
+
+A proposal already taken back is answered the same (204) and nothing more is written; one nobody asked for returns `ProposalNotFound`. Who may not change the API is refused as for a decision, an agent included. The journal keeps what was decided on the proposal. A proposal without any item leaves no line: taken back twice, it is not found the second time. A pull request opened at the very moment the proposal is taken back stays open.
+
+Observed: `RetrieveProposal` returns `ProposalNotFound`; `ListDecisions` holds the `ProposalDiscarded` entries.
+
 ## Read a proposal for review
 
 Trigger: a person opening the proposal.
@@ -172,6 +190,7 @@ Every ten minutes, each team space forgets the proposals first saved before its 
 | Correct an item | #61 AC-02, AC-03 (E5.1, E5.4); a value out of contract refused by #92 AC-02, AC-03 (E5.5) |
 | Validate an edited value | #92 AC-01, AC-02, AC-03 (E5.5) |
 | Approve a proposal | #23 AC-02, AC-03 (E1.5); checks by #21 AC-02 (E1.10) |
+| Discard a proposal | #1207 AC-01, AC-03 |
 | Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55; after a restart or on another replica, #201 AC-01, AC-02 (§11 Scalability) |
 | Download the examples archive | #23 AC-02 (E1.5) |
 | An agent proposes, a person decides | #1107 AC-01 to AC-04 (principle 6, A6.8) |

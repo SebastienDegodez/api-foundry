@@ -44,4 +44,7 @@ internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContrac
 
     public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         ValueTask.FromException<ForgeMergeResult>(new ForgeUnavailableException(Forge.GitHub));
+
+    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromException<bool>(new ForgeUnavailableException(Forge.GitHub));
 }

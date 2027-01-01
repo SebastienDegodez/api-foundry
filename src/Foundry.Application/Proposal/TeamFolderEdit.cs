@@ -21,6 +21,9 @@ public abstract record TeamFolderEdit
     /// </summary>
     public virtual void RequireRightOf(IUserAuthorization user, TeamSpaceId teamSpaceId) => user.RequireChange(teamSpaceId);
 
+    /// <summary>What the pull request of this edit is asked for.</summary>
+    public virtual PullRequestKind Kind => PullRequestKind.TeamFolder;
+
     /// <summary>The revision of the team space's folder this edit makes, its reads awaited.</summary>
     public abstract ValueTask<TeamFolderRevision> RevisedByAsync(
         ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken);

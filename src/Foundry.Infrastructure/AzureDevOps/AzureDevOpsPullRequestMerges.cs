@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
 using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.AzureDevOps;
@@ -21,8 +22,9 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// (<c>PATCH …/pullrequests/{id}</c>): another head is refused by Azure DevOps (409), so is anything its policies forbid;
 /// Foundry never asks to bypass them. The completion is merged only when Azure DevOps answers it <c>completed</c> with its
 /// merge commit; still active, it is pending, and a later read tells whether Azure DevOps completed or abandoned it.
+/// One abandoned (<c>PATCH …/pullrequests/{id}</c>) loses its branch too, unless someone pushed to it.
 /// </summary>
-internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRequestMergesGateway
+internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api, IForgeLog log) : IPullRequestMergesGateway
 {
     private const string Completed = "completed";
     private const string Heads = "refs/heads/";
@@ -34,6 +36,9 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
 
     public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, target => target.CompleteAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+    public async ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        await ExchangeAsync(pullRequest, target => target.CloseAsync(pullRequest, log, cancellationToken), cancellationToken).ConfigureAwait(false);
 
     private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Target, Task<T>> exchange, CancellationToken cancellation)
     {
@@ -103,6 +108,51 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
             }
             var outcome = completed.Is(409) ? ForgeMergeOutcome.Moved : ForgeMergeOutcome.Refused;
             return new ForgeMergeResult(outcome, completed.Body.Path("message").AsText(completed.Status.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>
+        /// Whether the pull request is abandoned, not completed; its branch then goes, which Azure DevOps refuses when it no longer holds the
+        /// commit Foundry pushed.
+        /// </summary>
+        public async Task<bool> CloseAsync(PullRequestLocation location, IForgeLog log, CancellationToken cancellation)
+        {
+            var pullRequest = Accepted(await Api.GetAsync(PullRequestPath(location), cancellation).ConfigureAwait(false));
+            if (pullRequest.Path("status").AsText() == "active")
+            {
+                pullRequest = Accepted(await Api.PatchAsync(PullRequestPath(location), new JsonObject { ["status"] = "abandoned" }, cancellation).ConfigureAwait(false));
+            }
+
+            if (pullRequest.Path("status").AsText() == Completed)
+            {
+                return false;
+            }
+
+            if (await BranchLeftAsync(location, cancellation).ConfigureAwait(false) is { } reason)
+            {
+                log.Info("The branch " + location.Branches.Head.Value + " stays: Azure DevOps " + reason);
+            }
+
+            return true;
+        }
+
+        /// <summary>Why Azure DevOps did not delete the branch Foundry created; none when it did.</summary>
+        private async Task<string?> BranchLeftAsync(PullRequestLocation location, CancellationToken cancellation)
+        {
+            var deletion = new JsonArray(new JsonObject
+            {
+                ["name"] = Heads + location.Branches.Head.Value,
+                ["oldObjectId"] = location.Pin().Head.Value,
+                ["newObjectId"] = AzureDevOpsPullRequests.NoCommit,
+            });
+            try
+            {
+                var refusal = AzureDevOpsPullRequests.NotDeleted(await Api.PostAsync(Repository.Path(Id) + "/refs", deletion, cancellation).ConfigureAwait(false));
+                return refusal is null ? null : "answered " + refusal;
+            }
+            catch (AzureDevOpsUnreachableException)
+            {
+                return "did not answer";
+            }
         }
 
         private string PullRequestPath(PullRequestLocation location) => Repository.Path(Id) + "/pullrequests/" + location.Pin().Number;
