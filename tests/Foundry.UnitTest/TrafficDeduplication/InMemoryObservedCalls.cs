@@ -72,12 +72,16 @@ internal sealed class InMemoryObservedCalls : TimeProvider, IExchangeLog, ITraff
         var attributes = new Dictionary<string, string>
         {
             ["http.request.method"] = parts[0],
-            ["url.path"] = parts[1],
+            ["url.path"] = parts[1].Split('?', 2)[0],
             [SpanAttributes.Service] = service,
             ["http.response.status_code"] = status.ToString(CultureInfo.InvariantCulture),
             ["http.request.header.content-type"] = Json,
             ["http.response.header.content-type"] = Json,
         };
+        if (parts[1].Split('?', 2) is [_, var query])
+        {
+            attributes["url.query"] = query;
+        }
         foreach (var (name, value) in requestHeaders)
         {
             attributes["http.request.header." + name] = value;

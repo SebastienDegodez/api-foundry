@@ -82,7 +82,7 @@ public sealed class CommandLineMessageFilesTests
             .Append(ObservedCall.Incomplete)
             .ToList();
 
-        Assert.Equal(9, reasons.Count);
+        Assert.Equal(10, reasons.Count);
         Assert.Empty(reasons.Select(reason => "note." + reason).Except(bundle.Keys));
     }
 
