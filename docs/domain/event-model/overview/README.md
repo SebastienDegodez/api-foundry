@@ -31,7 +31,8 @@ Below, a zone comes only when it has something to say, or when it could not be r
 
 | Zone | Shows | Read from |
 | --- | --- | --- |
-| Changes agents propose | the exact changes of the contracts of its APIs that agents ask for, who asks and why | [evolutions of a contract](../contract-evolutions/README.md) |
+| Changes agents propose | the exact changes of the contracts of its APIs that agents ask for, who asks and why, to accept or to reject; the decided ones, folded | [evolutions of a contract](../contract-evolutions/README.md) |
+| Changes your agents asked for | what became of the changes its own agents proposed to other teams | [evolutions of a contract](../contract-evolutions/README.md#follow-what-its-agents-proposed) |
 | Proposed contracts | the contracts deduced from the traffic | [proposed contracts](../proposed-contracts/README.md) |
 | Notices to consumers | the proposed versions that break what the team calls | [notices to the consumers](../consumer-notices/README.md) |
 | Coverage by operation, by technique | the coverage of the proposal open in the page | [coverage](../coverage/README.md) |
