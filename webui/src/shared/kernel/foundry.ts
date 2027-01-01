@@ -1437,6 +1437,7 @@ export type CandidateApi = {
   operations: number;
   incomplete: number;
   leftOut: number;
+  sameArguments: number;
 };
 export type TrafficCandidates = { apis: CandidateApi[]; unreached: string[] };
 

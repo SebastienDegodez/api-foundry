@@ -3652,6 +3652,7 @@ paths:
                       "ui.sources.bodyAttributes": "Body attributes read",
                       "ui.sources.candidates": "Candidates from traffic",
                       "ui.sources.candidates.leftOut": "{0} calls left out: a contract keeps at most 100 classes",
+                      "ui.sources.candidates.sameArguments": "{0} calls left out: another example already has their arguments, the only one the mock would give",
                       "ui.sources.candidates.many": "{0} candidates on {1} operations",
                       "ui.sources.candidates.one": "{0} candidates on {1} operation",
                       "ui.sources.collector": "Collector configuration",
@@ -5293,9 +5294,9 @@ paths:
                 candidates:
                   value:
                     apis:
-                      - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0}
-                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3}
-                      - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0}
+                      - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0}
+                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3, sameArguments: 0}
+                      - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0, sameArguments: 0}
                     unreached: []
     post:
       operationId: openTrafficCandidates
@@ -14351,7 +14352,7 @@ components:
           type: array
           items:
             type: object
-            required: [apiName, apiVersion, source, owners, common, changeable, candidates, operations, incomplete, leftOut]
+            required: [apiName, apiVersion, source, owners, common, changeable, candidates, operations, incomplete, leftOut, sameArguments]
             properties:
               apiName: {type: string}
               apiVersion: {type: string}
@@ -14363,6 +14364,7 @@ components:
               operations: {type: integer}
               incomplete: {type: integer}
               leftOut: {type: integer}
+              sameArguments: {type: integer}
         unreached: {type: array, items: {type: string}}
     HarImportView:
       type: object

@@ -34,11 +34,14 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
             """{"data":{"claim":{"number":"CLM-2026-0001","amount":120.5,"policy":{"holder":"Ana \"Zoé\""}}}}"""),
         ("""{"query":"mutation($p: String) { declareClaim(policy: $p) { number status } }","variables":{"p":"POL-1"}}""",
             """{"data":{"declareClaim":{"number":"CLM-2026-0002","status":"DECLARED"}}}"""),
-        ("""{"query":"{ claim(number: \"CLM-2026-0003\") { ...F } } fragment F on Claim { number status }"}""",
-            """{"data":{"claim":{"number":"CLM-2026-0003","status":"DECIDED"}}}"""),
+        ("""{"query":"{ claim(number: \"CLM-2026-0003\") { ...F } } fragment F on Claim { number status policy { holder } }"}""",
+            """{"data":{"claim":{"number":"CLM-2026-0003","status":"DECIDED","policy":null}}}"""),
         ("""{"query":"query($i: ID = \"9\") { party(id: $i) { __typename ...P } } fragment P on Company { name siret }","variables":{"i":"9"}}""",
             """{"data":{"party":{"__typename":"Company","name":"ACME","siret":"S-1"}}}"""),
     ];
+
+    /// <summary>A case of its own, but of the arguments of the first: the mock could only give one of the two.</summary>
+    private const string Unknown = """{"query":"{ claim(number: \"CLM-2026-0001\") { number status } }"}""";
 
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("foundry-graphql-traffic-");
 
@@ -54,13 +57,13 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
         infrastructure.Microcks.ImportAsMainArtifact(schema);
         using var host = new TeamHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
 
-        host.Export(Team, Name, [.. Calls.Select(call => new TrafficCall("POST", "/graphql", 200, call.Answered) { RequestBody = call.Sent })]);
+        host.Export(Team, Name, [.. Calls.Select(call => new TrafficCall("POST", "/graphql", 200, call.Answered) { RequestBody = call.Sent }), new TrafficCall("POST", "/graphql", 200, """{"data":{"claim":null}}""") { RequestBody = Unknown }]);
         var listed = await SendAsync(host, HttpMethod.Get, "/api/traffic/candidates");
         var proposal = await SendAsync(host, HttpMethod.Post, "/api/traffic/candidates", new { apiName = Name, apiVersion = "1.0.0" });
         infrastructure.Microcks.ImportAsSecondaryArtifact(await DeliveredAsync(host, proposal));
 
         var api = listed.GetProperty("apis").EnumerateArray().Single(api => api.GetProperty("apiName").GetString() == Name);
-        Assert.Equal((4, 3, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("changeable").GetBoolean()));
+        Assert.Equal((4, 3, 1, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("sameArguments").GetInt32(), api.GetProperty("changeable").GetBoolean()));
         Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
         foreach (var (sent, answered) in Calls)
         {

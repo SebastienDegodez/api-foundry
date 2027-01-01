@@ -11,7 +11,8 @@ namespace Foundry.Domain.Design;
 /// a required identifier numbered after its name, a generic value a person replaces (<c>GenericPlaceholder</c>, E1.8);
 /// an identifier the team gives (a scenario's row, a dictionary) that another example of the operation already takes while
 /// nothing else tells the two requests apart, kept as given (<c>SharedIdentifier</c>, PRD §5); a field of an answer of GraphQL
-/// observed with arguments, which has no place in the example (<c>FieldWithArgumentsLeftOut</c>, E2.3).
+/// observed with arguments, which has no place in the example (<c>FieldWithArgumentsLeftOut</c>, E2.3); one its query did not ask for
+/// (<c>FieldsNotAsked</c>, E2.3).
 /// </summary>
 public sealed record ValueNote(ValuePath Path, string Reason)
 {
@@ -23,5 +24,6 @@ public sealed record ValueNote(ValuePath Path, string Reason)
     internal const string DeducedValueToReview = "DeducedValueToReview";
     internal const string GenericPlaceholder = "GenericPlaceholder";
     internal const string FieldWithArgumentsLeftOut = "FieldWithArgumentsLeftOut";
+    internal const string FieldsNotAsked = "FieldsNotAsked";
     internal const string SharedIdentifier = "SharedIdentifier";
 }

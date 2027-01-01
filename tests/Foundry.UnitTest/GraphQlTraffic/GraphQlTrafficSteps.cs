@@ -1,8 +1,8 @@
-// Bindings of graphql-traffic.feature and graphql-call-writings.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
+// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S33_).
+// with their number (S1_…S47_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -13,6 +13,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
@@ -36,6 +37,7 @@ public sealed class GraphQlTrafficSteps
 {
     private const string GraphQlEndpoint = "POST /graphql";
     private const string Nothing = "aucun";
+    private const string NotAsked = "FieldsNotAsked";
     private const string OneCall = """{"query":"query($n: String) { claim(number: $n) { number } }","variables":{"n":"CLM-2026-0001"}}""";
     private const string OneAnswer = """{"data":{"claim":{"number":"CLM-2026-0001"}}}""";
     private static readonly TeamSpaceId Claims = new("claims-team");
@@ -122,9 +124,22 @@ public sealed class GraphQlTrafficSteps
     {
         foreach (var call in calls.Rows)
         {
-            Receive(Claims, service, 200, $$"""{"query":{{System.Text.Json.JsonSerializer.Serialize(call["requête"])}},"variables":{{call["variables"]}}}""", $$"""{"data":{{call["data"]}}}""");
+            Receive(Claims, service, 200, Sent(call), Answered(call));
         }
     }
+
+    [When("^le service « ([^»]+) » reçoit ces appels, chacun plusieurs fois :$")]
+    public void TheServiceReceivesManyTimes(string service, DataTable calls)
+    {
+        foreach (var call in calls.Rows)
+        {
+            traffic.Receive(Claims, int.Parse(call["fois"], CultureInfo.InvariantCulture), service, GraphQlEndpoint, (200, Sent(call), Answered(call)));
+        }
+    }
+
+    private static string Sent(DataTableRow call) => $$"""{"query":{{System.Text.Json.JsonSerializer.Serialize(call["requête"])}},"variables":{{call["variables"]}}}""";
+
+    private static string Answered(DataTableRow call) => $$"""{"data":{{call["data"]}}}""";
 
     [When("^le service « ([^»]+) » reçoit un appel de « claim »$")]
     public void TheServiceReceivesACall(string service) => Receive(Claims, service, 200, OneCall, OneAnswer);
@@ -198,10 +213,31 @@ public sealed class GraphQlTrafficSteps
     public Task TheFieldIsLeftOut(string path) => TheOnlyNoteIs(path, "FieldWithArgumentsLeftOut");
 
     private async Task TheOnlyNoteIs(string path, string reason) =>
-        Assert.Equal([(path, reason)], Assert.Single((await ReviewAsync()).Items).Notes.Select(note => (note.Path, note.Reason)));
+        Assert.Equal([(path, reason)], (await NotesAsync()).Where(note => note.Reason != NotAsked).Select(note => (note.Path, note.Reason)));
 
     [Then("^aucune valeur n'est dite hors du contrat$")]
-    public async Task NothingIsOutsideTheContract() => Assert.Empty(Assert.Single((await ReviewAsync()).Items).Notes);
+    public async Task NothingIsOutsideTheContract() => Assert.DoesNotContain(await NotesAsync(), note => note.Reason != NotAsked);
+
+    [Then("^la revue dit que ces champs n'ont pas été demandés : (.+)$")]
+    public async Task TheseFieldsWereNotAsked(string fields) => Assert.Equal(fields == Nothing ? [] : fields.Split(", "),
+        (await NotesAsync()).Where(note => note.Reason == NotAsked).Select(note => note.Path["response.body.data.claim.".Length..]));
+
+    [Then("^les contrôles de la livraison ne trouvent rien$")]
+    public async Task TheChecksFindNothing() => Assert.Empty(await FindingsAsync());
+
+    [Then("^les contrôles de la livraison trouvent « ([^»]+) »$")]
+    public async Task TheChecksFind(string place) => Assert.Equal([place], await FindingsAsync());
+
+    [Then("^la revue annonce le premier exemple toujours rendu pour (.+)$")]
+    public async Task TheFirstExampleIsAlwaysGiven(string operation) => Assert.Equal(operation == "aucune opération" ? [] : [operation + " MockAnswersFirstExample"],
+        (await ReviewAsync()).Notices.Select(notice => notice.Operation.Value + " " + notice.Reason));
+
+    [Then(@"^« (\S+) (\S+) » écarte (\d+) appels, de mêmes arguments qu'un autre exemple$")]
+    public async Task CallsOfTheSameArguments(string name, string version, long calls) =>
+        Assert.Equal(calls, (await CandidatesAsync()).Apis.Single(api => Named(api.Api) == name + " " + version).Cases.CallsOfSameArguments());
+
+    [Then(@"^« (\S+) (\S+) » n'écarte aucun appel$")]
+    public Task NoCallIsLeft(string name, string version) => CallsOfTheSameArguments(name, version, 0);
 
     [Then("^la revue annonce les exemples d'une API GraphQL$")]
     public async Task TheReviewIsOfGraphQl() => Assert.Equal(ContractProtocol.GraphQl, (await ReviewAsync()).Protocol);
@@ -280,6 +316,18 @@ public sealed class GraphQlTrafficSteps
         var stream = new YamlStream();
         stream.Load(new StringReader((await ReviewAsync()).Files.Single().Content));
         return stream.Documents[0].RootNode["operations"][field][example];
+    }
+
+    private async Task<IReadOnlyList<ItemNote>> NotesAsync() => [.. Assert.Single((await ReviewAsync()).Items).Notes];
+
+    private async Task<IEnumerable<string>> FindingsAsync()
+    {
+        var file = (await ReviewAsync()).Files.Single();
+        var schema = ClaimsGraph.Schema();
+        return new ParsedDeliveryChecks().Check(new DeliveryCandidate(new DeliveryContent(new ProposedContent(
+                    new ProposalSubject(Graph, new FileStem("claims-graph-1.0.0")), new ProposedFiles([new ProposedFile(file.Path, file.Content)]), new CoverageReport([])),
+                new PullRequestText("foundry: examples", string.Empty)), new SourceContract(schema.Name, schema.Content)))
+            .Results().SelectMany(result => result.Findings).Select(finding => finding.Detail());
     }
 
     private static string Named(ApiIdentity api) => api.Name.Value + " " + api.Version.Value;

@@ -13,6 +13,7 @@ const labels = {
   'ui.sources.candidates.one': '{0} candidates on {1} operation',
   'ui.sources.candidates.many': '{0} candidates on {1} operations',
   'ui.sources.candidates.leftOut': '{0} calls left out: a contract keeps at most 100 classes',
+  'ui.sources.candidates.sameArguments': '{0} calls left out: same arguments',
   'ui.sources.har.report': '{0} exchanges added · {1} requests ignored · {2} incomplete'
 };
 const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
@@ -62,6 +63,13 @@ describe('the Sources screen', () => {
   it('says how many calls the cap of classes left out (E2.16)', () => {
     expect(candidatesText(label, { candidates: 100, operations: 2, leftOut: 7 }))
       .toBe('100 candidates on 2 operations · 7 calls left out: a contract keeps at most 100 classes');
+  });
+
+  it('says how many calls have the arguments of another example (E2.3)', () => {
+    expect(candidatesText(label, { candidates: 2, operations: 1, leftOut: 0, sameArguments: 3 }))
+      .toBe('2 candidates on 1 operation · 3 calls left out: same arguments');
+    expect(candidatesText(label, { candidates: 100, operations: 2, leftOut: 7, sameArguments: 3 }))
+      .toBe('100 candidates on 2 operations · 7 calls left out: a contract keeps at most 100 classes · 3 calls left out: same arguments');
   });
 
   it('writes the report of a HAR import (E2.17)', () => {

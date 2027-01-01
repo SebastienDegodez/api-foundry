@@ -47,8 +47,8 @@ internal static class BodyConformance
     {
         var status = (exchange[Response]?["status"] as JsonValue)?.ToString();
         var fields = (TakesJson(document, operation) ? Refused(document, schemas, operation, Request, exchange, status) : [])
-            .Select(field => Request + "." + field)
-            .Concat(JsonMedia(exchange) ? Refused(document, schemas, operation, Response, exchange, status) : [])
+            .Select(field => Request + "." + field.Place)
+            .Concat(JsonMedia(exchange) ? Refused(document, schemas, operation, Response, exchange, status).Select(field => field.Place) : [])
             .ToList();
         return fields.Count == 0 ? null : new CheckFinding(FindingReason.BodyOffContract, operation + " " + name, string.Join(", ", fields));
     }
@@ -64,16 +64,16 @@ internal static class BodyConformance
         media.EndsWith("/json", StringComparison.OrdinalIgnoreCase) || media.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The fields the schemas of that operation refuse in the bodies of an exchange, those of the request prefixed <c>request.</c>.</summary>
-    internal static IEnumerable<string> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, JsonObject exchange) =>
-        Refused(document, schemas, operation, Request, exchange, null).Select(field => Request + "." + field)
+    internal static IEnumerable<RefusedField> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, JsonObject exchange) =>
+        Refused(document, schemas, operation, Request, exchange, null).Select(field => new RefusedField(Request + "." + field.Place, false))
             .Concat(Refused(document, schemas, operation, Response, exchange, null));
 
     /// <summary>The fields the schema of the request body of that operation refuses in this value.</summary>
     internal static IEnumerable<string> RefusedRequest(OpenApiDocument document, ContractSchemas schemas, string operation, JsonNode? body) =>
-        Refused(document, schemas, operation, Request, new JsonObject { [Request] = new JsonObject { ["body"] = body?.DeepClone() } }, null);
+        Refused(document, schemas, operation, Request, new JsonObject { [Request] = new JsonObject { ["body"] = body?.DeepClone() } }, null).Select(field => field.Place);
 
     /// <summary>The fields the schema of one side's body refuses, none when that side has no body or the contract no schema for it.</summary>
-    private static IEnumerable<string> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, string side, JsonObject exchange, string? status)
+    private static IEnumerable<RefusedField> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, string side, JsonObject exchange, string? status)
     {
         var place = ValuePlace.Of(side + ".body")!;
         var body = exchange[side] as JsonObject;
@@ -94,11 +94,14 @@ internal static class BodyConformance
         }
     }
 
-    private static IEnumerable<string> Fields(ContractSchema schema, SchemaError error, ValuePlace place, JsonNode? value)
+    private static IEnumerable<RefusedField> Fields(ContractSchema schema, SchemaError error, ValuePlace place, JsonNode? value)
     {
         var at = place.Below(error.InstanceLocation, value);
         return error.Keyword == Required
-            ? schema.Missing(error, value).Select(name => at.Length == 0 ? name : at + "." + name)
-            : [at.Length == 0 ? "body" : at];
+            ? schema.Missing(error, value).Select(name => new RefusedField(at.Length == 0 ? name : at + "." + name, true))
+            : [new RefusedField(at.Length == 0 ? "body" : at, false)];
     }
 }
+
+/// <summary>A field a schema refuses, where it sits, and whether that is because the answer lacks it.</summary>
+internal sealed record RefusedField(string Place, bool IsLacking);

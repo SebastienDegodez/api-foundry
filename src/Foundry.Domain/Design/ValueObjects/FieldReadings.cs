@@ -25,6 +25,6 @@ internal sealed class FieldReadings
     /// <summary>A required property the call's body lacks: outside the contract.</summary>
     private bool Missing(FieldReading reading) => reading.Value is null && required.Contains(reading.Field.Path());
 
-    /// <summary>The fields the call carries, in contract order.</summary>
-    internal IEnumerable<FieldReading> Present() => readings.Where(reading => reading.Value is not null);
+    /// <summary>Each field its contract declares, carried or not, in contract order: the same ones for every call of an operation and status.</summary>
+    internal IReadOnlyList<FieldReading> All => readings;
 }

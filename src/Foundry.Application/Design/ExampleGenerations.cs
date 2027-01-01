@@ -51,7 +51,7 @@ internal static class ExampleGenerations
     private static CoverageGapDraft Draft(CoverageGap gap) =>
         new(gap.Operation(), gap.Field(), gap.Label().Technique.Text, gap.Label().Algorithm(), gap.Reason().Text());
 
-    private static SubmittedNotice Notice(DesignNotice notice) => new(notice.Operation, notice.Reason.Text());
+    internal static SubmittedNotice Notice(DesignNotice notice) => new(notice.Operation, notice.Reason.Text());
 
     /// <summary>
     /// The examples file and the AI examples file headed by its mention, as the design separates them (E4.4): the use case

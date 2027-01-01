@@ -42,13 +42,16 @@ public sealed class AnswerReaderTest
     }
 
     [Theory]
-    [InlineData(2_000, 1)]
-    [InlineData(2_001, 0)]
-    public async Task What_a_query_and_its_answer_cost_together_is_bounded(int objects, int candidates)
+    [InlineData("number", 500, 2_000, 1)]
+    [InlineData("number", 500, 2_001, 0)]
+    [InlineData("policy", 499, 1_000, 1)]
+    [InlineData("policy", 499, 1_001, 0)]
+    public async Task What_a_query_and_its_answer_cost_together_is_bounded(string asked, int fields, int objects, int candidates)
     {
         var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(ClaimsGraph.Schema(), TestContext.Current.CancellationToken));
-        var query = "{ claims { " + string.Join(' ', Enumerable.Repeat("number", 500)) + " } }";
-        var answer = string.Join(',', Enumerable.Repeat("{\"number\":\"1\"}", objects));
+        var numbers = string.Join(' ', Enumerable.Repeat("number", fields));
+        var query = "{ claims { " + (asked == "policy" ? "policy { " + numbers + " }" : numbers) + " } }";
+        var answer = string.Join(',', Enumerable.Repeat(asked == "policy" ? "{\"policy\":{\"number\":\"1\"}}" : "{\"number\":\"1\"}", objects));
 
         Assert.Equal(candidates, contract.CasesFor([Observed(query, "{\"data\":{\"claims\":[" + answer + "]}}")]).Stream().Count());
     }
