@@ -343,6 +343,12 @@ export function aDivergenceFollowUps(overrides: Partial<DivergenceFollowUps> = {
   return { mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps, alerts: 1, ...overrides };
 }
 
+// A change of a contract the agent of Karim proposes, in review.
+export const aContractEvolution = (): ContractEvolution => ({
+  id: 'e1', api: 'acme-payments', version: '2.3.0', proposedAt: '2027-01-12T09:00:00Z', teamSpace: 'checkout-team', person: 'Karim', agent: 'claude-code',
+  reason: 'double debits', changes: [], state: 'inReview', decidedBy: null, decidedByTeamSpace: null, decidedAt: null, pullRequest: null, rejectionReason: null
+});
+
 // A contract Foundry proposed from the traffic of payment-webhooks, pending, each part replaceable by a test.
 export function aProposedContract(overrides: Partial<ProposedContract> = {}): ProposedContract {
   return {
@@ -367,6 +373,11 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     deliveredExamples: async () => ({ entries: [] }),
     proposedContracts: async () => ({ contracts: [] }),
     contractEvolutions: async () => ({ evolutions: [] }),
+    acceptContractEvolution: async id => ({ ...aContractEvolution(), id, state: 'pullRequestOpened', decidedBy: 'Inès', decidedByTeamSpace: 'payments-team',
+      decidedAt: '2027-01-12T14:20:00Z', pullRequest: 'https://github.com/payments/apis/pull/42' }),
+    rejectContractEvolution: async (id, reason) => ({ ...aContractEvolution(), id, state: 'rejected', decidedBy: 'Inès', decidedByTeamSpace: 'payments-team',
+      decidedAt: '2027-01-12T14:25:00Z', rejectionReason: reason || null }),
+    sentEvolutions: async () => ({ evolutions: [] }),
     proposedContract: async id => ({ ...aProposedContract(), id }),
     acceptProposedContract: async id => ({ ...aProposedContract(), id, state: 'accepted', decidedBy: 'ines', decidedAt: '2026-12-11T14:20:00Z' }),
     rejectProposedContract: async id => ({ ...aProposedContract(), id, state: 'rejected', decidedBy: 'ines', decidedAt: '2026-12-11T14:25:00Z' }),
