@@ -79,7 +79,7 @@ internal static class TrafficCalls
         internal IReadOnlyList<MappedFlows.MappedFlow> Mapped { get; init; } = [];
 
         /// <summary>
-        /// Whether Microcks, though configured, left its contracts or its labels unanswered: a later read may bind these exchanges otherwise.
+        /// Whether Microcks, though configured, left its contracts or its labels unanswered: a later read may bind more of these exchanges.
         /// </summary>
         internal bool MicrocksMayAnswerLater { get; init; }
 

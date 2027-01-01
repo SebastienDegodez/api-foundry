@@ -43,6 +43,14 @@ internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
     public void Export(TeamSpaceId teamSpaceId, IEnumerable<Span> spans) =>
         Append(teamSpaceId, new ReceivedTraffic(clock.GetUtcNow(), new Spans(spans).Receive(BodyAttributes.Standard())));
 
+    /// <summary>One HAR file of these calls, as its import keeps it: of no service.</summary>
+    public void Import(TeamSpaceId teamSpaceId, IEnumerable<ServerCall> calls)
+    {
+        var exported = new Spans([.. calls.Select(call => Span("har", call))]).Receive(BodyAttributes.Standard()).Exchanges.All;
+        Append(teamSpaceId, new ReceivedTraffic(
+            clock.GetUtcNow(), new Reception(new Exchanges([.. exported.Select(exchange => Exchange.Imported(exchange.Request, exchange.Response))]), new IgnoredSpans(0))));
+    }
+
     private Span Span(string service, ServerCall call)
     {
         traces++;

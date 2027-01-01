@@ -10,8 +10,8 @@ namespace Foundry.Application.Design;
 /// calls per divergence of <c>diff.classifier v1</c>, and keeps these counts, never a value. The exchanges counted are
 /// those <see cref="ListFieldDivergencesUseCase"/> compares: those of the flows bound to an API the team space owns or
 /// shares, an API in both sources being one, and the HAR calls its paths match; each in the hour it was received. The
-/// replica counts since it started, when this use case is built for it. A pass with nothing received writes nothing. Nor
-/// does one Microcks leaves unanswered: what it received waits for the next pass, unless this one is the last. The
+/// replica counts since it started, when this use case is built for it. While Microcks does not answer, the calls only it
+/// could bind wait for a pass it answers (<see cref="WaitingCalls"/>). A pass with nothing received writes nothing; the
 /// hours that left the team's retention are no longer kept.
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
@@ -23,33 +23,38 @@ public sealed class CountObservedTrafficUseCase(
     // Sources: the contracts, bindings and decisions the counts compare with; observed exchanges: the receptions since the last count.
     private readonly CountingSince started = new(clock.GetUtcNow());
 
+    // By team space, the calls of its traffic that wait for Microcks; the passes of a replica never overlap.
+    private readonly Dictionary<TeamSpaceId, WaitingCalls> waiting = [];
+
     public async Task HandleAsync(CountObservedTrafficCommand command, CancellationToken cancellationToken)
     {
         var replica = new ReplicaId(command.Replica);
         foreach (var teamSpaceId in await observedExchanges.TeamSpacesAsync(cancellationToken))
         {
-            await CountAsync(teamSpaceId, replica, command.Last, cancellationToken);
+            await CountAsync(teamSpaceId, replica, cancellationToken);
         }
     }
 
-    private async ValueTask CountAsync(TeamSpaceId teamSpaceId, ReplicaId replica, bool last, CancellationToken cancellationToken)
+    private async ValueTask CountAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
     {
         var kept = await counts.FindAsync(teamSpaceId, replica, cancellationToken);
-        if (kept is null)
-        {
-            await SaveAsync(ReplicaTrafficCounts.Begin(teamSpaceId, replica, new Received(await CountedAsync(teamSpaceId, null, last, cancellationToken))), cancellationToken);
-            return;
-        }
-
         // The aggregate says which reception it counted last: a first pass asks and changes nothing, then the receptions after
         // that one are read and a second pass counts them.
         var asked = new Asked();
-        kept.Count(asked, DateTimeOffset.MinValue);
-        var later = new Received(await CountedAsync(teamSpaceId, asked.Last, last, cancellationToken));
-        if (kept.Count(later, await observedExchanges.OldestKeptAsync(teamSpaceId, cancellationToken)))
+        kept?.Count(asked, DateTimeOffset.MinValue);
+        var (read, stillWaiting) = await CountedAsync(teamSpaceId, asked.Last, cancellationToken);
+        var later = new Received(read);
+        if (kept is null)
+        {
+            await SaveAsync(ReplicaTrafficCounts.Begin(teamSpaceId, replica, later), cancellationToken);
+        }
+        else if (kept.Count(later, await observedExchanges.OldestKeptAsync(teamSpaceId, cancellationToken)))
         {
             await counts.SaveAsync(kept, cancellationToken);
         }
+
+        // Once the counts are saved only: a pass that failed is done again whole.
+        waiting[teamSpaceId] = stillWaiting;
     }
 
     private async ValueTask SaveAsync(ReplicaTrafficCounts? first, CancellationToken cancellationToken)
@@ -61,38 +66,55 @@ public sealed class CountObservedTrafficUseCase(
     }
 
     /// <summary>
-    /// The counts of the receptions of the team space received after that one (every one when none), read from Traffic
-    /// observation's open host service: the counts of each API the team space owns or shares, an API in both sources being
-    /// one, hour by hour; none when nothing was received, or when Microcks may bind them at a later pass.
+    /// The counts of the calls of the team space received after that reception (every one when none) and of those that waited
+    /// for Microcks, read from Traffic observation's open host service: the counts of each API the team space owns or shares,
+    /// an API in both sources being one, hour by hour; none when nothing was received and no call that waited is counted.
+    /// With them, the calls that wait for the next pass.
     /// </summary>
-    private async ValueTask<CountedReceptions?> CountedAsync(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, bool last, CancellationToken cancellationToken)
+    private async ValueTask<(CountedReceptions? Counted, WaitingCalls Waiting)> CountedAsync(
+        TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken)
     {
-        var received = await observedExchanges.ReceivedAfterAsync(teamSpaceId, lastCounted, cancellationToken);
-        if (received.Count == 0)
+        var waited = waiting.GetValueOrDefault(teamSpaceId, WaitingCalls.None);
+        var read = await observedExchanges.ReceivedAfterAsync(teamSpaceId, waited.ReadAfter(lastCounted), cancellationToken);
+        var calls = waited.Among(read, lastCounted).ToDictionary(call => call.Exchange);
+        if (calls.Count == 0)
         {
-            return null;
+            return (null, WaitingCalls.None);
         }
 
-        var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountedHour.Of(exchange.ReceivedAt));
-        var observed = await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, [.. received.Select(exchange => exchange.Exchange)], cancellationToken);
-        if (observed.MicrocksMayAnswerLater && !last)
-        {
-            return null;
-        }
-
-        return new CountedReceptions(
-            new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
-            Hours(teamSpaceId, observed, exchange => hours[exchange]));
+        var observed = await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, [.. calls.Keys], cancellationToken);
+        var hours = Hours(teamSpaceId, observed, calls);
+        var last = calls.Values.Select(call => call.Place.ReceivedAt).Append(lastCounted ?? DateTimeOffset.MinValue).Max();
+        return (
+            last == lastCounted && hours.IsEmpty() ? null : new CountedReceptions(new CountedPeriod(started, last), hours),
+            observed.MicrocksMayAnswerLater ? Waiting(teamSpaceId, observed, calls) : WaitingCalls.None);
     }
 
-    private static HourlyCounts Hours(TeamSpaceId teamSpaceId, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+    /// <summary>
+    /// The calls Microcks may still tell an API for: those bound to none, of an unmatched flow or of a HAR file, which
+    /// may reach one more; a call of a flow bound to an API is counted for good.
+    /// </summary>
+    private static WaitingCalls Waiting(
+        TeamSpaceId teamSpaceId, TrafficCalls.Observed observed, Dictionary<ObservedExchange, WaitingCalls.Uncounted> calls)
     {
-        var counted = new HashSet<ApiIdentity>();
-        return HourlyCounts.Of(observed.Read.Contracts
+        IReadOnlyList<ApiIdentity> compared = [.. Compared(teamSpaceId, observed).Select(contract => contract.Api)];
+        return new WaitingCalls(observed.Exchanges
+            .Where(exchange => exchange.Api is null)
+            .ToDictionary(
+                exchange => calls[exchange.Exchange].Place,
+                IReadOnlySet<ApiIdentity> (exchange) => calls[exchange.Exchange].CountedFor.Union(compared.Where(exchange.Reaches)).ToHashSet()));
+    }
+
+    private static HourlyCounts Hours(
+        TeamSpaceId teamSpaceId, TrafficCalls.Observed observed, Dictionary<ObservedExchange, WaitingCalls.Uncounted> calls) =>
+        HourlyCounts.Of(Compared(teamSpaceId, observed).SelectMany(contract => Hours(contract, observed, calls)));
+
+    /// <summary>The contracts the calls are compared with, one for each API the team space owns or shares.</summary>
+    private static IEnumerable<RestContract> Compared(TeamSpaceId teamSpaceId, TrafficCalls.Observed observed) =>
+        observed.Read.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
-            .Where(contract => counted.Add(contract.Contract.Api))
-            .SelectMany(contract => Hours(contract.Contract, observed, hourOf)));
-    }
+            .Select(contract => contract.Contract)
+            .DistinctBy(contract => contract.Api);
 
     /// <summary>
     /// The counts of the calls of the contract, hour by hour; a call whose reading fails is counted unread by the
@@ -100,12 +122,13 @@ public sealed class CountObservedTrafficUseCase(
     /// the pass, never failing the counts of the others (§11 Données).
     /// </summary>
     private static IReadOnlyList<KeyValuePair<ApiHour, ApiTrafficCounts>> Hours(
-        RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+        RestContract contract, TrafficCalls.Observed observed, Dictionary<ObservedExchange, WaitingCalls.Uncounted> calls)
     {
         try
         {
             return [.. observed.ForApi(contract.Api)
-                .GroupBy(hourOf)
+                .Where(exchange => !calls[exchange].CountedFor.Contains(contract.Api))
+                .GroupBy(exchange => CountedHour.Of(calls[exchange].Place.ReceivedAt))
                 .Select(hour => KeyValuePair.Create(
                     new ApiHour(contract.Api, hour.Key),
                     new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)))];

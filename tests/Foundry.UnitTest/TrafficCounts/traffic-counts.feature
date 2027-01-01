@@ -103,8 +103,9 @@ Feature: Garder les comptes du trafic de recette au-delà d'un redémarrage
     And 2 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 09:50
     And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:00
     And 3 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:00
+    And 2 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:12
     When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 11:30
-    Then elle voit « POST /refunds » compté 9 fois pour acme-payments 2.3.0 et 5 fois pour payments-ledger 1.0
+    Then elle voit « POST /refunds » compté 9 fois pour acme-payments 2.3.0 et 7 fois pour payments-ledger 1.0
 
   @microcks-silent
   Scenario: S8_Une panne de Microcks plus longue que la rétention n'empêche pas de compter les appels encore gardés

@@ -14,49 +14,47 @@ namespace Foundry.Infrastructure.Microcks;
 internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGateway, IMicrocksExamplesGateway, IMicrocksExampleRequestsGateway, IMicrocksEventOperationsGateway, IMicrocksEventContractsGateway, IMicrocksEventMocksGateway, IMicrocksGraphQlGateway, IMicrocksGrpcGateway
 {
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<ImportedApi>>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<ImportedApi>>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException { Configured = false });
 
     public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<ContractDocument?>(NotConfigured());
+        ValueTask.FromException<ContractDocument?>(new MicrocksUnavailableException());
 
     public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<MicrocksService?>(NotConfigured());
+        ValueTask.FromException<MicrocksService?>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<ApiVersion>>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<ApiVersion>>(new MicrocksUnavailableException());
 
     public ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<MicrocksExamples>(NotConfigured());
+        ValueTask.FromException<MicrocksExamples>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<ImportedExampleMessage>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<ImportedExampleMessage>>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<ImportedExampleMessage>>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<string>> EventOperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<string>>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<string>>(new MicrocksUnavailableException());
 
     public ValueTask<EventMocks?> MocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<EventMocks?>(NotConfigured());
+        ValueTask.FromException<EventMocks?>(new MicrocksUnavailableException());
 
     public ValueTask<ContractDocument?> EventContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<ContractDocument?>(NotConfigured());
+        ValueTask.FromException<ContractDocument?>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<string>> GraphQlOperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<string>>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<string>>(new MicrocksUnavailableException());
 
     public ValueTask<ContractDocument?> GraphQlSchemaOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<ContractDocument?>(NotConfigured());
+        ValueTask.FromException<ContractDocument?>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<GraphQlOperationMock>?> GraphQlMocksOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<GraphQlOperationMock>?>(NotConfigured());
+        ValueTask.FromException<IReadOnlyList<GraphQlOperationMock>?>(new MicrocksUnavailableException());
 
     public ValueTask<PublishedGrpcService?> GrpcServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromException<PublishedGrpcService?>(NotConfigured());
+        ValueTask.FromException<PublishedGrpcService?>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<GrpcMethodMock>?> GrpcMocksOfAsync(ApiIdentity api, string? descriptor, CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<GrpcMethodMock>?>(NotConfigured());
-
-    private static MicrocksUnavailableException NotConfigured() => new() { Configured = false };
+        ValueTask.FromException<IReadOnlyList<GrpcMethodMock>?>(new MicrocksUnavailableException());
 }

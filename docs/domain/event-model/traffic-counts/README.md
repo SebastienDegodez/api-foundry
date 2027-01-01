@@ -25,7 +25,7 @@ Context: Test design. Trigger: `CountObservedTraffic`, on every replica, every 1
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `CountObservedTraffic` | `Replica: ReplicaId`, drawn at the replica's start; `Last`, the pass of a clean stop |
+| Trigger | Command | `CountObservedTraffic` | `Replica: ReplicaId`, drawn at the replica's start |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), the exchanges received after a time, each with when it was received; `ListTeamContracts`; the binding of each flow; the decided path patterns | the exchanges the replica has not counted yet |
 | State change | Aggregate | `ReplicaTrafficCounts` (saved, no event raised) | `TeamSpaceId`, `Replica: ReplicaId`, `Period: CountedPeriod (Since: CountingSince, Last)`, `Hours: list of (ApiHour (Api, CountedHour), ApiTrafficCounts)` |
 
@@ -37,9 +37,9 @@ Rules:
 - For each API, the counts go to the hour the call was received in: the calls of each operation, the calls each declared body field appears in (request and response bodies), the calls of each divergence, named by its part, location, field and rule, so its class breaking or not, and the calls of each caller the reception named (`CountedCaller`: the operation and the name of the service, its client span's or its `Foundry-Caller` header's, [Traffic reception](../traffic-reception/README.md)). A call of no named caller is counted with its operation only, never under a name guessed from a host or an address. The bounds and the name filters of the comparison apply: a name read as a value is never kept.
 - A count is classified by the contract read when it is counted: a later contract never reclassifies it; a new version of an API starts its own counts.
 - The counts of an hour wholly past the team's retention leave the document at its next count.
-- An exchange nobody can compare (a contract Foundry cannot read, a repository that did not answer) is not counted; the other team spaces still are.
-- While a configured Microcks leaves its contracts or its labels unanswered, a pass counts nothing and keeps nothing: what was received waits, in the replica's memory, for the first pass Microcks answers, which counts each call once, in the hour it was received. A call that left the team's retention meanwhile is not counted. Without a Microcks configured, every pass counts.
-- A brutal stop loses the calls received since the last pass that counted: 10 minutes at most, or since Microcks stopped answering. A clean stop counts one last time, even while Microcks does not answer: it then loses only the calls Microcks alone could bind.
+- An exchange nobody can compare (a contract Foundry cannot read, a source that did not answer) is not counted; the other team spaces still are.
+- While a configured Microcks leaves its contracts or its labels unanswered, each pass still counts the calls it can bind. The others wait for the first pass Microcks answers, which counts them once for each API, in the hour they were received: the calls of a flow bound to no API, and those of a HAR file, for the APIs not read yet. They wait in the traffic the replica keeps in memory: those that left it meanwhile (retention, bound of the traffic kept, stop of the replica) are not counted. Without a Microcks configured, no call waits.
+- A brutal stop loses at most the last 10 minutes of counts; a clean stop loses none but the calls that wait for Microcks.
 
 ## Sum the counts of every replica
 

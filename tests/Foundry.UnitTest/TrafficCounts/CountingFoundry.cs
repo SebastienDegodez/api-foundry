@@ -100,6 +100,13 @@ internal sealed class CountingFoundry
         contractReader.Prepare(path, contract);
     }
 
+    /// <summary>That contract leaves its repository.</summary>
+    public void DeleteApi(RepositoryName repository, string path) =>
+        sources.Delete(new ContractLocation(new RepositoryBranch(repository, new BranchName("main")), new ContractPath(path)));
+
+    /// <summary>A label of that API in its Microcks metadata, <c>key=value</c>.</summary>
+    public void Label(ApiIdentity api, string label) => sources.Label(api, label);
+
     /// <summary>Microcks leaves these reads of the counting passes unanswered from that moment until that other one.</summary>
     public void SilenceMicrocks(DateTimeOffset from, DateTimeOffset until, MicrocksReads reads = MicrocksReads.Every) => silence = new Silence(from, until, reads);
 
@@ -118,6 +125,13 @@ internal sealed class CountingFoundry
     {
         await AdvanceTo(at);
         Started.Traffic.Export(teamSpaceId, service, calls);
+    }
+
+    /// <summary>The replica receives these calls of a HAR file a person imports at that moment, after the passes due before it.</summary>
+    public async Task Import(DateTimeOffset at, TeamSpaceId teamSpaceId, IEnumerable<ReplicaTraffic.ServerCall> calls)
+    {
+        await AdvanceTo(at);
+        Started.Traffic.Import(teamSpaceId, calls);
     }
 
     /// <summary>The replica receives that export of spans at that moment, after the passes due before it.</summary>
@@ -147,7 +161,7 @@ internal sealed class CountingFoundry
     {
         await AdvanceTo(at);
         ApplySilence();
-        await Started.Count(last: true);
+        await Started.Count();
         sources.AnswerAgain();
         await Start(at);
     }
@@ -220,7 +234,7 @@ internal sealed class CountingFoundry
 
         public ReplicaTraffic Traffic { get; }
 
-        public async Task Count(bool last = false) => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New(), last), TestContext.Current.CancellationToken);
+        public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New()), TestContext.Current.CancellationToken);
 
         public async Task CountThenForget()
         {
