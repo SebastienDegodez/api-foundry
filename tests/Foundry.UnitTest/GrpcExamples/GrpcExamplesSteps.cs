@@ -278,6 +278,9 @@ public sealed partial class GrpcExamplesSteps
     [Then(@"^le rapport donne la raison « ([^»]+) » pour « ([^»]+) »$")]
     public void TheReportSays(string reason, string operation) => Assert.Contains(reason, ReasonsOf(operation));
 
+    [Then(@"^il n'en accuse aucun champ de « ([^»]+) »$")]
+    public void TheReportNamesNoField(string operation) => Assert.All(Generated().Uncovered.Where(gap => gap.Operation.Value == operation), gap => Assert.Empty(gap.Field));
+
     [Then(@"^le rapport n'annonce aucune valeur invalide laissée de côté pour « ([^»]+) »$")]
     public void NoInvalidValueIsLeftOut(string method) =>
         Assert.DoesNotContain("no-error-response", ReasonsOf(method));
