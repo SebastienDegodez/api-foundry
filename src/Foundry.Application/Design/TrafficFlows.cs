@@ -97,17 +97,20 @@ internal static class TrafficFlows
     /// <summary>Whether that value names a flow: not blank, at most <see cref="Longest"/> characters.</summary>
     private static bool Names(string value) => !string.IsNullOrWhiteSpace(value) && value.Length <= Longest;
 
-    /// <summary>The labels of the imported APIs, the list read without blocking.</summary>
-    internal static async ValueTask<Dictionary<ApiIdentity, IReadOnlyList<string>>> LabelsOfAsync(
+    /// <summary>The labels of the imported APIs, and the refusal of Microcks when it did not give them.</summary>
+    internal sealed record MicrocksLabels(IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> ByApi, MicrocksUnavailableException? Refusal);
+
+    /// <summary>The labels of the imported APIs, the list read without blocking; none while Microcks does not answer.</summary>
+    internal static async ValueTask<MicrocksLabels> LabelsOfAsync(
         Func<CancellationToken, ValueTask<IReadOnlyList<ImportedApi>>> importedApis, CancellationToken cancellationToken)
     {
         try
         {
-            return Labels(await importedApis(cancellationToken));
+            return new MicrocksLabels(Labels(await importedApis(cancellationToken)), null);
         }
-        catch (MicrocksUnavailableException)
+        catch (MicrocksUnavailableException refusal)
         {
-            return [];
+            return new MicrocksLabels(new Dictionary<ApiIdentity, IReadOnlyList<string>>(), refusal);
         }
     }
 

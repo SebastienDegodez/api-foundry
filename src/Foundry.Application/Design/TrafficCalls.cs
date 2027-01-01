@@ -79,6 +79,11 @@ internal static class TrafficCalls
         internal IReadOnlyList<MappedFlows.MappedFlow> Mapped { get; init; } = [];
 
         /// <summary>
+        /// Whether Microcks, though configured, left its contracts or its labels unanswered: a later read may bind these exchanges otherwise.
+        /// </summary>
+        internal bool MicrocksMayAnswerLater { get; init; }
+
+        /// <summary>
         /// The exchanges an API may take, in arrival order: those of the flows bound to it, and the recorded ones, matched
         /// later by their path (E2.4, E2.17). Never those of an unmatched flow nor those exported without a service.
         /// </summary>

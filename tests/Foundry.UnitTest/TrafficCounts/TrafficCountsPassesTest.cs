@@ -59,6 +59,37 @@ public sealed class TrafficCountsPassesTest
         Assert.Equal(3, (await foundry.RefundsShown()).Calls);
     }
 
+    // The traffic of a replica goes with it: its last pass counts what Foundry can bind, no later one would.
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 3)]
+    public async Task The_last_pass_of_a_replica_counts_what_it_can_bind_while_Microcks_does_not_answer(int countedBefore, int calls)
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(25));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(7), countedBefore, Refund);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+
+        await foundry.Restart(Started.AddMinutes(19));
+
+        Assert.Equal(calls, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    [Fact]
+    public async Task Without_a_Microcks_to_wait_for_every_pass_counts()
+    {
+        var foundry = new CountingFoundry(withMicrocks: false);
+        foundry.CommitLedger();
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        Assert.Equal(2, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
     [Fact]
     public async Task Of_more_than_64_response_header_names_the_first_64_in_ordinal_order_are_judged()
     {

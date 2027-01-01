@@ -40,6 +40,20 @@ internal static class PaymentsCounting
         return foundry;
     }
 
+    /// <summary>payments-ledger 1.0, which only the repository of payments-team describes: its flow is bound by its name.</summary>
+    public static readonly ApiIdentity Ledger = ApiIdentity.Of("payments-ledger", "1.0");
+
+    /// <summary>Commits payments-ledger to the repository of payments-team.</summary>
+    public static void CommitLedger(this CountingFoundry foundry)
+    {
+        var repository = new RepositoryName(Forge.GitHub, "acme/payments-contracts");
+        foundry.CommitApi(AcmePayments.Contract(Ledger, Refunds, 100000m, "201", Capture, "200"), PaymentsTeam, repository, new RepositoryScope(Forge.GitHub, "acme/*"), "ledger.yaml");
+    }
+
+    /// <summary>The service named as payments-ledger receives that many refunds of that body at that moment.</summary>
+    public static Task ReceiveLedgerRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>
+        foundry.Receive(at, PaymentsTeam, Ledger.Name.Value, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty), calls));
+
     /// <summary>refunds-svc receives that many refunds of that body at that moment.</summary>
     public static Task ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>
         foundry.Receive(at, PaymentsTeam, Service, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty), calls));

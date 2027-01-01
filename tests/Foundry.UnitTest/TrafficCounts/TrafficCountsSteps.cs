@@ -98,6 +98,7 @@ public sealed partial class TrafficCountsSteps
             AcmePayments.Contract(Ledger, new OperationKey(operation), most, "200", operations[Capture].Key, "200"),
             PaymentsTeam,
             new RepositoryName(Forge.GitHub, repository),
+            new RepositoryScope(Forge.GitHub, repository.Split('/')[0] + "/*"),
             path);
 
     [Given(@"^Microcks ne répond pas du (\S+) à (\S+) au (\S+) à (\S+)$")]

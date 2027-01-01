@@ -10,7 +10,8 @@ namespace Foundry.Application.Design;
 /// calls per divergence of <c>diff.classifier v1</c>, and keeps these counts, never a value. The exchanges counted are
 /// those <see cref="ListFieldDivergencesUseCase"/> compares: those of the flows bound to an API the team space owns or
 /// shares, an API in both sources being one, and the HAR calls its paths match; each in the hour it was received. The
-/// replica counts since it started, when this use case is built for it. A pass with nothing received writes nothing; the
+/// replica counts since it started, when this use case is built for it. A pass with nothing received writes nothing. Nor
+/// does one Microcks leaves unanswered: what it received waits for the next pass, unless this one is the last. The
 /// hours that left the team's retention are no longer kept.
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
@@ -27,16 +28,16 @@ public sealed class CountObservedTrafficUseCase(
         var replica = new ReplicaId(command.Replica);
         foreach (var teamSpaceId in await observedExchanges.TeamSpacesAsync(cancellationToken))
         {
-            await CountAsync(teamSpaceId, replica, cancellationToken);
+            await CountAsync(teamSpaceId, replica, command.Last, cancellationToken);
         }
     }
 
-    private async ValueTask CountAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
+    private async ValueTask CountAsync(TeamSpaceId teamSpaceId, ReplicaId replica, bool last, CancellationToken cancellationToken)
     {
         var kept = await counts.FindAsync(teamSpaceId, replica, cancellationToken);
         if (kept is null)
         {
-            await SaveAsync(ReplicaTrafficCounts.Begin(teamSpaceId, replica, new Received(await CountedAsync(teamSpaceId, null, cancellationToken))), cancellationToken);
+            await SaveAsync(ReplicaTrafficCounts.Begin(teamSpaceId, replica, new Received(await CountedAsync(teamSpaceId, null, last, cancellationToken))), cancellationToken);
             return;
         }
 
@@ -44,7 +45,7 @@ public sealed class CountObservedTrafficUseCase(
         // that one are read and a second pass counts them.
         var asked = new Asked();
         kept.Count(asked, DateTimeOffset.MinValue);
-        var later = new Received(await CountedAsync(teamSpaceId, asked.Last, cancellationToken));
+        var later = new Received(await CountedAsync(teamSpaceId, asked.Last, last, cancellationToken));
         if (kept.Count(later, await observedExchanges.OldestKeptAsync(teamSpaceId, cancellationToken)))
         {
             await counts.SaveAsync(kept, cancellationToken);
@@ -62,9 +63,9 @@ public sealed class CountObservedTrafficUseCase(
     /// <summary>
     /// The counts of the receptions of the team space received after that one (every one when none), read from Traffic
     /// observation's open host service: the counts of each API the team space owns or shares, an API in both sources being
-    /// one, hour by hour; none when nothing was received.
+    /// one, hour by hour; none when nothing was received, or when Microcks may bind them at a later pass.
     /// </summary>
-    private async ValueTask<CountedReceptions?> CountedAsync(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken)
+    private async ValueTask<CountedReceptions?> CountedAsync(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, bool last, CancellationToken cancellationToken)
     {
         var received = await observedExchanges.ReceivedAfterAsync(teamSpaceId, lastCounted, cancellationToken);
         if (received.Count == 0)
@@ -74,6 +75,11 @@ public sealed class CountObservedTrafficUseCase(
 
         var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountedHour.Of(exchange.ReceivedAt));
         var observed = await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, [.. received.Select(exchange => exchange.Exchange)], cancellationToken);
+        if (observed.MicrocksMayAnswerLater && !last)
+        {
+            return null;
+        }
+
         return new CountedReceptions(
             new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
             Hours(teamSpaceId, observed, exchange => hours[exchange]));

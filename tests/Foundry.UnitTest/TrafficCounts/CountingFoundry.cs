@@ -1,6 +1,7 @@
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Traffic;
@@ -39,11 +40,16 @@ internal sealed class CountingFoundry
     private DateTimeOffset nextPass;
     private Silence? silence;
 
-    public CountingFoundry()
+    private readonly IMicrocksContractsGateway labels;
+
+    /// <summary>Foundry reading the in-memory Microcks, or composed with none.</summary>
+    public CountingFoundry(bool withMicrocks = true)
     {
+        IMicrocksContractsGateway microcks = withMicrocks ? sources : new NoMicrocks();
+        labels = withMicrocks ? new MicrocksLabels(this) : microcks;
         teamContracts = new TeamContractSourcesReader(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
-            sources,
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            microcks,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             sources,
             sources,
@@ -55,7 +61,7 @@ internal sealed class CountingFoundry
         new TrafficDesignSourceReader(
             teamContracts,
             contractReader,
-            new MicrocksLabels(this),
+            labels,
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observed,
             new NoPathDecisions());
@@ -82,9 +88,10 @@ internal sealed class CountingFoundry
     /// <summary>Binds the flow of that service to that API by the label of its Microcks metadata.</summary>
     public void BindFlow(ApiIdentity api, string service) => sources.Label(api, "foundry-service-name=" + service);
 
-    /// <summary>Commits that contract at that path of that repository, which the team declared and its scope covers.</summary>
-    public void CommitApi(RestContract contract, TeamSpaceId team, RepositoryName repository, string path)
+    /// <summary>Commits that contract at that path of that repository, which the team declares and the scope bound to it covers.</summary>
+    public void CommitApi(RestContract contract, TeamSpaceId team, RepositoryName repository, RepositoryScope scope, string path)
     {
+        sources.Bind(team, scope);
         sources.Record(team, new TeamSetup(new ContractSource(repository, new ContractFilePattern(path)), new DeliveryPlan(DeliveryChannel.Named("zip"), null)));
         sources.Commit(
             new ContractLocation(new RepositoryBranch(repository, new BranchName("main")), new ContractPath(path)),
@@ -140,7 +147,7 @@ internal sealed class CountingFoundry
     {
         await AdvanceTo(at);
         ApplySilence();
-        await Started.Count();
+        await Started.Count(last: true);
         sources.AnswerAgain();
         await Start(at);
     }
@@ -213,7 +220,7 @@ internal sealed class CountingFoundry
 
         public ReplicaTraffic Traffic { get; }
 
-        public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New()), TestContext.Current.CancellationToken);
+        public async Task Count(bool last = false) => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New(), last), TestContext.Current.CancellationToken);
 
         public async Task CountThenForget()
         {

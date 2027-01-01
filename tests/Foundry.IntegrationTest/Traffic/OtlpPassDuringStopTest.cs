@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Foundry.Api.Traffic;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
@@ -17,7 +18,8 @@ namespace Foundry.IntegrationTest.Traffic;
 /// <summary>
 /// A stop that comes while a ten-minute pass of the OTLP receiver is forgetting expired traffic (FR-102, FR-103): the stop
 /// waits for that pass, then writes the last count, and no pass counts after it. The pass is the receiver's own, moved by
-/// the test clock; its forgetting is held until the test releases it.
+/// the test clock; its forgetting is held until the test releases it. While Microcks does not answer, only that last count
+/// writes.
 /// </summary>
 public sealed class OtlpPassDuringStopTest
 {
@@ -48,6 +50,37 @@ public sealed class OtlpPassDuringStopTest
         Assert.Equal(["counted", "forgot", "counted"], trail.Steps.ToArray());
     }
 
+    [Fact]
+    public async Task While_Microcks_does_not_answer_a_pass_writes_no_count_and_the_last_count_of_the_stop_does()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        var trail = new PassTrail();
+        await using var host = new PassHost(clock, trail, new SilentMicrocks());
+        host.Export(OrdersTeam.Value, "orders-service", TrafficCall.Get("/orders/42", "{\"id\":42}"));
+        var receiver = host.Services.GetRequiredService<OtlpReceiver>();
+        var counts = host.Services.GetRequiredService<IReplicaTrafficCountsRepository>();
+
+        clock.MoveTo(clock.GetUtcNow() + TimeSpan.FromMinutes(10));
+        await trail.Forgetting.Task.WaitAsync(WaitAtMost, token);
+        var afterThePass = await counts.AllInAsync(OrdersTeam, token);
+        trail.Forgotten.TrySetResult();
+        await receiver.StopAsync(token).WaitAsync(WaitAtMost, token);
+
+        Assert.Empty(afterThePass);
+        Assert.Single(await counts.AllInAsync(OrdersTeam, token));
+    }
+
+    /// <summary>A configured Microcks that does not answer.</summary>
+    private sealed class SilentMicrocks : IMicrocksContractsGateway
+    {
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) => throw new MicrocksUnavailableException();
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) => throw new MicrocksUnavailableException();
+
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => throw new MicrocksUnavailableException();
+    }
+
     /// <summary>What the pass and the stop did, in order, and the two holds the test uses.</summary>
     private sealed class PassTrail
     {
@@ -61,7 +94,7 @@ public sealed class OtlpPassDuringStopTest
     }
 
     /// <summary>The host whose clock is the test's, whose exchange log holds its forgetting and whose counts are recorded.</summary>
-    private sealed class PassHost(ManualClock clock, PassTrail trail) : TrafficSourcesHost
+    private sealed class PassHost(ManualClock clock, PassTrail trail, IMicrocksContractsGateway? microcks = null) : TrafficSourcesHost
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -69,6 +102,11 @@ public sealed class OtlpPassDuringStopTest
             builder.ConfigureTestServices(services =>
             {
                 services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
+                if (microcks is not null)
+                {
+                    services.AddSingleton(microcks);
+                }
+
                 var log = services.Last(service => service.ServiceType == typeof(IExchangeLog));
                 services.AddSingleton<IExchangeLog>(provider => new HeldForgetting((IExchangeLog)Inner(log, provider), trail));
                 var observed = services.Last(service => service.ServiceType == typeof(IObservedExchanges));
