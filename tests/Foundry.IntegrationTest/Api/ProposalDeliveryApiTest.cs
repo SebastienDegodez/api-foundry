@@ -72,6 +72,74 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.All(delivered, entry => Assert.Equal($"/api/proposals/{id}/archive", entry.GetProperty("delivery").GetProperty("href").GetString()));
     }
 
+    // #1207: each creation of a proposal is undone at the address it was asked at
+    [Theory]
+    [InlineData("/api/proposals")]
+    [InlineData("/api/proposals/microcks")]
+    [InlineData("/api/proposals/repository")]
+    [InlineData("/api/proposals/scenarios")]
+    [InlineData("/api/traffic/candidates")]
+    [InlineData("/api/workflows/arazzo-examples")]
+    public async Task A_proposal_is_taken_back_at_the_address_it_was_asked_at(string asked)
+    {
+        var id = await Accepted();
+
+        var (discarded, _) = await Send(HttpMethod.Delete, $"{asked}/{id}");
+        var (twice, _) = await Send(HttpMethod.Delete, $"{asked}/{id}");
+        var (read, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (discarded, twice));
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (read, Proposals.Refusal(refusal)));
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+        var told = journal.GetProperty("entries").EnumerateArray().Where(entry => entry.GetProperty("decision").GetString() == "proposal_discarded").ToList();
+        Assert.Equal(2, told.Count);
+        Assert.All(told, entry => Assert.Equal("nadia", entry.GetProperty("reviewer").GetString()));
+    }
+
+    // Journaled without being removed, it would read as taken back while it is still reviewed.
+    [Fact]
+    public async Task A_proposal_is_taken_back_whole_even_when_the_caller_leaves_meanwhile()
+    {
+        var id = await Accepted();
+        using CancellationTokenSource leaves = new();
+        using var client = host.CreateClient();
+        host.Clock.WhenRead = leaves.Cancel;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.SendAsync(Proposals.Request(HttpMethod.Delete, $"/api/proposals/{id}"), leaves.Token));
+
+        for (var tries = 0; tries < 100 && (await Send(HttpMethod.Get, $"/api/proposals/{id}")).Status != HttpStatusCode.NotFound; tries++)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/proposals/{id}")).Status);
+    }
+
+    // #1207: this host is connected to no forge that closes; found by the identifier its opening gave, the pull request stays open.
+    [Fact]
+    public async Task The_pull_request_of_a_proposal_is_not_closed_while_its_forge_does_not_answer()
+    {
+        var id = await Accepted();
+        var (_, opened) = await Send(HttpMethod.Post, $"/api/proposals/{id}/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        var (status, refusal) = await Send(HttpMethod.Delete, $"/api/proposals/{id}/pull-request/{opened.GetProperty("id").GetString()}");
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ForgeUnavailable"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_proposal_a_pull_request_was_opened_from_is_not_taken_back()
+    {
+        var id = await Accepted();
+        await Send(HttpMethod.Post, $"/api/proposals/{id}/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        var (status, refusal) = await Send(HttpMethod.Delete, $"/api/proposals/{id}");
+
+        Assert.Equal((HttpStatusCode.Conflict, "ProposalDelivered"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal([OpeningForge.Address.ToString()], refusal.GetProperty("parameters").EnumerateArray().Select(one => one.GetString()));
+        Assert.Contains(OpeningForge.Address.ToString(), refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
     // E1.11 — the pull request of an events API carries its whole examples file as reviewed, at the path the base may already
     // hold: that file is replaced, not merged into, and the pull request shows the difference. No other file is touched.
     [Fact]
@@ -202,6 +270,8 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     /// <summary>The host, payments-team bound to payments/order-api, with the doubles of the adapters not built yet.</summary>
     public sealed class DeliveryHost : FoundryHost
     {
+        internal WatchedClock Clock { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
@@ -209,7 +279,22 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
             builder.ConfigureTestServices(services => services
                 .AddSingleton<IAsyncDeliveryChecks, Proposals.PassingFormatChecks>()
                 .AddSingleton<ITeamRepositoriesGateway, PaymentsRepositories>()
+                .AddSingleton<IDecisionClock>(Clock)
                 .AddSingleton<IPullRequestForgeGateway, OpeningForge>());
+        }
+    }
+
+    /// <summary>The clock of the decisions, which tells once when it is read: a decision is about to be written.</summary>
+    internal sealed class WatchedClock : IDecisionClock
+    {
+        public Action? WhenRead { get; set; }
+
+        public DateTimeOffset Now()
+        {
+            var told = WhenRead;
+            WhenRead = null;
+            told?.Invoke();
+            return DateTimeOffset.UtcNow;
         }
     }
 
@@ -233,7 +318,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
             Deliveries.Enqueue(delivery);
-            return ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), null));
+            return ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), new PullRequestPin("7", new MergeCommit("abc123"))));
         }
     }
 }

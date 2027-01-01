@@ -11,6 +11,8 @@ namespace Foundry.UnitTest.AutomaticMerge;
 /// </summary>
 internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMergesGateway
 {
+    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException("It is never asked to close.");
+
     public const string Pushed = "a1b2c3d";
     public static readonly Uri Address = new("https://github.com/payments/order-api/pull/42");
     private const string Number = "42";

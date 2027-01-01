@@ -98,6 +98,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les dépôts SDK"] = "sdk_repositories",
         ["les contrats suivis par les dépôts SDK"] = "sdk_contracts",
         ["les fusions automatiques"] = "automatic_merges",
+        ["les pull requests ouvertes"] = "opened_pull_requests",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);

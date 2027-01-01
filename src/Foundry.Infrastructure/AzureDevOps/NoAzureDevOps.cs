@@ -44,4 +44,7 @@ internal sealed class NoAzureDevOps : IRepositoryContractsGateway, IRepositoryCo
 
     public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         ValueTask.FromException<ForgeMergeResult>(new ForgeUnavailableException(Forge.AzureDevOps));
+
+    public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromException<bool>(new ForgeUnavailableException(Forge.AzureDevOps));
 }

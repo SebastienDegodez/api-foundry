@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.TeamContext;
 using Microsoft.AspNetCore.Mvc;
@@ -17,12 +18,13 @@ internal static class ApiAssignmentEndpoints
 {
     public static RouteGroupBuilder MapApiAssignments(this RouteGroupBuilder api)
     {
-        var assignments = api.MapGroup("/admin/api-assignments");
+        var assignments = api.MapAdministration().MapGroup("/api-assignments");
         assignments.MapGet("", async (ListApiAssignmentsUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListApiAssignmentsQuery(), cancellationToken));
         assignments.MapPut("", async (ApiAssignmentBody? body, HttpContext context, AssignApiUseCase assign, ListApiAssignmentsUseCase list, IHostApplicationLifetime lifetime) =>
         {
-            await assign.HandleAsync(new AssignApiCommand(NewId(), body?.Api, body?.Space, ReadIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
+            MalformedRequestException.RequireGiven(("api", body?.Api), ("space", body?.Space));
+            await assign.HandleAsync(new AssignApiCommand(NewId(), body!.Api, body.Space, ReadIn(body.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListApiAssignmentsQuery(), context.RequestAborted);
         });
         assignments.MapDelete("", async (string? api, string[]? confirmed, [FromBody] ConfirmedBody? body, HttpContext context, WithdrawApiAssignmentUseCase withdraw, ListApiAssignmentsUseCase list,

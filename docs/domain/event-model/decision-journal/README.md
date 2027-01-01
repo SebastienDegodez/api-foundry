@@ -43,7 +43,7 @@ Trigger: a person reviewing a proposal accepts, rejects or corrects one of its i
 | Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer` |
 | Trigger | Command | `RejectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Reason: DecisionReason` |
 | Trigger | Command | `CorrectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Correction: Correction` |
-| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: VerdictKind, one of Accepted \| Rejected \| Corrected \| AutomaticallyAccepted \| AcceptanceCancelled` (and, journaled by their own slices, `AutomaticallyMerged \| AutomaticMergeStopped \| PullRequestOpened`), `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
+| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: VerdictKind, one of Accepted \| Rejected \| Corrected \| AutomaticallyAccepted \| AcceptanceCancelled` (and, journaled by their own slices, `AutomaticallyMerged \| AutomaticMergeStopped \| PullRequestOpened \| ProposalDiscarded`), `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
 | Outcome | Read Model | `DecisionHistory` | see [Read the journal](#read-the-journal) |
 
 Observed: `DecisionHistory.Entries[]` with its `Reviewer`, `Item`, `Decision`, `Reason` and `DecidedAt`.

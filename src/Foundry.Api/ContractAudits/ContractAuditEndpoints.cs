@@ -30,10 +30,10 @@ internal static partial class ContractAuditEndpoints
         audits.MapGet("/rules", (HttpContext context, CallerTeamSpace caller, ListAuditRulesUseCase rules) =>
             rules.ListAsync(caller.Of(context), context.RequestAborted));
         audits.MapGet("/findings", async (string? contract, Paging paging, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
-            paging.Of(ContractAuditView.Of(await retrieve.RetrieveAsync(caller.Of(context), contract ?? "null", context.RequestAborted)), answer => answer.Findings, (answer, rows) => answer with { Findings = rows }));
+            paging.Of(ContractAuditView.Of(await retrieve.RetrieveAsync(caller.Of(context), MalformedRequestException.Required(contract, "contract"), context.RequestAborted)), answer => answer.Findings, (answer, rows) => answer with { Findings = rows }));
         audits.MapGet("/sarif", async (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
         {
-            var audited = await retrieve.RetrieveAsync(caller.Of(context), contract ?? "null", context.RequestAborted);
+            var audited = await retrieve.RetrieveAsync(caller.Of(context), MalformedRequestException.Required(contract, "contract"), context.RequestAborted);
             context.Response.Headers.ContentDisposition = "attachment; filename=\"" + FileName(audited) + "\"";
             return Results.Stream(destination => ContractAuditsModule.ServeSarifAsync(destination, audited.Audit, context.RequestAborted), SarifType);
         });

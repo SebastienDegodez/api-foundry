@@ -65,6 +65,7 @@ public sealed class PersonalTokensSteps : IDisposable
     private readonly CountedForge forge = new();
     private readonly PublishedEvents events = new();
     private readonly Assigned assigned = new();
+    private PullRequestOrigin? asked;
     private readonly CartContract contract = new(RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"));
     private readonly FileRoleJournal roles;
     private readonly ReadablePersonalTokens tokens;
@@ -191,11 +192,11 @@ public sealed class PersonalTokensSteps : IDisposable
         .HandleAsync(new OpenPullRequestCommand(Examples, Checkout, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), new Reviewer("Karim")), Token));
 
     [When(@"^Karim ouvre une PR qui corrige le contrat de cart-api avec ce jeton$")]
-    public Task CorrectContract() => CallAsync(user => new OpenContractCorrectionPullRequestUseCase(contract, ContractSources(user), contract, forge, ContractJournal())
+    public Task CorrectContract() => OpenAsync(PullRequestKind.ContractCorrection, user => new OpenContractCorrectionPullRequestUseCase(contract, ContractSources(user), contract, forge, ContractJournal())
         .HandleAsync(new OpenContractCorrectionPullRequestCommand(Checkout, new ContractCorrectionId(CartContract.Key, contract.Previewed), new Reviewer("Karim")), Token));
 
     [When(@"^Karim ouvre une PR qui aligne le contrat de cart-api sur son trafic avec ce jeton$")]
-    public Task UpdateContract() => CallAsync(user => new OpenContractUpdatePullRequestUseCase(contract, ContractSources(user), contract, forge, ContractJournal())
+    public Task UpdateContract() => OpenAsync(PullRequestKind.ContractUpdate, user => new OpenContractUpdatePullRequestUseCase(contract, ContractSources(user), contract, forge, ContractJournal())
         .HandleAsync(new OpenContractUpdatePullRequestCommand(Checkout, new ContractUpdateId(CartContract.Api, contract.Previewed), new Reviewer("Karim")), Token));
 
     [When(@"^Karim ouvre une PR qui change un dictionnaire de checkout avec ce jeton$")]
@@ -208,6 +209,12 @@ public sealed class PersonalTokensSteps : IDisposable
             TeamFolderReadsOf(user), TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract)
         .HandleAsync(new TryTeamFolderPullRequestQuery(Checkout, DictionaryChange, new Reviewer("Karim")), Token).AsTask());
 
+    private Task OpenAsync(PullRequestKind kind, Func<IUserAuthorization, Task> open)
+    {
+        asked = new PullRequestOrigin(kind, null);
+        return CallAsync(open);
+    }
+
     private static TeamFolderChangeId DictionaryChange =>
         new(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"));
 
@@ -219,7 +226,11 @@ public sealed class PersonalTokensSteps : IDisposable
         .HandleAsync(new AcceptItemCommand(new ProposalId("payments-api-1.0"), Paiements, Example, new Reviewer("Karim")), Token));
 
     [Then(@"^Foundry annonce la PR$")]
-    public void Announced() => Assert.Equal(new PullRequestOpened(forge.Branch!, "https://github.com/acme/checkout/pull/7"), Assert.Single(events.Published));
+    public void Announced() => Assert.Equal(
+        (Checkout, asked, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), forge.Branch!, "https://github.com/acme/checkout/pull/7"),
+        Assert.IsType<PullRequestOpened>(Assert.Single(events.Published)) is var announced
+            ? (announced.TeamSpaceId, announced.Origin, announced.Base, announced.Opened.Branch.Value, announced.Opened.Address.OriginalString)
+            : default);
 
     [Then(@"^aucune PR n'est ouverte$")]
     public void NoPullRequest() => Assert.Equal(0, forge.Opened);

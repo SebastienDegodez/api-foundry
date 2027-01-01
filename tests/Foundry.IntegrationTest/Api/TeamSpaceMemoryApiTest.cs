@@ -74,13 +74,13 @@ public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     }
 
     [Fact]
-    public async Task A_body_that_names_no_proposed_value_is_not_found_never_a_server_error()
+    public async Task A_body_that_names_no_proposed_value_is_refused_never_a_server_error()
     {
         using var unknown = await host.SendAsync(HttpMethod.Post, "/api/team-memory/discard", Claire, new { field = "customer.id", value = "CUS-99999" });
         using var empty = await host.SendAsync(HttpMethod.Post, "/api/team-memory/discard", Claire, "{}");
 
         await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "LearnedValueNotFound");
-        await empty.AssertRefusedAsync(HttpStatusCode.NotFound, "LearnedValueNotFound");
+        await empty.AssertMalformedAsync("field", "value");
     }
 
     [Fact]

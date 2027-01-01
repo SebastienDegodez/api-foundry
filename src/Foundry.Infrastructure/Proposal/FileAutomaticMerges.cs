@@ -20,7 +20,7 @@ internal sealed class FileAutomaticMerges(string directory, Action<string>? skip
     {
         ArgumentNullException.ThrowIfNull(merge);
         var document = AutomaticMergeFiles.DocumentOf(directory, merge.TeamSpaceId(), merge.ProposalId());
-        AutomaticMergeFiles.Prepare(document);
+        TeamDocuments.Prepare(document);
         await StoreFiles.ReplaceAsync(document, System.Text.Encoding.UTF8.GetBytes(StoredAutomaticMerge.TextOf(merge)), cancellationToken).ConfigureAwait(false);
     }
 
@@ -75,7 +75,7 @@ internal sealed class FileAutomaticMerges(string directory, Action<string>? skip
     private async Task<AutomaticMerge?> ReadAsync(string document, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!File.Exists(document) || AutomaticMergeFiles.IsLinked(document))
+        if (!File.Exists(document) || TeamDocuments.IsLinked(document))
         {
             return null;
         }

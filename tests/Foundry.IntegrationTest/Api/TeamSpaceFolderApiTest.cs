@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Access;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
@@ -129,7 +131,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
 
         using var dictionary = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/pastry-names.csv/pull-request", Claire,
             new { text = PastryNames + "Paris-Brest\n", repository = "payments/order-api", @base = "main" });
-        using var settings = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/settings/pull-request", await AdministratorsOfAsync(doubles),
+        using var settings = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/settings/pull-request", await doubles.AdministratorsOfAsync(Claire),
             new { language = "en", repository = "payments/order-api", @base = "main" });
         using var memory = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/memory/pull-request", Claire,
             new { field = "customer.id", value = "CUS-20003", repository = "payments/order-api", @base = "main" });
@@ -159,7 +161,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         (body["repository"], body["base"]) = ("payments/order-api", "main");
         var before = doubles.PullRequests.Count;
 
-        using var tried = await doubles.SendAsync(HttpMethod.Post, $"/api/team-folder/{change}/pull-request?dryRun=true", await AdministratorsOfAsync(doubles), body);
+        using var tried = await doubles.SendAsync(HttpMethod.Post, $"/api/team-folder/{change}/pull-request?dryRun=true", await doubles.AdministratorsOfAsync(Claire), body);
 
         Assert.Equal(HttpStatusCode.OK, tried.StatusCode);
         var shown = await tried.JsonAsync();
@@ -174,7 +176,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     public async Task A_try_is_refused_as_the_change_would_be_on_a_repository_the_team_space_does_not_reach(string change, string edit, string file)
     {
         doubles.Memory.Confirm("payments-qa-team", "customer.id", "CUS-20004", "proposal-4", "proposal-5", "proposal-6");
-        var administrators = await AdministratorsOfAsync(doubles);
+        var administrators = await doubles.AdministratorsOfAsync(Claire);
         var body = JsonNode.Parse(edit)!.AsObject();
         (body["repository"], body["base"]) = ("claims/claims-api", "main");
 
@@ -268,7 +270,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     [Fact]
     public async Task The_settings_of_the_Settings_screen_are_read_and_previewed()
     {
-        var administrators = await AdministratorsOfAsync(host);
+        var administrators = await host.AdministratorsOfAsync(Claire);
         using var settings = await host.SendAsync(HttpMethod.Get, "/api/team-folder/settings", administrators);
         using var preview = await host.SendAsync(HttpMethod.Post, "/api/team-folder/settings/preview", administrators, new { language = "en" });
         using var invalid = await host.SendAsync(HttpMethod.Post, "/api/team-folder/settings/preview", administrators, new { language = "xx" });
@@ -293,16 +295,6 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         var refusal = await change.AssertRefusedAsync(HttpStatusCode.Forbidden, "ContextManagementMissing");
         Assert.Contains("Team context: Manage", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
         Assert.Equal([Claire], refusal.GetProperty("parameters").Strings());
-    }
-
-    /// <summary>A group made administrator of Claire's team space, as the Administration records it.</summary>
-    private static async Task<string> AdministratorsOfAsync(FoundryHost host)
-    {
-        const string leads = "acme/payments-qa-leads";
-        await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(Claire), new RoleDecisionId(Guid.NewGuid()),
-            new RoleDecision(new RoleChange(GroupName.Named(leads)!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", DateTimeOffset.UnixEpoch)),
-            TestContext.Current.CancellationToken);
-        return leads;
     }
 
     [Fact]
@@ -330,14 +322,32 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         await open.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
     }
 
+    [Theory]
+    [InlineData("confidence-threshold")]
+    [InlineData("dictionaries/postal-codes-fr.csv")]
+    [InlineData("memory")]
+    [InlineData("settings")]
+    public async Task No_pull_request_opens_onto_the_repository_of_another_team(string change)
+    {
+        using var bound = doubles.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<IRepositoryOwners>(new OfAnotherTeam())));
+        using var client = bound.CreateClient();
+        using var asked = new HttpRequestMessage(HttpMethod.Post, $"/api/team-folder/{change}/pull-request")
+        {
+            Content = JsonContent.Create(new { threshold = "0.90", text = "75001\n", language = "fr", field = "order.id", value = "ORD-1", repository = "payments/order-api", @base = "main" }),
+        };
+        asked.Headers.Add(TestIdentity.Header, await doubles.AdministratorsOfAsync(Claire));
+
+        using var refused = await client.SendAsync(asked, TestContext.Current.CancellationToken);
+
+        await refused.AssertRefusedAsync(HttpStatusCode.Forbidden, "RepositoryOwnedByAnotherTeam");
+    }
+
     [Fact]
-    public async Task A_value_asked_without_field_nor_value_is_not_found_naming_neither()
+    public async Task A_value_asked_without_field_nor_value_names_both()
     {
         using var preview = await Preview("dictionary-value", new { }, "en");
 
-        var refusal = await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
-        Assert.Equal(["", ""], refusal.GetProperty("parameters").Strings());
-        Assert.DoesNotContain("null", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        await preview.AssertMalformedAsync("field", "value");
     }
 
     [Fact]
@@ -363,4 +373,11 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
 
     private Task<HttpResponseMessage> Preview(string change, object body, string language = "fr") =>
         host.SendAsync(HttpMethod.Post, "/api/team-folder/" + change + "/preview", Claire, body, language);
+
+    private sealed class OfAnotherTeam : IRepositoryOwners
+    {
+        public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Of([new TeamSpaceId("orders-team")]));
+
+        public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(AssignedApis.None);
+    }
 }

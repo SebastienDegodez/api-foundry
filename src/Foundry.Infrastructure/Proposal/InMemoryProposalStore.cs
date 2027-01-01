@@ -41,6 +41,17 @@ internal sealed class InMemoryProposalStore(TimeProvider? time = null) : IPropos
         return ValueTask.CompletedTask;
     }
 
+    public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            kept.RemoveAll(entry => entry.Proposal.IsIdentifiedBy(id, teamSpaceId));
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
     public ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

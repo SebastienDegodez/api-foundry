@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.Forges;
 public sealed class ForgeMergeRoutesTests
 {
     [Fact]
-    public async Task The_status_and_the_merge_go_to_the_gateway_of_the_base_repositorys_forge()
+    public async Task The_status_the_merge_and_the_closing_go_to_the_gateway_of_the_base_repositorys_forge()
     {
         var token = TestContext.Current.CancellationToken;
         var routes = new ForgeMergeRoutes(new Dictionary<Forge, IPullRequestMergesGateway>
@@ -25,6 +25,8 @@ public sealed class ForgeMergeRoutesTests
         Assert.Equal("azure-devops", (await routes.StatusOfAsync(On(Forge.AzureDevOps, "contoso/Payments/order-api"), token)).Words);
         Assert.Equal("github", (await routes.MergeAsync(On(Forge.GitHub, "payments/order-api"), token)).Words);
         Assert.Equal("azure-devops", (await routes.MergeAsync(On(Forge.AzureDevOps, "contoso/Payments/order-api"), token)).Words);
+        Assert.True(await routes.CloseAsync(On(Forge.GitHub, "payments/order-api"), token));
+        Assert.False(await routes.CloseAsync(On(Forge.AzureDevOps, "contoso/Payments/order-api"), token));
     }
 
     [Fact]
@@ -44,6 +46,8 @@ public sealed class ForgeMergeRoutesTests
 
     private sealed class Saying(string words) : IPullRequestMergesGateway
     {
+        public ValueTask<bool> CloseAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) => ValueTask.FromResult(words == "github");
+
         public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) => new("7", "abc123", MergeReadiness.Ready, words);
 
         public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>

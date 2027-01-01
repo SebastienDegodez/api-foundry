@@ -43,6 +43,8 @@ public sealed class ExamplesArchiveTests
 
         public ValueTask SaveAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("nothing is saved for an absent proposal");
+
+        public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class NothingFiltered : IRejectionFilter
