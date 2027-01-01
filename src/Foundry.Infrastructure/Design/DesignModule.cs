@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -319,7 +320,7 @@ public static class DesignModule
     }
 
     /// <summary>
-    /// What the traffic is counted with: the sources of every screen, but for a Microcks that does not answer, whose last reading
+    /// What the traffic is counted with: the sources of every screen, without the APIs private to others as there (A5.3), but for a Microcks that does not answer, whose last reading
     /// stands for it (<see cref="MicrocksOrLastReading"/>). An instance without Microcks has none to read.
     /// </summary>
     private static TrafficDesignSourceReader CountedSourcesOf(IServiceProvider provider, IConfiguration configuration)
@@ -328,9 +329,10 @@ public static class DesignModule
         var microcks = MicrocksUrlOf(configuration) is null ? shown : new ContractsWithoutDeleted(
             new MicrocksOrLastReading(shown, provider.GetRequiredService<IMicrocksLastReadingGateway>()), provider.GetRequiredService<IDeletedApis>());
         var owners = new OwnedApis(microcks, provider.GetRequiredService<ITeamHoldings>(), provider.GetRequiredService<IContractReaderGateway>());
+        var contracts = new TeamContractSourcesReader(owners, microcks, provider.GetRequiredService<IDeclaredContractFiles>(), provider.GetRequiredService<ITeamRepositoryBindings>(),
+            provider.GetRequiredService<IRepositoryContractFilesGateway>(), provider.GetRequiredService<IRepositoryContractsGateway>());
         return new TrafficDesignSourceReader(
-            new TeamContractSourcesReader(owners, microcks, provider.GetRequiredService<IDeclaredContractFiles>(), provider.GetRequiredService<ITeamRepositoryBindings>(),
-                provider.GetRequiredService<IRepositoryContractFilesGateway>(), provider.GetRequiredService<IRepositoryContractsGateway>()),
+            new TeamContractsKeepingPrivateApis(contracts, provider.GetRequiredService<ITeamSpaceApis>(), provider.GetRequiredService<IUserAuthorization>()),
             provider.GetRequiredService<IContractReaderGateway>(), microcks, provider.GetRequiredService<ITrafficMappings>(),
             provider.GetRequiredService<IObservedExchanges>(), provider.GetRequiredService<IPathDecisionJournalGateway>());
     }
