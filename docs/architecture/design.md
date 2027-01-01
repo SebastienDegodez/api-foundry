@@ -121,11 +121,14 @@ The engine of the REST candidates is reused after one translation: a GraphQL cal
 | `GraphQlQueries` | Adapter, `Foundry.Infrastructure.GraphQl` | The language: parses the text with the parser already used for the schemas, chooses the operation, gives each argument its value, applies `@skip` and `@include`, within its bounds. |
 | `AnswerTypes`, `AnswerReader`, `SelectionWriter` | Value object and services, Domain | The schema: reads an answer under its names with the type of each object, and writes what was asked from it. |
 | `GraphQlCall.Observe` | Domain | Reads the call as one of its operation and counts it in its case. A field the call did not ask is never missing (`ObservedFields.Asking`). |
+| `GraphQlCases` (`GraphQlCase`, `KnownCase`, `AskedPartitions`, `ComparedArguments`) | Domain | The cases, from the calls sorted by the fields they asked: a call joins the first case it agrees with on what both asked; a case keeps its first call whose arguments are free. Tells them as the `ObservedCases` the rest already reads. |
+| `AskedPlaces` | Value object, Domain | The places of the answer a call asked, by the names of the schema: how many, whether it asked for one, and those it did not. |
+| `GraphQlAnswering.Lacking` | Service, Domain | What the query of an example asks and its answer does not give: the check `bodies-conform` drops the other missing fields. |
 | `FirstCall` | Value object, Domain | The first call of a case with the query that sent it: the candidate is told as GraphQL last, once its values are masked or stabilised. |
 
 `TrafficFlows.TableOf` builds a second `CorrespondenceTable` from the GraphQL APIs. `ListTrafficCandidatesUseCase` and `BindTrafficFlowsUseCase` take the new port, `ProposeTrafficExamplesUseCase` takes both sides as one, `ITrafficCandidateSources`, to stay within five dependencies.
 
-To build, one value per reason of the event model: `UnreadReason`; the errors; the calls ordered by the fields they asked, and never twice the same arguments.
+To build, one value per reason of the event model: `UnreadReason`; the errors.
 
 No decision here needs an ADR: no new dependency, no new context, no new storage.
 

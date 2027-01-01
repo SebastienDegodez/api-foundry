@@ -13,6 +13,9 @@ public sealed record ApiTrafficCandidates(ApiIdentity Api, string Source, ApiOwn
 {
     public const string Git = "git";
 
+    /// <summary>What the mock makes of the candidates of an operation: some of a GraphQL API are never given (E1.11).</summary>
+    internal IReadOnlyList<DesignNotice> Notices { get; init; } = [];
+
     /// <summary>One candidate per class, first appeared first.</summary>
     public ExampleSet Examples() => Cases.Candidates();
 }

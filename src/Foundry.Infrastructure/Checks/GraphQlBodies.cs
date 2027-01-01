@@ -35,9 +35,23 @@ internal static partial class GraphQlBodies
 
         IEnumerable<string> Refused(string operation, JsonObject exchange) =>
             schemas is not null && schema.RequestOf(GraphQlFileKeys.Of(operation, exchange)) is { } request
-                ? BodyConformance.Refused(document!, schemas, request, exchange)
+                ? Told(schema, operation, exchange, [.. BodyConformance.Refused(document!, schemas, request, exchange)])
                 : [];
     }
+
+    /// <summary>What is refused of an example, but a field its answer lacks because its query does not ask for it: the mock gives what is written, and nobody waits for more.</summary>
+    private static IEnumerable<string> Told(TranslatedGraphQl schema, string operation, JsonObject exchange, IReadOnlyList<RefusedField> refused)
+    {
+        var owed = refused.Any(field => field.IsLacking) ? Owed(schema, operation, exchange) : null;
+        return refused.Where(field => !field.IsLacking || owed is null || owed.Contains(Rank().Replace(field.Place, string.Empty))).Select(field => field.Place);
+    }
+
+    /// <summary>The fields the query of an example asks for and its answer lacks; none when the query cannot be read, or does not fit the answer.</summary>
+    private static HashSet<string>? Owed(TranslatedGraphQl schema, string operation, JsonObject exchange) =>
+        GraphQlFileKeys.Sent(exchange) is { } body && SentGraphQl.OfBody(body.ToJsonString()) is { } sent && GraphQlQueries.Asked(sent) is { } asked
+        && exchange[Response]?["body"]?["data"]?[operation] is { } answer && GraphQlAnswering.Lacking(asked, schema.AnswerTypes(), operation, new ExampleValue(answer.ToJsonString())) is { } lacking
+            ? [.. lacking.Select(field => "data." + operation + "." + field)]
+            : null;
 
     /// <summary>What Microcks would evaluate instead of giving it.</summary>
     private static string[] Evaluated(JsonObject exchange) =>
@@ -65,6 +79,10 @@ internal static partial class GraphQlBodies
 
     private static CheckFinding? Finding(FindingReason reason, string path, IEnumerable<string> places) =>
         string.Join(", ", places) is { Length: > 0 } told ? new CheckFinding(reason, path, told) : null;
+
+    /// <summary>The rank of an element in a place: <c>[0]</c>.</summary>
+    [GeneratedRegex(@"\[\d+\]", RegexOptions.CultureInvariant)]
+    private static partial Regex Rank();
 
     /// <summary>A variable a query declares, and its type: <c>$id: ID!</c>.</summary>
     [GeneratedRegex(@"\$([_A-Za-z][_0-9A-Za-z]*)\s*:\s*([\[\]!_0-9A-Za-z]*)", RegexOptions.CultureInvariant)]

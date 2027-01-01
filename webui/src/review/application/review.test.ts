@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { labelOf } from '../../shared/kernel/labels';
-import { automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, techniqueFilters, techniqueSubtitle, valuesByOrigin, wrapPoints } from './review';
+import { automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, fieldsNotAsked, latestDecisions, notesOfOneField, numbered, observedCallsText, originKinds, outsideContractFields, shown, techniqueFilters, techniqueSubtitle, valuesByOrigin, wrapPoints } from './review';
 
 const item = (operation: string, itemName: string, technique: string, decision = 'pending', kinds: string[] = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -106,6 +106,16 @@ describe('the Review screen', () => {
       { path: 'request.parameters.amount', reason: 'OutsideContract' },
       { path: 'request.body.size', reason: 'OutsideContract' }] })).toEqual(['amount', 'size']);
     expect(outsideContractFields({})).toEqual([]);
+  });
+
+  it('names the fields the query of an example did not ask for by their place in the answer, and leaves the other notes said one by one', () => {
+    const outside = { path: 'response.body.data.claim.status', reason: 'OutsideContract' };
+    const notes = [
+      { path: 'response.body.data.claim.amount', reason: 'FieldsNotAsked' }, outside,
+      { path: 'response.body.data.claim.policy.holder', reason: 'FieldsNotAsked' }];
+    expect(fieldsNotAsked({ notes })).toEqual(['amount', 'policy.holder']);
+    expect(fieldsNotAsked({})).toEqual([]);
+    expect(notesOfOneField(notes)).toEqual([outside]);
   });
 
   it('gives an item its confidence score as Foundry computes it, and none for a Foundry that gives no score', () => {

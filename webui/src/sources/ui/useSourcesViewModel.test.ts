@@ -47,7 +47,7 @@ const labels = {
 
 const candidate = (overrides: Partial<CandidateApi> = {}): CandidateApi => ({
   apiName: 'Acme Payments API', apiVersion: '1.0.0', source: 'microcks', owners: ['acme-payments'], common: false, changeable: true,
-  candidates: 12, operations: 1, incomplete: 0, leftOut: 0, ...overrides
+  candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0, ...overrides
 });
 const candidates = (...apis: CandidateApi[]): TrafficCandidates => ({ apis, unreached: [] });
 const folder = (): TeamFolder => ({
