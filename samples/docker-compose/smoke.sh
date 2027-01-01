@@ -11,6 +11,7 @@ MICROCKS="${MICROCKS_URL:-http://localhost:8585}"
 KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8180}"
 OTLP="${FOUNDRY_OTLP_HTTP:-http://localhost:14318}"
 TEAM_TOKEN="${FOUNDRY_TEAM_TOKEN:-fdy_5b0e9c71d4a2e83f2a}"
+CLAIMS_TOKEN="${FOUNDRY_CLAIMS_TOKEN:-fdy_7c31a9e4f05b62d8c1}"
 TEAM="payments-team"
 
 work="$(mktemp -d)"
@@ -193,6 +194,15 @@ answered=$(curl -s --max-time 30 -X POST "$MICROCKS/graphql/Claims+graph/1.0.0" 
 if [[ "$answered" == UNDER_REVIEW && "$answered" == "$expected" ]]; then verdict=OK
 else verdict=KO; ko=$((ko + 1)); echo "KO the GraphQL example: the mock did not answer with it" >> "$work/failures"; fi
 printf '%s\t%s\t%s\t%s\n' "GraphQL example" "POST /graphql/Claims+graph/1.0.0 (Microcks)" "-" "$verdict" >> "$rows"
+
+# Its recorded traffic: a case decided, one declared, a null, an error and a mutation, and a call without the body of its request.
+sent=$(curl -s -o "$work/otlp" -w '%{http_code}' --max-time 30 -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' -H "x-foundry-token: $CLAIMS_TOKEN" \
+  --data-binary "@$here/traffic/claims-graph-session.otlp.json")
+record "OTLP export of a GraphQL API" "POST $OTLP/v1/traces" "$sent" 200 "$(head -c 300 "$work/otlp")"
+sleep 1
+call "traffic candidates of claims-team" 200 "$KARIM" GET /api/traffic/candidates
+found=$(jq -r '.apis[] | select(.apiName == "Claims graph") | "\(.candidates) on \(.operations), not read: \([.unread[].reason] | join(","))"' "$work/body" 2>/dev/null)
+record "candidates of the GraphQL API" "GET /api/traffic/candidates (Claims graph)" "$found" "5 on 2, not read: no-request-body" "see the candidates of Claims graph"
 
 echo "== gRPC service of the catalogue"
 claims_service=/api/portal/apis/acme.claims.v1.ClaimsService
