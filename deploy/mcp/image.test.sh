@@ -65,7 +65,7 @@ if sorted(included) != called: wrong.append("the plan opens %s, the tools call %
 print("; ".join(wrong) or " ".join(sorted(names)))
 sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is an operation the contract holds, and says whether it changes data: $tools"
 else fail "the tools of the configuration: $tools"; fi
-for tool in get_operation get_changes get_guide get_agent_card get_contract_score score_contract \
+for tool in get_operation get_changes get_guide get_agent_card get_contract_text get_contract_score score_contract \
   get_api_visibility change_api_visibility get_api_calendar announce_service_end get_space_roles give_space_role withdraw_space_role; do
   [[ " $tools " == *" $tool "* ]] && pass "$tool is configured" || fail "$tool is not configured"
 done

@@ -30,6 +30,8 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
     private const string GetAgentCard = "get_agent_card";
 
+    private const string GetContractText = "get_contract_text";
+
     private const string GetContractScore = "get_contract_score";
 
     private const string ScoreContract = "score_contract";
@@ -48,7 +50,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Equal(
-            [AnnounceServiceEnd, ChangeApiVisibility, GetAgentCard, GetApiCalendar, GetApiVisibility, GetChanges, GetContractScore, GetGuide, GetOperation, GetSpaceRoles, GetTeamContext, GiveSpaceRole, ScoreContract, SearchApis, WithdrawSpaceRole],
+            [AnnounceServiceEnd, ChangeApiVisibility, GetAgentCard, GetApiCalendar, GetApiVisibility, GetChanges, GetContractScore, GetContractText, GetGuide, GetOperation, GetSpaceRoles, GetTeamContext, GiveSpaceRole, ScoreContract, SearchApis, WithdrawSpaceRole],
             tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();
