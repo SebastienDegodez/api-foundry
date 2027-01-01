@@ -76,6 +76,27 @@ public sealed class GraphQlCasesTest
     }
 
     [Fact]
+    public async Task What_a_case_knows_stays_known_after_a_call_that_did_not_ask_it()
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content,
+            ("""{ claim(number: \"1\") { status amount policy { number holder } } }""", """{"claim":{"status":"DECIDED","amount":1,"policy":{"number":"P","holder":"A"}}}"""),
+            ("""{ claim(number: \"2\") { number amount } }""", """{"claim":{"number":"2","amount":1}}"""),
+            ("""{ claim(number: \"3\") { status } }""", """{"claim":{"status":"DECLARED"}}"""));
+
+        Assert.Equal([2, 1], cases.Stream().Select(found => found.Calls().Value));
+    }
+
+    /// <summary>Asked with arguments too, under another name: the place is the one asked without any, at every depth.</summary>
+    [Fact]
+    public async Task A_field_asked_with_and_without_arguments_was_asked()
+    {
+        var cases = await CasesAsync("type Query { one: Wide } type Wide { text(size: Int): String within: Deep } type Deep { text(size: Int): String size: Int }",
+            ("{ one { short: text(size: 1) text within { short: text(size: 1) text size } } }", """{"one":{"short":"a","text":"ab","within":{"short":"a","text":"ab","size":2}}}"""));
+
+        Assert.Empty(NotAsked(Assert.Single(cases.Stream())));
+    }
+
+    [Fact]
     public async Task Two_codes_are_not_one_that_reads_as_both()
     {
         var cases = await CasesAsync(ClaimsGraph.Schema().Content,
