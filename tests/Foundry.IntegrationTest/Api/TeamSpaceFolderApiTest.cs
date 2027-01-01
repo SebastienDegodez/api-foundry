@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
@@ -137,6 +139,76 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
             Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
             Assert.StartsWith("https://github.com/payments/order-api/pull/", (await opened.JsonAsync()).GetProperty("address").GetString(), StringComparison.Ordinal);
         }
+    }
+
+    public static TheoryData<string, string, string> Changes() => new()
+    {
+        { "dictionaries/pastry-names.csv", """{"text":"name\nParis-Brest\n"}""", ".foundry/dictionaries/pastry-names.csv" },
+        { "confidence-threshold", """{"threshold":"0.91"}""", ".foundry/config.yaml" },
+        { "settings", """{"language":"en"}""", ".foundry/config.yaml" },
+        { "memory", """{"field":"customer.id","value":"CUS-20004"}""", ".foundry/memory/customer-id.yaml" },
+    };
+
+    // #1206: what an agent shows the person before it asks for the change
+    [Theory]
+    [MemberData(nameof(Changes))]
+    public async Task A_pull_request_is_tried_without_being_opened(string change, string edit, string path)
+    {
+        doubles.Memory.Confirm("payments-qa-team", "customer.id", "CUS-20004", "proposal-4", "proposal-5", "proposal-6");
+        var body = JsonNode.Parse(edit)!.AsObject();
+        (body["repository"], body["base"]) = ("payments/order-api", "main");
+        var before = doubles.PullRequests.Count;
+
+        using var tried = await doubles.SendAsync(HttpMethod.Post, $"/api/team-folder/{change}/pull-request?dryRun=true", await AdministratorsOfAsync(doubles), body);
+
+        Assert.Equal(HttpStatusCode.OK, tried.StatusCode);
+        var shown = await tried.JsonAsync();
+        Assert.Equal(path, shown.GetProperty("path").GetString());
+        Assert.StartsWith("foundry/", shown.GetProperty("branch").GetString(), StringComparison.Ordinal);
+        Assert.NotEqual("", shown.GetProperty("title").GetString());
+        Assert.Equal(before, doubles.PullRequests.Count);
+    }
+
+    [Theory]
+    [InlineData("payments/order-api", "squatter-team", HttpStatusCode.NotFound, "ForgeRepositoryNotFound")]
+    [InlineData("claims/claims-api", Claire, HttpStatusCode.NotFound, "ForgeRepositoryNotFound")]
+    public async Task A_try_is_refused_as_the_change_would_be(string repository, string team, HttpStatusCode status, string reason)
+    {
+        using var tried = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request?dryRun=true", team,
+            new { threshold = "0.90", repository, @base = "main" });
+
+        await tried.AssertRefusedAsync(status, reason);
+    }
+
+    /// <summary>A try makes nothing: the key it carries is still free for the change itself.</summary>
+    [Fact]
+    public async Task The_change_is_made_with_the_key_of_its_try()
+    {
+        using var tried = await KeyedAsync("?dryRun=true");
+        using var made = await KeyedAsync("?dryRun=false");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Created), (tried.StatusCode, made.StatusCode));
+
+        async Task<HttpResponseMessage> KeyedAsync(string query)
+        {
+            using var client = doubles.CreateClient();
+            using var call = new HttpRequestMessage(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request" + query)
+            {
+                Content = JsonContent.Create(new { threshold = "0.92", repository = "payments/order-api", @base = "main" }),
+            };
+            call.Headers.Add(TestIdentity.Header, Claire);
+            call.Headers.Add("Idempotency-Key", "the-key-of-a-try");
+            return await client.SendAsync(call, TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_try_that_is_neither_asked_nor_not_opens_nothing()
+    {
+        using var unread = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request?dryRun=maybe", Claire,
+            new { threshold = "0.90", repository = "payments/order-api", @base = "main" });
+
+        await unread.AssertMalformedAsync("dryRun");
     }
 
     [Fact]

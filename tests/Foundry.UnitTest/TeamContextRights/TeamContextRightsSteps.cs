@@ -54,7 +54,7 @@ public sealed class TeamContextRightsSteps
         }
     }
 
-    [When("^" + Person + "(prévisualise|ouvre) la PR (d'un dictionnaire|du seuil de confiance|d'une valeur apprise|des réglages de l'espace)$")]
+    [When("^" + Person + "(prévisualise|essaie|ouvre) la PR (d'un dictionnaire|du seuil de confiance|d'une valeur apprise|des réglages de l'espace)$")]
     public Task ChangesTheTeamFolder(string role, string space, string action, string change)
     {
         var user = Named(role, space);
@@ -66,10 +66,14 @@ public sealed class TeamContextRightsSteps
             _ => new SpaceSettingsEdit("en", null),
         };
         var opened = forge.Opened().Count;
-        return action == "ouvre"
-            ? AttemptAsync(() => OpenAsync(user, edit), () => forge.Opened().Count == opened + 1)
-            : AttemptAsync(async () => await new PreviewTeamFolderChangeUseCase(Sources(edit), new French(), new Wording(), user)
-                .HandleAsync(new PreviewTeamFolderChangeQuery(Payments, edit, new Reviewer("Inès")), TestContext.Current.CancellationToken), () => true);
+        return action switch
+        {
+            "ouvre" => AttemptAsync(() => OpenAsync(user, edit), () => forge.Opened().Count == opened + 1),
+            "essaie" => AttemptAsync(() => new TryTeamFolderPullRequestUseCase(ReadsOf(user), Sources(edit), new Wording())
+                .HandleAsync(new TryTeamFolderPullRequestQuery(Opening(edit)), TestContext.Current.CancellationToken).AsTask(), () => forge.Opened().Count == opened),
+            _ => AttemptAsync(async () => await new PreviewTeamFolderChangeUseCase(Sources(edit), new French(), new Wording(), user)
+                .HandleAsync(new PreviewTeamFolderChangeQuery(Payments, edit, new Reviewer("Inès")), TestContext.Current.CancellationToken), () => true),
+        };
     }
 
     [When("^" + Person + "écarte une valeur (apprise|du trafic)$")]
@@ -140,14 +144,16 @@ public sealed class TeamContextRightsSteps
     private Task<SpaceSettingsViewModel> ReadAsync(SignedInUser user) =>
         new RetrieveSpaceSettingsUseCase(settings, user).HandleAsync(new RetrieveSpaceSettingsQuery(Payments), TestContext.Current.CancellationToken);
 
-    private Task OpenAsync(SignedInUser user, TeamFolderEdit edit)
-    {
-        var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi])));
-        var reads = new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new French(), user);
-        return new OpenTeamFolderPullRequestUseCase(reads, Sources(edit), new Wording(), forge, new PublishedEvents())
-            .HandleAsync(new OpenTeamFolderPullRequestCommand(Payments, new TeamFolderChangeId(edit, RepositoryBranch.Of(Forge.GitHub, OrderApi.Value, "main")), new Reviewer("Inès")),
-                TestContext.Current.CancellationToken);
-    }
+    private Task OpenAsync(SignedInUser user, TeamFolderEdit edit) =>
+        new OpenTeamFolderPullRequestUseCase(ReadsOf(user), Sources(edit), new Wording(), forge, new PublishedEvents())
+            .HandleAsync(Opening(edit), TestContext.Current.CancellationToken);
+
+    private static OpenTeamFolderPullRequestCommand Opening(TeamFolderEdit edit) =>
+        new(Payments, new TeamFolderChangeId(edit, RepositoryBranch.Of(Forge.GitHub, OrderApi.Value, "main")), new Reviewer("Inès"));
+
+    private static OpenTeamFolderSources ReadsOf(SignedInUser user) =>
+        new(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),
+            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new French(), user);
 
     private TeamFolderRevisionSources Sources(TeamFolderEdit edit) =>
         new(new TeamSpaceFolderTexts(edit is SpaceSettingsEdit ? settings : folder), new TeamSpaceMemory(new NoDictionaries(), memory));

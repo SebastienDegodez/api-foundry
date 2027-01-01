@@ -43,6 +43,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
 
     public InMemoryMemoryJournal Memory { get; } = new();
 
+    /// <summary>The pull requests asked of the forge.</summary>
+    public List<PullRequestDelivery> PullRequests { get; } = [];
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -53,7 +56,7 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
             services.AddSingleton<IMemoryJournalGateway>(Memory);
             services.AddSingleton<IRepositoryContractFilesGateway, BranchFiles>();
             services.AddSingleton<ITeamRepositoriesGateway, NamedRepositories>();
-            services.AddSingleton<IPullRequestForgeGateway, OpeningForge>();
+            services.AddSingleton<IPullRequestForgeGateway>(new OpeningForge(PullRequests));
             services.AddSingleton<ITeamSkillFilesGateway, TeamSkillFiles>();
         });
     }
@@ -135,13 +138,16 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     }
 
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
-    private sealed class OpeningForge : IPullRequestForgeGateway
+    private sealed class OpeningForge(List<PullRequestDelivery> asked) : IPullRequestForgeGateway
     {
         public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
             ValueTask.FromResult<Uri?>(new Uri("https://github.com/payments/order-api/pull/43"));
 
-        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head));
+        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
+        {
+            asked.Add(delivery);
+            return ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head));
+        }
     }
 
     /// <summary>One skill of the team space.</summary>

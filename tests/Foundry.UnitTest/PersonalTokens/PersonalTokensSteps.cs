@@ -200,10 +200,19 @@ public sealed class PersonalTokensSteps : IDisposable
 
     [When(@"^Karim ouvre une PR qui change un dictionnaire de checkout avec ce jeton$")]
     public Task ChangeTeamFolder() => CallAsync(user => new OpenTeamFolderPullRequestUseCase(
-            new OpenTeamFolderSources(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)), contract, user),
-            TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract, forge, events)
-        .HandleAsync(new OpenTeamFolderPullRequestCommand(Checkout,
-            new TeamFolderChangeId(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main")), new Reviewer("Karim")), Token));
+            TeamFolderReadsOf(user), TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract, forge, events)
+        .HandleAsync(DictionaryChange, Token));
+
+    [When(@"^Karim essaie une PR qui change un dictionnaire de checkout avec ce jeton$")]
+    public Task TryTeamFolder() => CallAsync(user => new TryTeamFolderPullRequestUseCase(
+            TeamFolderReadsOf(user), TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract)
+        .HandleAsync(new TryTeamFolderPullRequestQuery(DictionaryChange), Token).AsTask());
+
+    private static OpenTeamFolderPullRequestCommand DictionaryChange => new(Checkout,
+        new TeamFolderChangeId(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main")), new Reviewer("Karim"));
+
+    private OpenTeamFolderSources TeamFolderReadsOf(IUserAuthorization user) =>
+        new(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)), contract, user);
 
     [When(@"^Karim accepte avec ce jeton un exemple d'une proposition de paiements qui n'existe pas$")]
     public Task AcceptElsewhere() => CallAsync(user => new AcceptItemUseCase(new ProposalAccess(proposals, user, new Unowned()), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
