@@ -60,11 +60,16 @@ internal sealed class ForgeHttp
     /// The status, the text and the redirection of the answer, which is never followed here: the timeout bounds the exchange, the caller's token cancels it too, and the body
     /// is read in the charset it names. <see cref="HttpRequestException"/>, <see cref="OperationCanceledException"/> (no answer
     /// within the timeout) or <see cref="IOException"/> when there is none. An answer that says to ask again later (a server
-    /// error, a quota spent) is no answer either: it decides nothing, least of all that a permission is missing.
+    /// error, a quota spent), or one longer than <paramref name="longest"/> bytes, is no answer either: it decides nothing, least of all that a permission is missing.
     /// </summary>
-    public async Task<(int Status, string Text, Uri? Location)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+    public async Task<(int Status, string Text, Uri? Location)> SendAsync(HttpRequestMessage request, CancellationToken cancellation, int longest = OutsideAnswer.Longest)
     {
-        var (status, bytes, type, location) = await ExchangedAsync(request, long.MaxValue, cancellation).ConfigureAwait(false);
+        var (status, bytes, type, location) = await ExchangedAsync(request, longest + 1L, cancellation).ConfigureAwait(false);
+        if (bytes.Length > longest)
+        {
+            throw new HttpRequestException(HttpRequestError.ConfigurationLimitExceeded, "the answer of the forge is longer than Foundry reads");
+        }
+
         return (status, await TextOfAsync(bytes, type, cancellation).ConfigureAwait(false), location);
     }
 
