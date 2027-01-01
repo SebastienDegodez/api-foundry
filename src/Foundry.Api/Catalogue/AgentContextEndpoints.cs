@@ -61,12 +61,15 @@ internal static class AgentContextEndpoints
             var graphQl = read.ServesGraphQl() && !read.Owner.IsCommon()
                 ? await services.GetRequiredService<ListGraphQlOperationsUseCase>().HandleAsync(new ListGraphQlOperationsQuery(new ApiName(name)), cancellationToken)
                 : null;
-            return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request)) { Guides = guides, Channels = channels, GraphQl = graphQl }), Markdown);
+            var grpc = read.ServesGrpc() && !read.Owner.IsCommon()
+                ? await services.GetRequiredService<ListGrpcMethodsUseCase>().HandleAsync(new ListGrpcMethodsQuery(new ApiName(name)), cancellationToken)
+                : null;
+            return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request)) { Guides = guides, Channels = channels, GraphQl = graphQl, Grpc = grpc }), Markdown);
         }).AllowAnonymous().KeptByNoCache();
         return api;
     }
 
-    /// <summary>The context of an operation for an agent (FR-201), whichever address asks for it: its page, read once, with its channel for an Events API and what its schema says of it for a GraphQL one, written in Markdown.</summary>
+    /// <summary>The context of an operation for an agent (FR-201), whichever address asks for it: its page, read once, with its channel for an Events API and what its schema or its contract says of it for a GraphQL or a gRPC one, written in Markdown.</summary>
     public static async Task<IResult> OperationContextAsync(ReadApiOperationQuery asked, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken)
     {
         var page = await services.GetRequiredService<ReadApiOperationUseCase>().HandleAsync(asked, cancellationToken);
@@ -76,7 +79,10 @@ internal static class AgentContextEndpoints
         var graphQl = page is { Operation: { } named } && page.ServesGraphQl()
             ? await services.GetRequiredService<ReadGraphQlOperationUseCase>().HandleAsync(new ReadGraphQlOperationQuery(page.Api.Name, named.Operation), cancellationToken)
             : null;
-        return Results.Text(services.GetRequiredService<WriteOperationContextUseCase>().Handle(new WriteOperationContextQuery(page, RequestLanguage.Of(request)) { Channel = channel, GraphQl = graphQl }), Markdown);
+        var grpc = page is { Operation: { } method } && page.ServesGrpc()
+            ? await services.GetRequiredService<ReadGrpcMethodUseCase>().HandleAsync(new ReadGrpcMethodQuery(page.Api.Name, method.Operation), cancellationToken)
+            : null;
+        return Results.Text(services.GetRequiredService<WriteOperationContextUseCase>().Handle(new WriteOperationContextQuery(page, RequestLanguage.Of(request)) { Channel = channel, GraphQl = graphQl, Grpc = grpc }), Markdown);
     }
 
     /// <summary>The index of the catalogue, at the root of the portal, beside <c>/api</c>: the internal view signed in, the public view otherwise.</summary>

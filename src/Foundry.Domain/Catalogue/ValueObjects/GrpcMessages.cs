@@ -14,27 +14,32 @@ public sealed record GrpcMessages(ValueList<GrpcMessage> Shown, int LeftOut)
     public static GrpcMessages Of(GrpcTypes types, string type)
     {
         ArgumentNullException.ThrowIfNull(types);
-        var (seen, found) = (new HashSet<string>(StringComparer.Ordinal), new List<GrpcMessage>());
-        var waiting = new Queue<string>([type]);
-        while (waiting.TryDequeue(out var name))
-        {
-            Read(types.Message(name), found, waiting, seen);
-        }
-
+        var found = AllReached(types.Message, type).ToList();
         return new(found.Take(Most).ToValueList(), Math.Max(0, found.Count - Most));
     }
 
-    private static void Read(GrpcMessage? message, List<GrpcMessage> found, Queue<string> waiting, HashSet<string> seen)
-    {
-        if (message is null || !seen.Add(message.Name()))
-        {
-            return;
-        }
+    /// <summary>The messages a page shows, read one after another, so that who asks for a few never waits for all.</summary>
+    internal static IEnumerable<GrpcMessage> Reached(GrpcTypes types, string type) => AllReached(types.Message, type).Take(Most);
 
-        found.Add(message);
-        foreach (var field in message.Members.Fields.Where(field => !seen.Contains(field.Type())))
+    /// <summary>
+    /// The message of that name, then those its fields name, then those these name in turn, each once: the fields of a message are read only when who asks
+    /// needs a message they name, and each type is looked for once.
+    /// </summary>
+    internal static IEnumerable<GrpcMessage> AllReached(Func<string, GrpcMessage?> find, string type)
+    {
+        var (seen, waiting) = (new HashSet<string>(StringComparer.Ordinal), new Queue<IEnumerable<string>>([[type]]));
+        foreach (var message in Taken(waiting).SelectMany(names => names).Where(seen.Add).Select(find).OfType<GrpcMessage>())
         {
-            waiting.Enqueue(field.Type());
+            waiting.Enqueue(message.Members.Fields.Select(field => field.Type()));
+            yield return message;
+        }
+    }
+
+    private static IEnumerable<IEnumerable<string>> Taken(Queue<IEnumerable<string>> waiting)
+    {
+        while (waiting.TryDequeue(out var names))
+        {
+            yield return names;
         }
     }
 

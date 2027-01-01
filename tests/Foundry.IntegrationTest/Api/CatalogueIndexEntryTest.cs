@@ -13,7 +13,7 @@ namespace Foundry.IntegrationTest.Api;
 /// The index of the catalogue for an agent and the context of an API at the entry point (EP-002-S02, FR-201, FR-202,
 /// NFR-02): <c>GET /llms.txt</c> at the root of the portal and the address of the Markdown of acme-payments its entry
 /// gives, read by a member of checkout-team, in French. The host reads the documents a last pass kept in its shared
-/// directory: 43 APIs, three of them owned by no team, acme-payments of payments-team among them with the summary of its audit and two operations, Microcks at
+/// directory: 44 APIs, four of them owned by no team, acme-payments of payments-team among them with the summary of its audit and two operations, Microcks at
 /// an address where nothing answers. Neither the index nor the Markdown names a private record of payments-team, the
 /// detail of its audit or a value of its traffic: the internal view holds none of them.
 /// </summary>
@@ -42,7 +42,7 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("text/plain", mediaType);
         var entries = Entry().Matches(index).Select(entry => (Name: entry.Groups["name"].Value, Address: entry.Groups["address"].Value)).ToList();
-        Assert.Equal(43, entries.Count);
+        Assert.Equal(44, entries.Count);
         Assert.Equal("/api/portal/apis/acme-payments/context.md", Assert.Single(entries, entry => entry.Name == "acme-payments").Address);
     }
 
@@ -69,10 +69,11 @@ public sealed partial class CatalogueIndexEntryTest
         });
     }
 
-    // A4.2: an API no team owns gives its name, its card line, its protocol and its import date, an Events or a GraphQL API as a REST one: no operation
+    // A4.2: an API no team owns gives its name, its card line, its protocol and its import date, an Events or a GraphQL API or a gRPC service as a REST one: no operation
     [Theory]
     [InlineData("orphan-events", "Événements", "orders/created")]
     [InlineData("orphan-graph", "GraphQL", "QUERY film")]
+    [InlineData("orphan-grpc", "gRPC", "CreateRefund")]
     public async Task The_Markdown_of_an_API_of_another_protocol_no_team_owns_gives_the_facts_of_a_REST_one_and_no_operation(string name, string protocol, string operation)
     {
         using var host = new IndexHost();
@@ -367,7 +368,7 @@ public sealed partial class CatalogueIndexEntryTest
                 .AuditedAs(CatalogueAudit.Succeeded(new AuditedPrint("sha256:acme-payments"), new FindingCounts(0, 2), LastPass));
             var others = Enumerable.Range(2, 39).Select(rank => new CatalogueEntry(
                 new ServedApi(ApiIdentity.Of($"acme-api-{rank:00}", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId($"team-{rank % 5}")]), new ImportDate(LastPass))));
-            CatalogueEntry[] orphans = [Unowned("orphan-events", ApiProtocol.Events), Unowned("orphan-rest", ApiProtocol.Rest), Unowned("orphan-graph", ApiProtocol.GraphQl)];
+            CatalogueEntry[] orphans = [Unowned("orphan-events", ApiProtocol.Events), Unowned("orphan-rest", ApiProtocol.Rest), Unowned("orphan-graph", ApiProtocol.GraphQl), Unowned("orphan-grpc", ApiProtocol.Grpc)];
             await new FileCatalogueStore(decisions.FullName).WriteAsync(
                 InternalCatalogue.Of(CatalogueEntries.Of([payments, .. others, .. orphans], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
             var described = new CatalogueOperationDescription(
@@ -387,6 +388,12 @@ public sealed partial class CatalogueIndexEntryTest
                 new CatalogueOperationDescription([new CatalogueOperation("QUERY film", null, null, [])])
                 {
                     GraphQl = new CatalogueGraphQl(true, [new CatalogueGraphQlRoot("QUERY", "Query")], [new CatalogueGraphQlType("Query", "object") { Fields = [new CatalogueGraphQlField("film", "String")] }]),
+                },
+                new OperationsTraffic(LastPass, []), [], cancellationToken);
+            await new FileApiOperationsStore(decisions.FullName).WriteAsync(orphans[3].Api.Identity,
+                new CatalogueOperationDescription([new CatalogueOperation("CreateRefund", null, null, [])])
+                {
+                    Grpc = new CatalogueGrpc(true, [new CatalogueGrpcMethod("CreateRefund", ".Asked", ".Asked")], [new CatalogueGrpcMessage(".Asked", [new CatalogueGrpcField("amount", 1, "string", "singular")])], []),
                 },
                 new OperationsTraffic(LastPass, []), [], cancellationToken);
         }

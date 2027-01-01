@@ -41,7 +41,7 @@ test.describe('the methods of a gRPC service', () => {
     await expect(methods.getByRole('listitem')).toHaveCount(4);
     await expect(methods.getByRole('listitem').nth(1)).toContainText('Stream received: you send one message, the service gives several');
     await expect(page.getByRole('region', { name: 'Files to find elsewhere' }).getByRole('listitem')).toHaveText('acme/common/v1/money.proto');
-    await expect(page.getByText('the page of each method, in Foundry, gives its address, or says that it is missing')).toBeVisible();
+    await expect(page.getByText('the page of each method, in Foundry, and its context for an agent give its address, or say that it is missing')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download the contract' })).toHaveAttribute('href', new RegExp(`/api/portal/apis/${SERVICE}/contract$`));
     const card = page.getByRole('region', { name: 'API card' });
     await expect(card.getByRole('term')).toHaveText(['Owner', 'Contract', 'Traffic', 'Audit', 'Updated']);

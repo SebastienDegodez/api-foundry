@@ -97,8 +97,8 @@ public sealed class GraphQlMarkdownTest
         var fields = Many(300, field => new("f" + field, "Lang", true) { Description = new string('d', 200), Deprecation = "vieux", TypeDescription = "dit Lang", Values = [new("FR", "dit FR", false)] });
         var written = Written(Bare with { Types = new([new("Film", "dit Film", new(fields, 2))], 0) }, Silent);
 
-        Assert.Contains("```text\nui.graphql.fieldsOf(Film)\nf0 · ui.operations.meaning.deprecated · Lang · ui.graphql.nullable\n  ui.graphql.values(FR)\nf1 · ui.operations.meaning.deprecated · Lang · ui.graphql.nullable\n  graphql.context.type.elsewhere(Lang)\nf2 ", written, StringComparison.Ordinal);
-        Assert.Contains("f299 · ui.operations.meaning.deprecated · Lang · ui.graphql.nullable\n  graphql.context.type.elsewhere(Lang)\n```\n\ngraphql.context.descriptions.cut\n\nui.graphql.leftOut(2)\n\n## ui.graphql.examples", written, StringComparison.Ordinal);
+        Assert.Contains("```text\nui.graphql.fieldsOf(Film)\nf0 · ui.operations.meaning.deprecated · Lang · ui.graphql.nullable\n  ui.graphql.values(FR)\nf1 · ui.operations.meaning.deprecated · Lang · ui.graphql.nullable\n  operation.context.type.elsewhere(Lang)\nf2 ", written, StringComparison.Ordinal);
+        Assert.Contains("f299 · ui.operations.meaning.deprecated · Lang · ui.graphql.nullable\n  operation.context.type.elsewhere(Lang)\n```\n\ngraphql.context.descriptions.cut\n\nui.graphql.leftOut(2)\n\n## ui.graphql.examples", written, StringComparison.Ordinal);
         Assert.InRange(written.Length, 1, AgentAnswerCap.Most);
     }
 
@@ -182,7 +182,7 @@ public sealed class GraphQlMarkdownTest
         var type = new GraphQlTypeViewModel("Film", null, new([lang], 0));
         var written = Written(new(lang with { Type = "Lang" }, new([lang], 0), new([type], 0), new([type, type], 0), null), Silent);
 
-        Assert.Equal((1, 4), (Regex.Count(written, "graphql.values"), Regex.Count(written, Regex.Escape("graphql.context.type.elsewhere(Lang)"))));
+        Assert.Equal((1, 4), (Regex.Count(written, "graphql.values"), Regex.Count(written, Regex.Escape("operation.context.type.elsewhere(Lang)"))));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class GraphQlMarkdownTest
         var named = Regex.Count(written, "^e\\d+_", RegexOptions.Multiline);
         Assert.InRange(named, 15, 49);
         Assert.Contains($"operation.context.example.cut.many({named})\n\nui.channels.examples.leftOut.many({50 - named})\n\n", written, StringComparison.Ordinal);
-        Assert.EndsWith(new string('v', 2_000) + "\n```\n\ngraphql.context.call.cut\n", written, StringComparison.Ordinal);
+        Assert.EndsWith(new string('v', 2_000) + "\n```\n\noperation.context.call.cut\n", written, StringComparison.Ordinal);
         Assert.InRange(written.Length, 1, AgentAnswerCap.Most);
     }
 

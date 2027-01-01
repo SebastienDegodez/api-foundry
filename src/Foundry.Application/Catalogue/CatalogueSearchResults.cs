@@ -28,7 +28,25 @@ internal static class CatalogueSearchResults
         var schema = (kept ?? CatalogueGraphQl.Unreadable).ToSchema();
         var described = schema.Operations().ToLookup(operation => operation.Key());
         var served = operations.Select(operation => described[operation.Key].FirstOrDefault()).OfType<GraphQlOperation>().DistinctBy(operation => operation.Key()).ToList();
-        var names = served.Zip(new GraphQlSearch(schema.Types).NamesOf(served)).ToDictionary(found => found.First.Key(), found => found.Second);
+        return operations.FoundBy(served.Select(operation => operation.Key()).Zip(new GraphQlSearch(schema.Types).NamesOf(served)));
+    }
+
+    /// <summary>
+    /// The methods of a gRPC service as a search finds them: also by the fields and the names of the messages they lead to and by what the contract says of
+    /// them; by their own name alone while its contract is not known.
+    /// </summary>
+    internal static IReadOnlyList<SearchableOperation> SearchableBy(this IReadOnlyList<CatalogueOperation> operations, GrpcServiceName service, CatalogueGrpc? kept)
+    {
+        var contract = kept ?? CatalogueGrpc.Unreadable;
+        var described = contract.Methods.ToLookup(method => method.Name);
+        var served = operations.Select(operation => described[operation.Key].FirstOrDefault()?.ToMethod()).OfType<GrpcMethod>().DistinctBy(method => method.Name()).ToList();
+        return operations.FoundBy(served.Select(method => method.Name()).Zip(new GrpcSearch(service, contract.Types()).NamesOf(served)));
+    }
+
+    /// <summary>These operations with the names found for their key; by their own name alone when none were.</summary>
+    private static IReadOnlyList<SearchableOperation> FoundBy(this IReadOnlyList<CatalogueOperation> operations, IEnumerable<(string Key, SearchedNames Names)> read)
+    {
+        var names = read.ToDictionary(found => found.Key, found => found.Names);
         return [.. operations.Select(operation => names.TryGetValue(operation.Key, out var found)
             ? new SearchableOperation(new OperationLabel(operation.Name, operation.Group), found)
             : operation.Searchable())];

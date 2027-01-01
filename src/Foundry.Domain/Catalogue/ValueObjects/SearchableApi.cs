@@ -14,25 +14,28 @@ public sealed record SearchableApi(ApiLabel Label, SearchableContents Contents)
     {
     }
 
-    /// <summary>An API of the internal view, also found by the teams that own it (EP-002-S03).</summary>
-    public SearchableApi(CatalogueEntry entry, SearchableContents contents)
-        : this(new ApiLabel(entry.Api.Identity, [.. entry.Owner().Teams.Select(team => team.Value)]), contents)
+    /// <summary>
+    /// An API of the internal view, also found by the teams that own it (EP-002-S03) and by what its contract says of the whole of it; one no team owns is found
+    /// by its name alone (A4.2).
+    /// </summary>
+    public SearchableApi(CatalogueEntry entry, SearchableContents contents, ValueList<string> said)
+        : this(new ApiLabel(entry.Api.Identity, entry.Owner().IsCommon() ? [] : [.. entry.Owner().Teams.Select(team => team.Value), .. said]), contents)
     {
     }
 
     /// <summary>An API of the internal view no agent is known to serve.</summary>
     public SearchableApi(CatalogueEntry entry, ValueList<SearchableOperation> operations)
-        : this(entry, new SearchableContents(operations, []))
+        : this(entry, new SearchableContents(operations, []), [])
     {
     }
 
     /// <summary>
-    /// The names a search can find in this API, once each: the API, also found by the teams its view says own it; each
+    /// The names a search can find in this API, once each: the API, also found by the teams its view says own it and by what its contract says of it; each
     /// operation, also found by its group and the words it carries; each field of each operation; each skill of its agent, also found by what it does and its keywords.
     /// </summary>
     internal IEnumerable<IndexedName> Names() =>
         ((IEnumerable<IndexedName>)[
-            IndexedName.Of(new SearchHit(Label.Api, HitSpot.TheApi), Label.Teams),
+            IndexedName.Of(new SearchHit(Label.Api, HitSpot.TheApi), Label.AlsoFoundBy),
             .. Contents.Operations.SelectMany(operation => operation.Names(Label.Api)),
             .. Contents.SkillNames(Label.Api)])
             .DistinctBy(name => name.Hit.Spot);
@@ -79,7 +82,7 @@ public sealed record SearchableOperation(OperationLabel Label, SearchedNames Car
 
 /// <summary>
 /// What an operation carries: the names of its fields, each found by itself, and the words by which the operation is found, the names of its messages
-/// for an Events API, those of its types and its description for a GraphQL one.
+/// for an Events API, those of its types or of its messages and its description for a GraphQL or a gRPC one.
 /// </summary>
 public sealed record SearchedNames(ValueList<string> Fields, ValueList<string> Words);
 
@@ -89,10 +92,10 @@ public sealed record OperationLabel(string Name, string? Group)
     internal IEnumerable<string> Groups() => Group is null ? [] : [Group];
 }
 
-/// <summary>An API of a view of the catalogue, and the teams that own it, none in a view that does not say it.</summary>
-public sealed record ApiLabel(ApiIdentity Api, ValueList<string> Teams)
+/// <summary>An API of a view of the catalogue, and what it is also found by: the teams that own it and what its contract says of it, none in a view that does not say it.</summary>
+public sealed record ApiLabel(ApiIdentity Api, ValueList<string> AlsoFoundBy)
 {
-    /// <summary>An API whose view names no team.</summary>
+    /// <summary>An API found by its name alone.</summary>
     public ApiLabel(ApiIdentity api)
         : this(api, [])
     {

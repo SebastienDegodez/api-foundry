@@ -18,4 +18,10 @@ public sealed record WriteOperationContextQuery(ApiOperationViewModel Page, Lang
     /// place of a request and its responses; none for another protocol.
     /// </summary>
     public GraphQlOperationViewModel? GraphQl { get; init; }
+
+    /// <summary>
+    /// What the contract of a gRPC service says of the method, its mock and where it answers, as <see cref="ReadGrpcMethodUseCase"/> answered them, written in
+    /// place of a request and its responses; none for another protocol.
+    /// </summary>
+    public GrpcMethodViewModel? Grpc { get; init; }
 }

@@ -16,7 +16,7 @@ namespace Foundry.Application.Catalogue;
 /// deleted when the index was built (A2.9); a card of an agent published, changed or withdrawn, whose skills are found by their name, what they
 /// do and their keywords (<see cref="IKeptAgentCardsGateway"/>); the description of the operations of an API that had none then (a search
 /// between the write of the catalogue and that of its operations). A channel of an Events API is found by its messages, their title included, and by the fields of their content, of their
-/// headers and of its address; an operation of a GraphQL API by its arguments, the fields and the types it gives, and what its schema says of it. An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
+/// headers and of its address; an operation of a GraphQL API by its arguments, the fields and the types it gives, and what its schema says of it; a method of a gRPC service by the fields and the names of its messages and what its contract says of it, and the service by what this contract says of it. An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
 /// operations and fields nobody reads (A4.2). Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
 /// internal catalogue is searched by an internal person alone: an identity of a partner company is refused
@@ -68,13 +68,13 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISea
             last.ProjectedAt,
             CatalogueIndex.Of(apis.Select(api => new SearchableApi(api.Entry, new SearchableContents(
                 api.Described.Operations,
-                api.Entry.Proposal is null && published.TryGetValue(api.Entry.Api.Identity.Name, out var card) ? [.. reader.Read(card.Text.Written).Skills] : [])))),
+                api.Entry.Proposal is null && published.TryGetValue(api.Entry.Api.Identity.Name, out var card) ? [.. reader.Read(card.Text.Written).Skills] : []), api.Described.Said))),
             [.. apis.Where(api => !api.Described.Whole).Select(api => api.Entry.Api)],
             [.. apis.Select(api => api.Entry.Api.Identity.Name)],
             [.. published]);
     }
 
-    /// <summary>What a pass described of an API with a contract: its operations, those of an Events API with the messages and the fields of their channels, those of a GraphQL API with their arguments, their fields and their types.</summary>
+    /// <summary>What a pass described of an API with a contract: its operations, those of an Events API with the messages and the fields of their channels, those of a GraphQL API with their arguments, their fields and their types, those of a gRPC service with their messages.</summary>
     private async Task<DescribedForSearch> DescribedAsync(ServedApi api, CancellationToken cancellationToken)
     {
         if ((await sources.OperationsOfAsync(api.Identity, cancellationToken))?.Operations is not { } operations)
@@ -92,6 +92,12 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISea
         {
             var schema = await sources.GraphQlOfAsync(api.Identity, cancellationToken);
             return new([.. operations.SearchableBy(schema)], schema is not null);
+        }
+
+        if (api.ServesGrpc())
+        {
+            var contract = await sources.GrpcOfAsync(api.Identity, cancellationToken);
+            return new([.. operations.SearchableBy(new GrpcServiceName(api.Identity.Name.Value), contract)], contract is not null) { Said = contract?.Description is { } said ? [said] : [] };
         }
 
         return new([.. operations.Select(CatalogueSearchResults.Searchable)], true);
@@ -115,8 +121,12 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, ISea
                 : null,
         };
 
-    /// <summary>The operations of an API as a search finds them, and whether the pass described all it describes: not before it kept its operations, nor the channels of an Events API or the schema of a GraphQL one.</summary>
-    private sealed record DescribedForSearch(ValueList<SearchableOperation> Operations, bool Whole);
+    /// <summary>The operations of an API as a search finds them, and whether the pass described all it describes: not before it kept its operations, nor the channels of an Events API, the schema of a GraphQL one or the contract of a gRPC one.</summary>
+    private sealed record DescribedForSearch(ValueList<SearchableOperation> Operations, bool Whole)
+    {
+        /// <summary>What the contract says of the whole API; none for a protocol whose contract Foundry does not search so.</summary>
+        public ValueList<string> Said { get; init; } = [];
+    }
 
     /// <summary>The index of a pass, the APIs with a contract it did not find wholly described, the names of all it holds, and the cards it was built from.</summary>
     private sealed record KeptIndex(DateTimeOffset Pass, CatalogueIndex Index, IReadOnlyList<ServedApi> Undescribed, HashSet<ApiName> Names, HashSet<KeyValuePair<ApiName, PublishedAgentCard>> Cards)

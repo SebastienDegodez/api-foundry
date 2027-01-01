@@ -144,6 +144,25 @@ public sealed partial class ApiFoundryMcpTest
         Assert.DoesNotContain("CACHE-2", agent.Seen, StringComparison.Ordinal);
     }
 
+    // A method of a gRPC service is found by a field of its message, then read with the same tool; an example Foundry never delivered is only named.
+    [Fact]
+    public async Task A_method_found_by_its_field_is_read_as_an_operation_is()
+    {
+        using var agent = await ConnectedAgentAsync();
+
+        var (found, _) = await agent.CallAsync(SearchApis, new JsonObject { ["q"] = "nightCount" });
+        var method = Assert.Single(JsonNode.Parse(found)!["results"]!.AsArray())!;
+        Assert.Equal((StaysGrpc.Service, StaysGrpc.Book, "night_count"), ((string)method["api"]!, (string)method["operation"]!, (string)method["field"]!));
+
+        var (text, isError) = await agent.CallAsync(GetOperation, Operation(StaysGrpc.Service, (string)method["operation"]!));
+
+        Assert.False(isError, text);
+        Assert.All(
+            ["\nmicrocks.acme.internal:9090\n", "Réserve un séjour", "Fields of StayRequest", "night_count · number 2 · int32 · one value", "Fields of StayReply", "{\"guest\":\"VU-1\"}", "importe", "grpcurl"],
+            told => Assert.Contains(told, text, StringComparison.Ordinal));
+        Assert.DoesNotContain("CACHE-2", agent.Seen, StringComparison.Ordinal);
+    }
+
     // The name of an API may hold a space, as « Claims API » does: it reaches Foundry as the agent wrote it.
     [Fact]
     public async Task The_name_of_an_API_that_holds_a_space_reaches_Foundry_as_it_is()

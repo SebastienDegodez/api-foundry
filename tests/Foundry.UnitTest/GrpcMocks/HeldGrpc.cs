@@ -20,6 +20,13 @@ internal sealed class HeldGrpc
         return this;
     }
 
+    /// <summary>Holds no method any more, nor any example.</summary>
+    public void Clear()
+    {
+        methods.Clear();
+        examples.Clear();
+    }
+
     public void Forget(string method) => examples.RemoveAll(example => example.Method == method);
 
     public HeldGrpc Hold(string method, string name, string? request, string? response, string status = "200")

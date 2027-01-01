@@ -218,7 +218,22 @@ public sealed class ApiPageTabsApiTest(SharedInfrastructure infrastructure) : IC
         using var download = await client.SendAsync(ContractApiTest.Request(HttpMethod.Get, $"/api/portal/apis/{Service}/contract", Karim), token);
         Assert.Equal(("text/plain", "acme.payments.v1.RefundService-v1.proto"), (download.Content.Headers.ContentType?.MediaType, download.Content.Headers.ContentDisposition?.FileName?.Trim('"')));
         Assert.Equal(await File.ReadAllTextAsync(proto, token), await download.Content.ReadAsStringAsync(token));
-        Assert.Contains($"(/api/portal/apis/{Service}/contract)", await Markdown(client, $"/api/portal/apis/{Service}/operations/CreateRefund/context.md", token), StringComparison.Ordinal);
+
+        // What an agent reads is the page, in Markdown: at its address, and at the one the tool get_operation asks.
+        var context = await Markdown(client, $"/api/portal/apis/{Service}/operations/CreateRefund/context.md", token);
+        Assert.All(
+            [$"(/api/portal/apis/{Service}/contract)", "\n" + address + "\n", "payment_id · number 1 · string · ", "card · number 7 · Card · ", "\nSTATUS_DONE · number ", "\n" + create.GetProperty("call").GetProperty("command").GetString() + "\n"],
+            told => Assert.Contains(told, context, StringComparison.Ordinal));
+        Assert.Equal(context, await Markdown(client, $"/api/portal/apis/{Service}/context.md?operation=CreateRefund", token));
+
+        // The agent of Karim finds it by a field, then reads the methods of the service with their addresses.
+        var (_, byField) = await Read(client, "/api/portal/search?q=payment%20id", token);
+        Assert.Contains((Service, "CreateRefund", "payment_id"), byField.GetProperty("results").EnumerateArray()
+            .Select(result => (result.GetProperty("api").GetString(), result.GetProperty("operation").GetString(), result.GetProperty("field").GetString())));
+        var service = await Markdown(client, $"/api/portal/apis/{Service}/context.md", token);
+        Assert.All(
+            ["Refunds the payments of a client", $"(/api/portal/apis/{Service}/operations/CreateRefund/context.md)", $"(/api/portal/apis/{Service}/operations/WatchRefunds/context.md)"],
+            told => Assert.Contains(told, service, StringComparison.Ordinal));
     }
 
     private static async Task<JsonElement> MethodOf(HttpClient client, string service, string method, CancellationToken token)
