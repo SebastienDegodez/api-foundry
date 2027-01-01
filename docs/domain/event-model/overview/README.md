@@ -15,7 +15,7 @@ Read only (PRD §19, Vue d'ensemble). Trigger: a member opens the overview. The 
 | What was read | The sentence | The action |
 | --- | --- | --- |
 | findings on the contracts | « 11 findings to handle », their number by level, then each type with its number | « See the findings » opens [Quality](../contract-audit/README.md); a type opens it filtered on that type |
-| no finding, but examples to review or proposed contracts to decide | « No finding to handle », and what else waits | none |
+| no finding, but examples to review, proposed contracts to decide or changes agents propose | « No finding to handle », and what else waits | none |
 | nothing left | « Nothing is waiting: no finding to handle, no example to review. » | none |
 | no contract audited yet | « No contract audited yet » | « Audit contracts » opens Quality |
 | a part that could not be read, and no finding elsewhere | « Some findings could not be read this time » | « Open Quality », which says which |
@@ -31,6 +31,7 @@ Below, a zone comes only when it has something to say, or when it could not be r
 
 | Zone | Shows | Read from |
 | --- | --- | --- |
+| Changes agents propose | the exact changes of the contracts of its APIs that agents ask for, who asks and why | [evolutions of a contract](../contract-evolutions/README.md) |
 | Proposed contracts | the contracts deduced from the traffic | [proposed contracts](../proposed-contracts/README.md) |
 | Notices to consumers | the proposed versions that break what the team calls | [notices to the consumers](../consumer-notices/README.md) |
 | Coverage by operation, by technique | the coverage of the proposal open in the page | [coverage](../coverage/README.md) |

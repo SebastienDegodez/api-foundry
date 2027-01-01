@@ -2065,6 +2065,7 @@ paths:
                       "ui.nav.menu": "Menu",
                       "ui.nav.menu.close": "Close the menu",
                       "ui.note.DeducedValueToReview": "value deduced from the contract alone (a boolean, the code or the Problem Details of a declared error): to review, not a final value",
+                      "ui.note.FieldsNotAsked": "not asked by the client: left out of the example, so the mock does not answer it",
                       "ui.note.FieldWithArgumentsLeftOut": "asked with arguments by the client: left out, as the query of an example gives none",
                       "ui.note.GenericPlaceholder": "generic identifier numbered after its name: to replace with a real one",
                       "ui.note.IncompleteExchange": "incomplete exchange: the observed response carried no body",
@@ -2074,6 +2075,7 @@ paths:
                       "ui.note.OutsideContract": "outside the contract: the contract does not allow the observed value",
                       "ui.note.RequiredValueToComplete": "required, and neither the contract nor a dictionary gives a value: to complete",
                       "ui.note.SharedIdentifier": "identifier the team gives, already taken by another example of the operation that nothing else tells apart: kept, the mock serves only one of them",
+                      "ui.note.StatusNotServed": "observed at another status: the mock always answers a call of GraphQL with 200",
                       "ui.notice": "{0}: {1}",
                       "ui.notices": "Notices",
                       "ui.operations.access": "Authentication",
@@ -2293,6 +2295,13 @@ paths:
                       "ui.overview.consumerNotices.operation": "{0}, called by {1},",
                       "ui.overview.consumerNotices.subscribed": "{0}, which {1} is subscribed to,",
                       "ui.overview.consumerNotices.unavailable": "The notices to consumers could not be read this time: open the Overview again later.",
+                      "ui.overview.contractEvolutions": "Changes agents propose",
+                      "ui.overview.contractEvolutions.by": "{0}, of {1}, with {2}",
+                      "ui.overview.contractEvolutions.fromLine": "From line {0}",
+                      "ui.overview.contractEvolutions.intro": "An agent needs something the contract of one of your APIs does not have. Proposing it changed neither the contract nor its mock.",
+                      "ui.overview.contractEvolutions.read.many": "Read the {0} changes",
+                      "ui.overview.contractEvolutions.read.one": "Read the change",
+                      "ui.overview.contractEvolutions.unavailable": "The changes agents propose could not be read this time: open the Overview again later.",
                       "ui.overview.contracts.many": "{0} proposed contracts to decide",
                       "ui.overview.contracts.one": "1 proposed contract to decide",
                       "ui.overview.deliveredExamples": "Delivered examples",
@@ -2305,6 +2314,8 @@ paths:
                       "ui.overview.deliveries.opened": "Opened",
                       "ui.overview.deliveries.ready": "Approved",
                       "ui.overview.deliveries.zip": "ZIP",
+                      "ui.overview.evolutions.many": "{0} changes of contracts proposed by agents",
+                      "ui.overview.evolutions.one": "1 change of a contract proposed by an agent",
                       "ui.overview.examples.ai": "{0}% of the proposed values set by AI, flagged",
                       "ui.overview.examples.many": "{0} examples to review",
                       "ui.overview.examples.none": "No example to review",
@@ -3644,9 +3655,9 @@ paths:
                       "ui.sources.bodyAttributes": "Body attributes read",
                       "ui.sources.candidates": "Candidates from traffic",
                       "ui.sources.candidates.leftOut": "{0} calls left out: a contract keeps at most 100 classes",
-                      "ui.sources.candidates.sameArguments": "{0} calls left out: another example already has their arguments, the only one the mock would give",
                       "ui.sources.candidates.many": "{0} candidates on {1} operations",
                       "ui.sources.candidates.one": "{0} candidates on {1} operation",
+                      "ui.sources.candidates.sameArguments": "{0} calls left out: another example already has their arguments, the only one the mock would give",
                       "ui.sources.collector": "Collector configuration",
                       "ui.sources.collector.intro": "A standard Collector, configured only. Masking stays with the sender.",
                       "ui.sources.guardrail.serverSpans": "Ignore spans that are not HTTP server calls",
@@ -4629,6 +4640,39 @@ paths:
                         microcks: {import: imported, lastTest: {outcome: passed, at: '2026-12-12T09:12:00Z'}, laterVersion: null}
                     microcksReadAt: '2026-12-13T08:00:00Z'
                     stale: true
+  /api/contract-evolutions:
+    get:
+      operationId: contractEvolutions
+      summary: The changes agents propose of the contracts of the team's APIs (FR-204). One example, a value added to an enumeration.
+      responses:
+        '200':
+          description: The changes proposed, the most recent first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEvolutions'
+              examples:
+                evolutions:
+                  value:
+                    evolutions:
+                      - id: 9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+                        api: acme-payments
+                        version: 2.3.0
+                        proposedAt: '2027-01-12T09:00:00Z'
+                        teamSpace: checkout-team
+                        person: Karim
+                        agent: claude-code
+                        reason: checkout has to refund the double debits
+                        changes:
+                          - line: 11
+                            lines:
+                              - {kind: UNCHANGED, text: '      properties:'}
+                              - {kind: UNCHANGED, text: '        reason:'}
+                              - {kind: UNCHANGED, text: '          type: string'}
+                              - {kind: REMOVED, text: '          enum: [CUSTOMER_REQUEST, FRAUD]'}
+                              - {kind: ADDED, text: '          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]'}
+                              - {kind: UNCHANGED, text: '        amount:'}
+                              - {kind: UNCHANGED, text: '          type: integer'}
   /api/proposed-contracts:
     get:
       operationId: proposedContracts
@@ -13918,6 +13962,39 @@ components:
                         outcome: {type: string, enum: [passed, failed]}
                         at: {type: string, format: date-time}
                 laterVersion: {type: [string, 'null']}
+    ContractEvolutions:
+      type: object
+      required: [evolutions]
+      properties:
+        evolutions:
+          type: array
+          items:
+            type: object
+            required: [id, api, version, proposedAt, teamSpace, person, agent, reason, changes]
+            properties:
+              id: {type: string}
+              api: {type: string}
+              version: {type: string}
+              proposedAt: {type: string, format: date-time}
+              teamSpace: {type: string}
+              person: {type: string}
+              agent: {type: string}
+              reason: {type: string}
+              changes:
+                type: array
+                items:
+                  type: object
+                  required: [line, lines]
+                  properties:
+                    line: {type: integer}
+                    lines:
+                      type: array
+                      items:
+                        type: object
+                        required: [kind, text]
+                        properties:
+                          kind: {type: string, enum: [UNCHANGED, REMOVED, ADDED]}
+                          text: {type: string}
     ProposedContracts:
       type: object
       required: [contracts]

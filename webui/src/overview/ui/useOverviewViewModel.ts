@@ -21,6 +21,7 @@ import { dayAndTime } from '../../shared/kernel/written';
 import { maskText } from '../../shared/kernel/partnerMasks';
 import { forgeName } from '../../shared/application/forge';
 import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
+import { evolutionRows, type EvolutionRow } from '../application/contractEvolutions';
 import { consumerNoticeLines } from '../application/consumerNotices';
 import { waitingOf, type WaitingAction, type WaitingFindings } from '../application/waiting';
 
@@ -75,6 +76,9 @@ export type ProposedContractLine = {
 
 export type ProposedContractsZone = { intro: string; rows: ProposedContractLine[]; unavailable: string | null; refusal: string | null };
 
+// The changes of contracts agents propose (FR-204): who asks for what, why, and the exact lines.
+export type ContractEvolutionsZone = { title: string; intro: string; rows: EvolutionRow[]; unavailable: string | null };
+
 // The notices to the consumers of the team space (FR-303): one dated line per notice and, when the page can open it, the
 // link to the « Changements » page of the API.
 export type ConsumerNoticeRow = { key: string; text: string; changes: { text: string; run: () => void } | null };
@@ -121,6 +125,7 @@ export type OverviewViewModel = {
   deliveredExamples: DeliveredExamplesZone;
   // Null while there is nothing to say of them.
   proposedContracts: ProposedContractsZone | null;
+  contractEvolutions: ContractEvolutionsZone | null;
   consumerNotices: ConsumerNoticesZone | null;
   log: LogRow[];
   teamRule: RuleLine;
@@ -141,7 +146,7 @@ function decidedText(label: (key: string, ...parameters: unknown[]) => string, d
 }
 
 const NOTHING_READ: OverviewData = {
-  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], open: null,
+  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], evolutions: [], open: null,
   notices: []
 };
 
@@ -334,7 +339,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, findin
   }));
 
   const { title, action, notes } = waitingOf(label, findings, data === NOTHING_READ ? undefined : {
-    examples: data.open, contracts: data.proposed?.filter(decidable).length ?? null
+    examples: data.open, contracts: data.proposed?.filter(decidable).length ?? null, evolutions: data.evolutions?.length ?? null
   });
 
   return {
@@ -393,6 +398,12 @@ export function useOverviewViewModel({ api, labels, language, proposalId, findin
       rows: proposedRows,
       unavailable: data.proposed ? null : label('ui.overview.proposedContracts.unavailable'),
       refusal: proposalRefusal ? refusalText(labels, proposalRefusal) : null
+    },
+    contractEvolutions: data.evolutions?.length === 0 ? null : {
+      title: label('ui.overview.contractEvolutions'),
+      intro: label('ui.overview.contractEvolutions.intro'),
+      rows: evolutionRows(label, data.evolutions ?? []),
+      unavailable: data.evolutions ? null : label('ui.overview.contractEvolutions.unavailable')
     },
     consumerNotices: notices.length === 0 && data.notices ? null : {
       intro: label('ui.overview.consumerNotices.intro'),

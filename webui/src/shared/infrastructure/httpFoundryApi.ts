@@ -65,6 +65,7 @@ import {
   type DeliveredExamples,
   type ProposedContract,
   type ProposedContracts,
+  type ContractEvolutions,
   type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
@@ -240,6 +241,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     consumerNotices: () => askEveryPage<'notices', ConsumerNotices>('/api/consumer-notices', 'notices'),
     deliveredExamples: () => askEveryPage<'entries', DeliveredExamples>('/api/delivered-examples', 'entries'),
     proposedContracts: () => askEveryPage<'contracts', ProposedContracts>('/api/proposed-contracts', 'contracts'),
+    contractEvolutions: () => askEveryPage<'evolutions', ContractEvolutions>('/api/contract-evolutions', 'evolutions'),
     proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),
     acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
     rejectProposedContract: (id, reason) =>

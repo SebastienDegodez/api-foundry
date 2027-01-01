@@ -22,14 +22,15 @@ export type Waiting = { title: string; action: WaitingAction | null; notes: stri
 
 export const NO_FINDINGS_READ: WaitingFindings = { reading: 'pending', audited: false, total: 0, levels: '', types: [] };
 
-// What the Overview read by itself: the open proposals and the proposed contracts still to decide, null when they could not
+// What the Overview read by itself: the open proposals, the proposed contracts still to decide and the changes of contracts agents propose, null when they could not
 // be read; undefined while they are.
-export type WaitingProposals = { examples: OpenProposals | null; contracts: number | null };
+export type WaitingProposals = { examples: OpenProposals | null; contracts: number | null; evolutions: number | null };
 
 // The title says it all in one sentence; at most one action follows it. Nothing is ever said to be done while a part of it
 // could not be read.
 export function waitingOf(label: Label, findings: WaitingFindings, proposals: WaitingProposals | undefined): Waiting {
-  const notes = proposals ? [examplesNote(label, proposals.examples), contractsNote(label, proposals.contracts)].filter(note => note !== null) : [];
+  const notes = proposals ? [examplesNote(label, proposals.examples), zoneNote(label, 'ui.overview.contracts', proposals.contracts),
+    zoneNote(label, 'ui.overview.evolutions', proposals.evolutions)].filter(note => note !== null) : [];
   if (findings.total > 0) {
     const partial = findings.reading === 'partial' ? [label('ui.overview.findings.partial')] : [];
     return { title: counted(label, 'ui.overview.findings', findings.total), action: 'findings', notes: [...partial, ...notes] };
@@ -43,7 +44,7 @@ export function waitingOf(label: Label, findings: WaitingFindings, proposals: Wa
   if (!findings.audited) {
     return { title: label('ui.overview.findings.unaudited'), action: 'audit', notes };
   }
-  return proposals.examples && !proposals.examples.pendingItems && proposals.contracts === 0
+  return proposals.examples && !proposals.examples.pendingItems && proposals.contracts === 0 && proposals.evolutions === 0
     ? { title: label('ui.overview.waiting.nothing'), action: null, notes: [] }
     : { title: label('ui.overview.findings.none'), action: null, notes };
 }
@@ -61,8 +62,8 @@ function examplesNote(label: Label, examples: OpenProposals | null): string {
 }
 
 // Their own zone, below, says when they could not be read.
-function contractsNote(label: Label, contracts: number | null): string | null {
-  return contracts ? counted(label, 'ui.overview.contracts', contracts) : null;
+function zoneNote(label: Label, key: string, count: number | null): string | null {
+  return count ? counted(label, key, count) : null;
 }
 
 function counted(label: Label, key: string, count: number): string {
