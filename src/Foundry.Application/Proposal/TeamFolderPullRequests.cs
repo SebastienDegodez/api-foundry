@@ -1,4 +1,6 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -10,7 +12,7 @@ namespace Foundry.Application.Proposal;
 internal static class TeamFolderPullRequests
 {
     public static async ValueTask<TeamFolderChanges.PreparedChange> PrepareAsync(IOpenTeamFolderSources reads, ITeamFolderRevisionSources sources,
-        ITeamFolderWording wording, OpenTeamFolderPullRequestCommand asked, CancellationToken cancellationToken)
+        ITeamFolderWording wording, Asked asked, CancellationToken cancellationToken)
     {
         reads.User().RequireReviewer();
         asked.Change.Edit.RequireRightOf(reads.User(), asked.TeamSpaceId);
@@ -25,4 +27,7 @@ internal static class TeamFolderPullRequests
         return TeamFolderChanges.Prepare(revision, wording, asked.Change.Edit, asked.Author,
             await reads.LanguageOfAsync(asked.TeamSpaceId, cancellationToken));
     }
+
+    /// <summary>The pull request asked, or tried: the team space, the change and its base branch, and who makes it.</summary>
+    public sealed record Asked(TeamSpaceId TeamSpaceId, TeamFolderChangeId Change, Reviewer Author);
 }

@@ -110,8 +110,8 @@ public sealed class TeamFolderEditingSteps
 
     [When(@"^Claire passe le seuil à « (.+) » et essaie la PR sur la branche « (.+) » du dépôt « (.+) »$")]
     public async Task ClaireRaisesTheThresholdAndTries(string threshold, string branch, string repository) =>
-        preview = await AttemptAsync(() => tryPullRequest.HandleAsync(new TryTeamFolderPullRequestQuery(new OpenTeamFolderPullRequestCommand(ClaireTeam,
-            new TeamFolderChangeId(new ConfidenceThresholdEdit(threshold), RepositoryBranch.Of(Forge.GitHub, repository, branch)), Claire)), TestContext.Current.CancellationToken));
+        preview = await AttemptAsync(() => tryPullRequest.HandleAsync(new TryTeamFolderPullRequestQuery(ClaireTeam,
+            new TeamFolderChangeId(new ConfidenceThresholdEdit(threshold), RepositoryBranch.Of(Forge.GitHub, repository, branch)), Claire), TestContext.Current.CancellationToken));
 
     [Then(@"^l'essai annonce le seul fichier « (.+) », sa branche et le titre « (.+) »$")]
     public void TheTryTellsTheOnlyFile(string path, string title)

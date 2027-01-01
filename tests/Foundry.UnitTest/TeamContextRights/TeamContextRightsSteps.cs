@@ -70,7 +70,7 @@ public sealed class TeamContextRightsSteps
         {
             "ouvre" => AttemptAsync(() => OpenAsync(user, edit), () => forge.Opened().Count == opened + 1),
             "essaie" => AttemptAsync(() => new TryTeamFolderPullRequestUseCase(ReadsOf(user), Sources(edit), new Wording())
-                .HandleAsync(new TryTeamFolderPullRequestQuery(Opening(edit)), TestContext.Current.CancellationToken).AsTask(), () => forge.Opened().Count == opened),
+                .HandleAsync(new TryTeamFolderPullRequestQuery(Payments, Opening(edit), new Reviewer("Inès")), TestContext.Current.CancellationToken).AsTask(), () => forge.Opened().Count == opened),
             _ => AttemptAsync(async () => await new PreviewTeamFolderChangeUseCase(Sources(edit), new French(), new Wording(), user)
                 .HandleAsync(new PreviewTeamFolderChangeQuery(Payments, edit, new Reviewer("Inès")), TestContext.Current.CancellationToken), () => true),
         };
@@ -146,10 +146,9 @@ public sealed class TeamContextRightsSteps
 
     private Task OpenAsync(SignedInUser user, TeamFolderEdit edit) =>
         new OpenTeamFolderPullRequestUseCase(ReadsOf(user), Sources(edit), new Wording(), forge, new PublishedEvents())
-            .HandleAsync(Opening(edit), TestContext.Current.CancellationToken);
+            .HandleAsync(new OpenTeamFolderPullRequestCommand(Payments, Opening(edit), new Reviewer("Inès")), TestContext.Current.CancellationToken);
 
-    private static OpenTeamFolderPullRequestCommand Opening(TeamFolderEdit edit) =>
-        new(Payments, new TeamFolderChangeId(edit, RepositoryBranch.Of(Forge.GitHub, OrderApi.Value, "main")), new Reviewer("Inès"));
+    private static TeamFolderChangeId Opening(TeamFolderEdit edit) => new(edit, RepositoryBranch.Of(Forge.GitHub, OrderApi.Value, "main"));
 
     private static OpenTeamFolderSources ReadsOf(SignedInUser user) =>
         new(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),

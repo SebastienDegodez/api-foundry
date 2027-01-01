@@ -170,45 +170,87 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     }
 
     [Theory]
-    [InlineData("payments/order-api", "squatter-team", HttpStatusCode.NotFound, "ForgeRepositoryNotFound")]
-    [InlineData("claims/claims-api", Claire, HttpStatusCode.NotFound, "ForgeRepositoryNotFound")]
-    public async Task A_try_is_refused_as_the_change_would_be(string repository, string team, HttpStatusCode status, string reason)
+    [MemberData(nameof(Changes))]
+    public async Task A_try_is_refused_as_the_change_would_be_on_a_repository_the_team_space_does_not_reach(string change, string edit, string file)
     {
-        using var tried = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request?dryRun=true", team,
-            new { threshold = "0.90", repository, @base = "main" });
+        doubles.Memory.Confirm("payments-qa-team", "customer.id", "CUS-20004", "proposal-4", "proposal-5", "proposal-6");
+        var administrators = await AdministratorsOfAsync(doubles);
+        var body = JsonNode.Parse(edit)!.AsObject();
+        (body["repository"], body["base"]) = ("claims/claims-api", "main");
 
-        await tried.AssertRefusedAsync(status, reason);
+        using var tried = await doubles.SendAsync(HttpMethod.Post, $"/api/team-folder/{change}/pull-request?dryRun=true", administrators, body);
+        using var asked = await doubles.SendAsync(HttpMethod.Post, $"/api/team-folder/{change}/pull-request", administrators, body);
+
+        await tried.AssertRefusedAsync(HttpStatusCode.NotFound, "ForgeRepositoryNotFound");
+        Assert.Equal(await tried.TextAsync(), await asked.TextAsync());
+        Assert.DoesNotContain(file, await tried.TextAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_try_warns_of_a_test_password_in_the_language_of_the_request()
+    {
+        using var tried = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/test-logins.yaml/pull-request?dryRun=true", Claire,
+            new { text = "user.password:\n  - Test1234!\n", repository = "payments/order-api", @base = "main" }, "en");
+        using var preview = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/test-logins.yaml/preview", Claire,
+            new { text = "user.password:\n  - Test1234!\n" }, "en");
+
+        Assert.Equal((HttpStatusCode.OK, await preview.TextAsync()), (tried.StatusCode, await tried.TextAsync()));
+        Assert.Contains("password", Assert.Single((await tried.JsonAsync()).GetProperty("flags").EnumerateArray()).GetRawText(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Once asked, the pull request opens even when nobody waits for it any more.</summary>
+    [Fact]
+    public async Task A_pull_request_opens_though_the_caller_leaves()
+    {
+        using CancellationTokenSource leaves = new();
+        var before = doubles.PullRequests.Count;
+        doubles.WhileChecking = leaves.CancelAsync;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => KeyedAsync(null, null, leaves.Token));
+
+        Assert.True(SpinWait.SpinUntil(() => doubles.PullRequests.Count > before, TimeSpan.FromSeconds(10)), "the pull request was not opened");
     }
 
     /// <summary>A try makes nothing: the key it carries is still free for the change itself.</summary>
     [Fact]
     public async Task The_change_is_made_with_the_key_of_its_try()
     {
-        using var tried = await KeyedAsync("?dryRun=true");
-        using var made = await KeyedAsync("?dryRun=false");
+        using var tried = await KeyedAsync("?dryRun=true", "the-key-of-a-try", Stop);
+        using var made = await KeyedAsync("?dryRun=false", "the-key-of-a-try", Stop);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Created), (tried.StatusCode, made.StatusCode));
-
-        async Task<HttpResponseMessage> KeyedAsync(string query)
-        {
-            using var client = doubles.CreateClient();
-            using var call = new HttpRequestMessage(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request" + query)
-            {
-                Content = JsonContent.Create(new { threshold = "0.92", repository = "payments/order-api", @base = "main" }),
-            };
-            call.Headers.Add(TestIdentity.Header, Claire);
-            call.Headers.Add("Idempotency-Key", "the-key-of-a-try");
-            return await client.SendAsync(call, TestContext.Current.CancellationToken);
-        }
     }
 
-    [Fact]
-    public async Task A_try_that_is_neither_asked_nor_not_opens_nothing()
+    // « ?dryRun » alone is how a flag is often written: who meant to try opens nothing
+    [Theory]
+    [InlineData("?dryRun=maybe", null)]
+    [InlineData("?dryRun", null)]
+    [InlineData("?dryRun=", null)]
+    [InlineData("?dryRun=true&dryRun=false", null)]
+    [InlineData("?dryRun=maybe", "the-key-of-a-try-nobody-reads")]
+    public async Task A_try_that_says_neither_yes_nor_no_opens_nothing(string query, string? key)
     {
-        using var unread = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request?dryRun=maybe", Claire,
-            new { threshold = "0.90", repository = "payments/order-api", @base = "main" });
+        var before = doubles.PullRequests.Count;
+
+        using var unread = await KeyedAsync(query, key, Stop);
 
         await unread.AssertMalformedAsync("dryRun");
+        Assert.Equal(before, doubles.PullRequests.Count);
+    }
+
+    private static CancellationToken Stop => TestContext.Current.CancellationToken;
+
+    /// <summary>Claire changes the threshold of her team space.</summary>
+    private async Task<HttpResponseMessage> KeyedAsync(string? query, string? key, CancellationToken stop)
+    {
+        using var client = doubles.CreateClient();
+        using var call = new HttpRequestMessage(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request" + query)
+        {
+            Content = JsonContent.Create(new { threshold = "0.92", repository = "payments/order-api", @base = "main" }),
+        };
+        call.Headers.Add(TestIdentity.Header, Claire);
+        call.Headers.Add("Idempotency-Key", key is null ? [] : [key]);
+        return await client.SendAsync(call, stop);
     }
 
     [Fact]

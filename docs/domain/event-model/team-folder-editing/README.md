@@ -12,6 +12,7 @@ timeline
     TeamFolderRevisions : Query from Proposal and decision, raises no event
     PreviewTeamFolderChange : Query, raises no event
     OpenTeamFolderPullRequest : opens the pull request of the change
+    TryTeamFolderPullRequest : Query, what the opening would do, raises no event
   section Event
     none : the pull request is the record of the change
   section Read Model
@@ -103,6 +104,22 @@ Rules:
 
 Observed: `OpenedPullRequest.Address` and `.Branch`; on the forge the one file `.foundry/config.yaml` holding `confidenceThreshold: 0.90`, the commit message (the title), the branch and the pull request; on a refused edit, no call to the forge.
 
+## Try the pull request of a change
+
+Context: Proposal and decision. Trigger: an agent, or a person, wants to know what the opening would do before asking for it (`dryRun=true` on the same address).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `TryTeamFolderPullRequest` | the fields of `OpenTeamFolderPullRequest` |
+| Outcome | Read Model | `TeamFolderChangePreview` | as in the preview |
+
+Rules:
+
+- It is refused for every reason Foundry would refuse the opening: the user's right, the repository, its owner, the edit, a secret.
+- The forge is not asked, so it may still refuse the opening. Nothing is opened nor written, and the idempotency key of a try stays free.
+
+Observed: `TeamFolderChangePreview.Path`, `.Branch`, `.Title`; no call to the forge.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -111,3 +128,4 @@ Observed: `OpenedPullRequest.Address` and `.Branch`; on the forge the one file `
 | Revise a file of the team folder | #93 AC-01, AC-02, AC-03 (E5.3) |
 | Preview the pull request of a change | #93 AC-01, AC-03 (E5.3) |
 | Open the pull request of a change | #93 AC-02, AC-03 (E5.3, principle 1) |
+| Try the pull request of a change | #1206 AC-01, AC-02, AC-03 |

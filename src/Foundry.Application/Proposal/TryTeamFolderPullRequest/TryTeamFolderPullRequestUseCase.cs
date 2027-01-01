@@ -8,5 +8,5 @@ namespace Foundry.Application.Proposal;
 public sealed class TryTeamFolderPullRequestUseCase(IOpenTeamFolderSources reads, ITeamFolderRevisionSources sources, ITeamFolderWording wording)
 {
     public async ValueTask<TeamFolderChangePreviewViewModel> HandleAsync(TryTeamFolderPullRequestQuery query, CancellationToken cancellationToken) =>
-        (await TeamFolderPullRequests.PrepareAsync(reads, sources, wording, query.Tried, cancellationToken)).Shown();
+        (await TeamFolderPullRequests.PrepareAsync(reads, sources, wording, new(query.TeamSpaceId, query.Change, query.Author), cancellationToken)).Shown();
 }

@@ -106,14 +106,13 @@ internal static class TeamFolderEndpoints
     {
         // The domain refuses an absent repository or branch with the text "null".
         var change = new TeamFolderChangeId(edit, RepositoryBranch.Of(Forge.Named(forge ?? GitHub), repository!, baseBranch!));
-        OpenTeamFolderPullRequestCommand command = new(who.TeamSpace, change, who.Author);
         var aborted = opening.Context.RequestAborted;
         if (DryRun.IsAsked(opening.Context))
         {
-            return TypedResults.Ok(TeamFolderChangeView.Of(await opening.Try.HandleAsync(new TryTeamFolderPullRequestQuery(command), aborted), who.Language));
+            return TypedResults.Ok(TeamFolderChangeView.Of(await opening.Try.HandleAsync(new TryTeamFolderPullRequestQuery(who.TeamSpace, change, who.Author), aborted), who.Language));
         }
 
-        await opening.Open.HandleAsync(command, opening.Lifetime.ApplicationStopping);
+        await opening.Open.HandleAsync(new OpenTeamFolderPullRequestCommand(who.TeamSpace, change, who.Author), opening.Lifetime.ApplicationStopping);
         var opened = await opening.Retrieve.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(who.TeamSpace, change), aborted);
         return TypedResults.Created(opened.Address, TeamFolderPullRequestView.Of(opened));
     }

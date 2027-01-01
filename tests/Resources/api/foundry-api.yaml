@@ -21814,7 +21814,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/config.yaml"
-                branch: "foundry/confidence-threshold"
+                branch: "foundry/config-5c1e07ab"
                 addedLines: 1
                 removedLines: 1
                 diff:
@@ -21824,8 +21824,8 @@ paths:
                     text: "  confidenceThreshold: 0.80"
                   - kind: "ADDED"
                     text: "  confidenceThreshold: 0.90"
-                title: "foundry: set the confidence threshold to 0.90"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -21899,7 +21899,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/config.yaml"
-                branch: "foundry/confidence-threshold"
+                branch: "foundry/config-5c1e07ab"
                 addedLines: 1
                 removedLines: 1
                 diff:
@@ -21909,8 +21909,8 @@ paths:
                     text: "  confidenceThreshold: 0.80"
                   - kind: "ADDED"
                     text: "  confidenceThreshold: 0.90"
-                title: "foundry: set the confidence threshold to 0.90"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
                 flags: []
         "201":
           description: "Created"
@@ -21923,7 +21923,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/13"
-                branch: "foundry/confidence-threshold"
+                branch: "foundry/config-5c1e07ab"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
@@ -21987,7 +21987,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/dictionaries/currencies.yaml"
-                branch: "foundry/dictionary-currencies"
+                branch: "foundry/currencies-3b8f21d4"
                 addedLines: 1
                 removedLines: 0
                 diff:
@@ -22001,8 +22001,8 @@ paths:
                     text: "  - USD"
                   - kind: "ADDED"
                     text: "  - CHF"
-                title: "foundry: update dictionary currencies.yaml"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/dictionaries/currencies.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22088,7 +22088,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/dictionaries/currencies.yaml"
-                branch: "foundry/dictionary-currencies"
+                branch: "foundry/currencies-3b8f21d4"
                 addedLines: 1
                 removedLines: 0
                 diff:
@@ -22102,8 +22102,8 @@ paths:
                     text: "  - USD"
                   - kind: "ADDED"
                     text: "  - CHF"
-                title: "foundry: update dictionary currencies.yaml"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/dictionaries/currencies.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
                 flags: []
         "201":
           description: "Created"
@@ -22116,7 +22116,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/12"
-                branch: "foundry/dictionary-currencies"
+                branch: "foundry/currencies-3b8f21d4"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
@@ -22169,7 +22169,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/dictionaries/order-status.yaml"
-                branch: "foundry/dictionary-order-status"
+                branch: "foundry/order-status-7a90c3e5"
                 addedLines: 1
                 removedLines: 0
                 diff:
@@ -22181,8 +22181,8 @@ paths:
                     text: "  - PAID"
                   - kind: "ADDED"
                     text: "  - SHIPPED"
-                title: "foundry: add SHIPPED to the dictionary order-status.yaml"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/dictionaries/order-status.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22253,7 +22253,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/dictionaries/order-status.yaml"
-                branch: "foundry/dictionary-order-status"
+                branch: "foundry/order-status-7a90c3e5"
                 addedLines: 1
                 removedLines: 0
                 diff:
@@ -22265,8 +22265,8 @@ paths:
                     text: "  - PAID"
                   - kind: "ADDED"
                     text: "  - SHIPPED"
-                title: "foundry: add SHIPPED to the dictionary order-status.yaml"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/dictionaries/order-status.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, none removed."
                 flags: []
         "201":
           description: "Created"
@@ -22279,7 +22279,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/15"
-                branch: "foundry/dictionary-order-status"
+                branch: "foundry/order-status-7a90c3e5"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
@@ -22337,7 +22337,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/memory/currency.yaml"
-                branch: "foundry/memory-currency"
+                branch: "foundry/currency-d1f6b82c"
                 addedLines: 3
                 removedLines: 0
                 diff:
@@ -22347,8 +22347,8 @@ paths:
                     text: "values:"
                   - kind: "ADDED"
                     text: "  - CHF"
-                title: "foundry: promote CHF into the memory of currency"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/memory/currency.yaml"
+                body: "Edited in Foundry by Claire: 3 lines added, none removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22428,7 +22428,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/memory/currency.yaml"
-                branch: "foundry/memory-currency"
+                branch: "foundry/currency-d1f6b82c"
                 addedLines: 3
                 removedLines: 0
                 diff:
@@ -22438,8 +22438,8 @@ paths:
                     text: "values:"
                   - kind: "ADDED"
                     text: "  - CHF"
-                title: "foundry: promote CHF into the memory of currency"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Context screen after a review."
+                title: "Edit .foundry/memory/currency.yaml"
+                body: "Edited in Foundry by Claire: 3 lines added, none removed."
                 flags: []
         "201":
           description: "Created"
@@ -22452,13 +22452,15 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/14"
-                branch: "foundry/memory-currency"
+                branch: "foundry/currency-d1f6b82c"
         "400":
           $ref: "#/components/responses/NoRepository"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
           $ref: "#/components/responses/NotAllowed"
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -22537,7 +22539,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/config.yaml"
-                branch: "foundry/settings"
+                branch: "foundry/config-9e42d6f0"
                 addedLines: 1
                 removedLines: 1
                 diff:
@@ -22551,8 +22553,8 @@ paths:
                     text: "  retentionDays: 7"
                   - kind: "ADDED"
                     text: "  retentionDays: 14"
-                title: "foundry: update the settings of the team space"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Settings screen after a review."
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
                 flags: []
         "400":
           $ref: "#/components/responses/UnreadableOrNoTeamSpace"
@@ -22638,7 +22640,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderChange"
               example:
                 path: ".foundry/config.yaml"
-                branch: "foundry/settings"
+                branch: "foundry/config-9e42d6f0"
                 addedLines: 1
                 removedLines: 1
                 diff:
@@ -22652,8 +22654,8 @@ paths:
                     text: "  retentionDays: 7"
                   - kind: "ADDED"
                     text: "  retentionDays: 14"
-                title: "foundry: update the settings of the team space"
-                body: "Updates the Acme Payments team folder.\n\nOpened from the Settings screen after a review."
+                title: "Edit .foundry/config.yaml"
+                body: "Edited in Foundry by Claire: 1 line added, 1 removed."
                 flags: []
         "201":
           description: "Created"
@@ -22666,7 +22668,7 @@ paths:
                 $ref: "#/components/schemas/TeamFolderPullRequest"
               example:
                 address: "https://github.com/acme-payments/payments-api/pull/16"
-                branch: "foundry/settings"
+                branch: "foundry/config-9e42d6f0"
         "400":
           description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
@@ -22690,6 +22692,8 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
+        "404":
+          $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":

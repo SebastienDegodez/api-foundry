@@ -201,15 +201,15 @@ public sealed class PersonalTokensSteps : IDisposable
     [When(@"^Karim ouvre une PR qui change un dictionnaire de checkout avec ce jeton$")]
     public Task ChangeTeamFolder() => CallAsync(user => new OpenTeamFolderPullRequestUseCase(
             TeamFolderReadsOf(user), TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract, forge, events)
-        .HandleAsync(DictionaryChange, Token));
+        .HandleAsync(new OpenTeamFolderPullRequestCommand(Checkout, DictionaryChange, new Reviewer("Karim")), Token));
 
     [When(@"^Karim essaie une PR qui change un dictionnaire de checkout avec ce jeton$")]
     public Task TryTeamFolder() => CallAsync(user => new TryTeamFolderPullRequestUseCase(
             TeamFolderReadsOf(user), TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract)
-        .HandleAsync(new TryTeamFolderPullRequestQuery(DictionaryChange), Token).AsTask());
+        .HandleAsync(new TryTeamFolderPullRequestQuery(Checkout, DictionaryChange, new Reviewer("Karim")), Token).AsTask());
 
-    private static OpenTeamFolderPullRequestCommand DictionaryChange => new(Checkout,
-        new TeamFolderChangeId(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main")), new Reviewer("Karim"));
+    private static TeamFolderChangeId DictionaryChange =>
+        new(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"));
 
     private OpenTeamFolderSources TeamFolderReadsOf(IUserAuthorization user) =>
         new(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)), contract, user);

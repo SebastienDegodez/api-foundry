@@ -28,7 +28,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
     public async Task HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
     {
-        var change = await TeamFolderPullRequests.PrepareAsync(reads, sources, wording, command, cancellationToken);
+        var change = await TeamFolderPullRequests.PrepareAsync(reads, sources, wording, new(command.TeamSpaceId, command.Change, command.Author), cancellationToken);
         var delivery = PullRequestDelivery.Of(command.Change.Base, change.File, change.Description);
         // The forge call is the first write: it and the event finish under a budget, so a stop cannot leave a pull request
         // the forge opened untold. A failing handler never fails the opening.

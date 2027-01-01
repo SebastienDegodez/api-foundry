@@ -8,9 +8,10 @@ internal sealed record DryRun
 {
     private const string Parameter = "dryRun";
 
-    /// <summary>Whether this call is only a try; refused when it says neither <c>true</c> nor <c>false</c>.</summary>
+    /// <summary>Whether this call is only a try; refused when it is there and says neither <c>true</c> nor <c>false</c>, so that no change is made for who meant to try.</summary>
     public static bool IsAsked(HttpContext context) =>
-        context.GetEndpoint()!.Metadata.GetMetadata<DryRun>() is not null && MalformedRequestException.Flag(context.Request.Query[Parameter], Parameter);
+        context.GetEndpoint()!.Metadata.GetMetadata<DryRun>() is not null && context.Request.Query.TryGetValue(Parameter, out var said)
+        && (bool.TryParse(said, out var asked) ? asked : throw new MalformedRequestException(Parameter));
 }
 
 internal static class DryRunRoutes

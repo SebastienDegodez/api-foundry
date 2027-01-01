@@ -46,6 +46,16 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>The pull requests asked of the forge.</summary>
     public List<PullRequestDelivery> PullRequests { get; } = [];
 
+    /// <summary>What happens, once, while a change is checked; nothing unless a test says so.</summary>
+    public Func<Task>? WhileChecking { get; set; }
+
+    private Task HappenAsync()
+    {
+        var happening = WhileChecking;
+        WhileChecking = null;
+        return happening?.Invoke() ?? Task.CompletedTask;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -55,7 +65,7 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
             services.AddSingleton<ISetupJournalGateway>(Setups);
             services.AddSingleton<IMemoryJournalGateway>(Memory);
             services.AddSingleton<IRepositoryContractFilesGateway, BranchFiles>();
-            services.AddSingleton<ITeamRepositoriesGateway, NamedRepositories>();
+            services.AddSingleton<ITeamRepositoriesGateway>(new NamedRepositories(HappenAsync));
             services.AddSingleton<IPullRequestForgeGateway>(new OpeningForge(PullRequests));
             services.AddSingleton<ITeamSkillFilesGateway, TeamSkillFiles>();
         });
@@ -131,10 +141,13 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     }
 
     /// <summary>Every team space's settings name <c>payments/order-api</c> on GitHub.</summary>
-    private sealed class NamedRepositories : ITeamRepositoriesGateway
+    private sealed class NamedRepositories(Func<Task> happen) : ITeamRepositoriesGateway
     {
-        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]));
+        public async ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+        {
+            await happen();
+            return new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]);
+        }
     }
 
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
