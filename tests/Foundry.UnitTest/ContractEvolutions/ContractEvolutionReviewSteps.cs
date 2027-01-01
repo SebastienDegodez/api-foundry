@@ -45,7 +45,6 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
     private readonly PublishedEvents events = new();
     private readonly FixedDecisionClock clock = new();
     private readonly List<EvolutionId> proposed = [];
-    private bool bound = true;
     private Exception? refusal;
 
     private readonly CancellationTokenSource page = new();
@@ -120,9 +119,6 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
 
     [Given(@"^le fichier du dépôt n'est plus du YAML$")]
     public void NotYaml() => TheFileChanged("paths: {}", "paths: \"oubli");
-
-    [Given(@"^l'administrateur ne lie plus le dépôt à payments-team$")]
-    public void NotBound() => bound = false;
 
     [Given(@"^le contrat changé ne passe pas les vérifications$")]
     public void AFailedCheck() => checks.Finds(DeliveryCheck.OpenapiValid, new CheckFinding(default, "apis/payments.yaml", "refusé"));
@@ -246,6 +242,14 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
 
     [Then(@"^(\d+) pull request est ouverte$")]
     public void PullRequests(int opened) => Assert.Equal(opened, forge.Opened.Count);
+
+    [Then(@"^2 pull requests sont ouvertes, qui nomment dans l'ordre (\S+) et (\S+)$")]
+    public void EachItsOwn(string first, string second)
+    {
+        Assert.Null(refusal);
+        Assert.Collection(forge.Opened.Select(opened => opened.Description().Body.Value),
+            body => Assert.Contains($"`{first}`", body, StringComparison.Ordinal), body => Assert.Contains($"`{second}`", body, StringComparison.Ordinal));
+    }
 
     [Then(@"^la décision est refusée : « (\w+) »$")]
     [Then(@"^la lecture est refusée : « (\w+) »$")]
@@ -375,7 +379,7 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
     private ContractChangeSources Sources(SignedInUser user)
     {
         var settings = AdminBindings.Settings(_ => new AllowedRepositories([Repository.Name]));
-        var bindings = bound ? AdminBindings.SameAs(settings) : AdminBindings.Bindings(_ => new BoundRepositories([]));
+        var bindings = AdminBindings.SameAs(settings);
         return new(new GovernedCompatibility(new ContractCompatibilities(Shapes())), new RepositoryReads(new TeamRepositoryReads(settings, bindings)), new EnglishLanguages(), checks, user);
     }
 
@@ -395,6 +399,7 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
 
         public bool Silent { get; set; }
 
+        /// <summary>Whether the team space declares it and its administrator binds it: Test design reads no other.</summary>
         public bool Declared { get; set; } = true;
 
         public ValueTask<PublishedTeamContracts> TeamContractsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>

@@ -36,6 +36,13 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
     And checkout-team lit sa proposition « PullRequestOpened », avec le lien de la pull request
     And le journal de payments-team garde l'ouverture de la pull request par Inès, et l'annonce
 
+  @edge
+  Scenario: R1b_Deux équipes demandent le même changement : chacune a sa pull request, qui nomme la bonne équipe
+    Given l'agent de Lina, de orders-team, a proposé « [CUSTOMER_REQUEST, FRAUD] » devient « [CUSTOMER_REQUEST, FRAUD, DUPLICATE] »
+    When Inès, de payments-team, accepte la proposition
+    And Inès, de payments-team, accepte la dernière proposition
+    Then 2 pull requests sont ouvertes, qui nomment dans l'ordre checkout-team et orders-team
+
   @happy-path
   Scenario: R2_Rejeter n'ouvre aucune pull request, et la raison reste dans l'équipe propriétaire
     When Inès, de payments-team, rejette la proposition parce que « le remboursement passera par une autre API »
@@ -174,7 +181,6 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
       | le fichier du dépôt est celui d'une autre API               | ContractFileNotFound       |
       | GitHub ne répond pas                                        | ForgeUnavailable           |
       | le fichier du dépôt n'est plus du YAML                      | ContractFileNotFound       |
-      | l'administrateur ne lie plus le dépôt à payments-team       | ForgeRepositoryNotFound    |
       | le contrat changé ne passe pas les vérifications            | DeliveryBlocked            |
 
   @security
