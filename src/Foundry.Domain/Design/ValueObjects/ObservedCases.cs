@@ -98,7 +98,7 @@ public sealed class ObservedCases
     /// <summary>The examples of the cases as received that these, whose masked values are replaced, no longer give: an earlier one has their arguments.</summary>
     public IEnumerable<CoverageGap> GapsFrom(ObservedCases received) => received.Stream().Select(found => found.First)
         .ExceptBy(Stream().Select(found => found.First.Key()), example => example.Key())
-        .Select(example => new CoverageGap(example.Operation(), string.Empty, example.Label(), GapReason.SameArguments));
+        .Select(example => new CoverageGap(example.Operation(), string.Empty, example.Label(), GapReason.SameArguments)).Distinct();
 
     /// <summary>Whether a body value of one of its classes arrived masked (E2.15).</summary>
     public bool HoldsMaskedValue() => Stream().Any(found => found.HoldsMaskedValue());

@@ -24,7 +24,7 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
         type Mutation { declareClaim(policy: String): Claim! }
         type Claim { number: String! status: String! amount: Float policy: Policy }
         type Policy { number: String! holder: String }
-        type Printed { at: String id: ID }
+        type Printed { at: String id: ID day: String token: String }
         interface Party { name: String! }
         type Person implements Party { name: String! birthYear: Int }
         type Company implements Party { name: String! siret: String }
@@ -50,8 +50,8 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
     /// <summary>A case of its own, but of the arguments of the first: the mock could only give one of the two.</summary>
     private const string Unknown = """{"query":"{ claim(number: \"CLM-2026-0001\") { number status } }"}""";
 
-    /// <summary>A date and an identifier that change at every call.</summary>
-    private const string Printed = """{"query":"{ printed(by: \"Ines\") { at id } }"}""";
+    /// <summary>Dates, an identifier and a token that change at every call.</summary>
+    private const string Printed = """{"query":"{ printed(by: \"Ines\") { at id day token } }"}""";
 
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("foundry-graphql-traffic-");
 
@@ -68,8 +68,8 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
         using var host = new TeamHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
 
         host.Export(Team, Name, [.. Calls.Select(call => new TrafficCall("POST", "/graphql", 200, call.Answered) { RequestBody = call.Sent }), new TrafficCall("POST", "/graphql", 200, """{"data":{"claim":null}}""") { RequestBody = Unknown },
-            new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-04T09:30:00Z","id":"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23"}}}""") { RequestBody = Printed },
-            new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-05T10:31:00Z","id":"8ab99dbf-c8d8-4ff0-aa9e-18b0259449b7"}}}""") { RequestBody = Printed }]);
+            new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-04T09:30:00Z","id":"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23","day":"2026-12-04","token":"kDJV4s1VsqNfR7YKvn5e1rko"}}}""") { RequestBody = Printed },
+            new TrafficCall("POST", "/graphql", 200, """{"data":{"printed":{"at":"2026-12-05T10:31:00Z","id":"8ab99dbf-c8d8-4ff0-aa9e-18b0259449b7","day":"2026-12-05","token":"aDJV4s1VsqNfR7YKvn5e1rkp"}}}""") { RequestBody = Printed }]);
         var listed = await SendAsync(host, HttpMethod.Get, "/api/traffic/candidates");
         var proposal = await SendAsync(host, HttpMethod.Post, "/api/traffic/candidates", new { apiName = Name, apiVersion = "1.0.0" });
         infrastructure.Microcks.ImportAsSecondaryArtifact(await DeliveredAsync(host, proposal));
@@ -86,6 +86,8 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
         var printed = (await AskAsync(Printed))["data"]!["printed"]!;
         Assert.InRange(DateTimeOffset.Parse(printed["at"]!.GetValue<string>(), CultureInfo.InvariantCulture), DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.True(Guid.TryParse(printed["id"]!.GetValue<string>(), out _));
+        Assert.InRange(DateOnly.ParseExact(printed["day"]!.GetValue<string>(), "yyyy-MM-dd", CultureInfo.InvariantCulture), DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)), DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)));
+        Assert.Matches("^[A-Za-z0-9]{24}$", printed["token"]!.GetValue<string>());
     }
 
     /// <summary>The APIExamples file of the ZIP archive, once every candidate is accepted.</summary>

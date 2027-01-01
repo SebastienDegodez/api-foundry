@@ -30,15 +30,21 @@ Feature: Résoudre les valeurs masquées et changeantes d'une API GraphQL
       | request.body.variables.claim.policyNumber      | dictionary policies.csv |
 
   @AC-01 @edge-case
-  Scenario: S59_Une valeur masquée que rien ne remplace est gardée, et signalée à compléter
+  Scenario Outline: S59_Une valeur masquée que rien ne remplace est gardée, et signalée à compléter
     Given claims-team a la graine 4211
     When le service « claims-graph » reçoit cet appel :
-      | requête                          | variables | data                              |
-      | { receipt(id: "1") { reason } } | {}        | {"receipt":{"reason":"[masked]"}} |
+      | requête     | variables | data   |
+      | { <appel> } | {}        | <data> |
     And Karim ouvre les candidats de « claims-graph 1.0.0 »
-    Then l'exemple « traffic-1 » répond 200 et {"data":{"receipt":{"reason":"[masked]"}}}
-    And la revue demande de compléter « response.body.data.receipt.reason »
+    Then l'exemple « traffic-1 » répond 200 et {"data":<data>}
+    And la revue demande de compléter « <valeur> »
     And la proposition ne dit rien de plus
+
+    Examples:
+      | appel                             | data                              | valeur                              |
+      | receipt(id: "1") { reason }       | {"receipt":{"reason":"[masked]"}} | response.body.data.receipt.reason   |
+      | receipt(holder: "***") { id }     | {"receipt":{"id":"1"}}            | request.body.variables.holder       |
+      | tagged(claim: {policyNumber: "***"}) | {"tagged":1}                   | request.body.variables.claim.policyNumber |
 
   @AC-01 @edge-case
   Scenario: S60_Sans graine, la valeur masquée est gardée et la proposition dit qu'il en manque une
@@ -70,6 +76,19 @@ Feature: Résoudre les valeurs masquées et changeantes d'une API GraphQL
       | QUERY receipt | traffic-1 | traffic   | 1      |
     And la revue dit qu'il manque l'exemple de MUTATION claim, de mêmes arguments qu'un autre
     And les contrôles de la livraison ne trouvent rien
+
+  @AC-01 @edge-case
+  Scenario: S66_Plusieurs exemples écartés d'une même opération ne sont dits qu'une fois
+    Given claims-team a la graine 4211
+    And le dictionnaire « numbers.csv » de claims-team donne « CLM-7 » pour « number »
+    When le service « claims-graph » répond à ces appels :
+      | requête                                  | statut | réponse                                                                            |
+      | { claim(number: "***") { number } }      | 200    | {"data":{"claim":{"number":"CLM-7"}}}                                              |
+      | { claim(number: "[masked]") { number } } | 200    | {"data":{"claim":null},"errors":[{"message":"Non","extensions":{"code":"A"}}]} |
+      | { claim(number: "[hidden]") { number } } | 200    | {"data":{"claim":null},"errors":[{"message":"Non","extensions":{"code":"B"}}]} |
+    And Karim ouvre les candidats de « claims-graph 1.0.0 »
+    Then l'exemple « traffic-1 » répond 200 et {"data":{"claim":{"number":"CLM-7"}}}
+    And la revue dit qu'il manque l'exemple de QUERY claim, de mêmes arguments qu'un autre
 
   @AC-02 @happy-path
   Scenario Outline: S62_Un champ qui change à chaque appel devient l'expression de Microcks

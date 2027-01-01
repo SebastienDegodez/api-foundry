@@ -173,6 +173,8 @@ public sealed class GraphQlChecksTest
     [InlineData("films: ['{{ now() }}']", "response")]
     [InlineData("films: {'{{ uuid() }}': 1}", "response")]
     [InlineData("films: '{{ uuid() }}'}, errors: [{message: '{{ uuid() }}'}], more: {a: 1", "response")]
+    [InlineData("films: 1}, '{{ uuid() }}': {a: 1", "response")]
+    [InlineData("films: 1}, extensions: , more: {a: 1", "")]
     public void Only_an_expression_foundry_writes_is_an_answer(string answer, string place) =>
         Assert.Equal(place.Length == 0 ? [] : [place], Details(FindingReason.NotAnsweredAsWritten, One("films", FilmsQuery, Films, answer)));
 

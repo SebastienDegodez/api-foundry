@@ -2,7 +2,7 @@
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S65_).
+// with their number (S1_…S66_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
