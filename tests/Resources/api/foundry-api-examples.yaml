@@ -3166,6 +3166,28 @@ operations:
           alsoAvailable:
             - llms.txt
             - context.md
+  # FR-204: only an agent a person connected proposes a change of a contract; the page of a person does not.
+  POST /api/portal/agents/contract-evolutions:
+    notAnAgent:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          api: acme-payments
+          reason: checkout has to refund the double debits
+          edits:
+            - before: "enum: [CUSTOMER_REQUEST, FRAUD]"
+              after: "enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "Foundry does not know which agent calls: the front of API Foundry MCP must ask it at each call. Tell an operator"
+          reason: AgentNotRecognised
+          parameters: []
   POST /api/portal/agents/contract-score:
     corrected:
       request:
