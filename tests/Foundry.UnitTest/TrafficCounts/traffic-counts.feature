@@ -120,3 +120,14 @@ Feature: Garder les comptes du trafic de recette au-delà d'un redémarrage
     And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-11 à 10:00
     When Inès ouvre l'espace d'équipe de payments-team le 2026-12-11 à 10:30
     Then elle voit pour refunds.create 9 appels
+
+  @forge-silent
+  Scenario: S9_Après une panne de la forge du dépôt, chaque appel reçu pendant la panne est compté une fois
+    Given payments-ledger 1.0, l'API de payments-team décrite par « ledger.yaml » dans son dépôt acme/payments-contracts, déclare « POST /refunds », et le flux « payments-ledger » porte son nom
+    And la forge du dépôt de payments-team ne répond pas du 2026-12-09 à 09:59 au 2026-12-09 à 10:30
+    And 4 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 09:50
+    And 2 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 09:50
+    And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:00
+    And 3 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:00
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 11:30
+    Then elle voit « POST /refunds » compté 9 fois pour acme-payments 2.3.0 et 5 fois pour payments-ledger 1.0
