@@ -209,6 +209,8 @@ describe('loadOverview', () => {
     id: 'b6f1d1c0', flow: 'payment-webhooks', proposedAt: '2026-12-09T10:00:00Z', operations: 3, state: 'pending' as const,
     decidedBy: null, decidedAt: null
   };
+  const evolution = { id: 'e1', api: 'acme-payments', version: '2.3.0', proposedAt: '2027-01-12T09:00:00Z', teamSpace: 'checkout-team', person: 'Karim', agent: 'claude-code',
+    reason: 'double debits', changes: [] };
   const notice = { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', noticedAt: '2026-12-09T11:05:00Z',
     operations: [{ operation: 'refunds.create', services: ['checkout-service'] }] };
   const opening = { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' as const };
@@ -226,15 +228,16 @@ describe('loadOverview', () => {
     proposedContract: async () => { throw new Error('not asked'); },
     acceptProposedContract: async () => { throw new Error('not asked'); },
     rejectProposedContract: async () => { throw new Error('not asked'); },
+    contractEvolutions: async () => ({ evolutions: [evolution] }),
     openProposals: async () => ({ pendingItems: 4 }),
     proposalCoverage: async () => { throw new Error('not asked'); },
     consumerNotices: async () => ({ notices: [notice] })
   };
 
-  it('reads the seven resources of the overview', async () => {
+  it('reads the eight resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], partnerDecisions: [masking, recette, opening], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
-      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], open: { pendingItems: 4 },
+      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], evolutions: [evolution], open: { pendingItems: 4 },
       notices: [notice]
     });
   });
@@ -244,8 +247,8 @@ describe('loadOverview', () => {
       throw new Error('down');
     };
     expect(await loadOverview({ ...answering, decisions: refusing, partnerDecisions: refusing, openProposals: refusing,
-      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, consumerNotices: refusing })).toEqual({
-      entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, open: null,
+      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, contractEvolutions: refusing, consumerNotices: refusing })).toEqual({
+      entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, evolutions: null, open: null,
       notices: null
     });
   });

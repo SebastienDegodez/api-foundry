@@ -11,10 +11,11 @@ const labels = {
   'ui.overview.examples.none': 'No example to review', 'ui.overview.examples.unread': 'The examples could not be read',
   'ui.overview.examples.ai': '{0}% by AI', 'ui.overview.waiting.nothing': 'Nothing to handle and no example to review',
   'ui.overview.contracts.one': '1 contract to decide', 'ui.overview.contracts.many': '{0} contracts to decide',
+  'ui.overview.evolutions.one': '1 change to read', 'ui.overview.evolutions.many': '{0} changes to read',
   'ui.overview.waiting.reading': 'Reading what is waiting'
 };
 const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
-const read = (examples: OpenProposals | null, contracts: number | null = 0) => ({ examples, contracts });
+const read = (examples: OpenProposals | null, contracts: number | null = 0, evolutions: number | null = 0) => ({ examples, contracts, evolutions });
 const clean: WaitingFindings = { reading: 'complete', audited: true, total: 0, levels: '', types: [] };
 const found: WaitingFindings = { ...clean, total: 13, levels: '7 errors · 6 warnings', types: [{ type: 'agents', name: 'Agents', count: 13 }] };
 
@@ -40,6 +41,12 @@ describe('what waits for the team', () => {
     expect(waitingOf(label, clean, read({}, 1))).toEqual({ title: 'No finding to handle', action: null, notes: ['No example to review', '1 contract to decide'] });
     expect(waitingOf(label, found, read({}, 2)).notes).toEqual(['No example to review', '2 contracts to decide']);
     expect(waitingOf(label, clean, read({}, null))).toEqual({ title: 'No finding to handle', action: null, notes: ['No example to review'] });
+  });
+
+  it('counts the changes of contracts agents propose, and leaves their zone to say they could not be read (#550)', () => {
+    expect(waitingOf(label, clean, read({}, 0, 1))).toEqual({ title: 'No finding to handle', action: null, notes: ['No example to review', '1 change to read'] });
+    expect(waitingOf(label, found, read({}, 2, 3)).notes).toEqual(['No example to review', '2 contracts to decide', '3 changes to read']);
+    expect(waitingOf(label, clean, read({}, 0, null))).toEqual({ title: 'No finding to handle', action: null, notes: ['No example to review'] });
   });
 
   it('is never said to be nothing before everything is read', () => {

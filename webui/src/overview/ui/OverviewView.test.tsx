@@ -18,6 +18,7 @@ const viewModel: OverviewViewModel = {
   noDelivery: false,
   deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]', reading: null, stale: null },
   proposedContracts: null,
+  contractEvolutions: null,
   consumerNotices: null,
   log: [{ key: 0, who: 'Ada', what: 'accepted getOrder', when: 'GET /orders · 10:00' }],
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },
@@ -97,8 +98,9 @@ describe('OverviewView', () => {
       return main;
     };
     expect(names({ ...viewModel, operationCoverage: null, techniqueCoverage: null })).toEqual(['waiting-title', 'delivered-examples-title', 'deliveries-title', 'log-title']);
-    expect(names({ ...viewModel, proposedContracts: pendingContract, consumerNotices: { intro: '', rows: [], unavailable: 'Not read this time.' } })).toEqual([
-      'waiting-title', 'proposed-contracts-title', 'consumer-notices-title', 'operations-coverage-title', 'delivered-examples-title', 'coverage-title', 'deliveries-title', 'log-title']);
+    expect(names({ ...viewModel, proposedContracts: pendingContract,
+      contractEvolutions: { title: 'Agents', intro: '', rows: [], unavailable: 'Not read this time.' }, consumerNotices: { intro: '', rows: [], unavailable: 'Not read this time.' } })).toEqual([
+      'waiting-title', 'contract-evolutions-title', 'proposed-contracts-title', 'consumer-notices-title', 'operations-coverage-title', 'delivered-examples-title', 'coverage-title', 'deliveries-title', 'log-title']);
   });
 
   it('writes an opening of an API to a partner company as a line of the decision log (FR-601)', () => {

@@ -128,6 +128,22 @@ describe('useOverviewViewModel', () => {
     await waitFor(() => expect(busy.result.current.waiting.notes).toContain('1 to decide'));
   });
 
+  it('shows the changes of contracts agents propose, only when there are some or when they could not be read (#550)', async () => {
+    const evolution = { id: 'e1', api: 'acme-payments', version: '2.3.0', proposedAt: '2027-01-12T09:00:00Z', teamSpace: 'checkout-team', person: 'Karim',
+      agent: 'claude-code', reason: 'double debits', changes: [] };
+    const said = { 'ui.overview.contractEvolutions': 'Changes agents propose', 'ui.overview.contractEvolutions.intro': 'Nothing changed yet.',
+      'ui.overview.contractEvolutions.unavailable': 'Not read this time.', 'ui.overview.evolutions.one': '1 change to read' };
+    const findings = { ...NO_FINDINGS_READ, reading: 'complete' as const, audited: true };
+    const [some, none, down] = [fakeFoundryApi({ contractEvolutions: async () => ({ evolutions: [evolution] }) }), fakeFoundryApi(),
+      fakeFoundryApi({ contractEvolutions: async () => { throw new Error('down'); } })];
+    const [one, free, unread] = [some, none, down].map(api => renderHook(() => useOverview({ api, labels: said, language: 'en', findings })));
+    await waitFor(() => expect(one!.result.current.contractEvolutions?.rows.map(row => row.reason)).toEqual(['double debits']));
+    expect(one!.result.current.contractEvolutions).toMatchObject({ title: 'Changes agents propose', intro: 'Nothing changed yet.', unavailable: null });
+    expect(one!.result.current.waiting.notes).toContain('1 change to read');
+    await waitFor(() => expect(free!.result.current.contractEvolutions).toBeNull());
+    await waitFor(() => expect(unread!.result.current.contractEvolutions).toMatchObject({ rows: [], unavailable: 'Not read this time.' }));
+  });
+
   it('shows empty states, never an invented figure, when nothing answers', async () => {
     const down = async () => {
       throw new Error('down');
