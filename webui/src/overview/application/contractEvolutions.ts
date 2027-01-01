@@ -18,20 +18,23 @@ export type EvolutionRow = {
   changes: { key: number; from: string; lines: { key: number; kind: string; text: string }[] }[];
 };
 
+// Another team writes these texts: a character that shows nothing, or that turns the direction of reading, shows as its code.
+const visible = (text: string) => text.replace(/\p{Cf}/gu, hidden => `[U+${hidden.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`);
+
 export function evolutionRows(label: Label, evolutions: ContractEvolution[]): EvolutionRow[] {
   return evolutions.map(evolution => ({
     key: evolution.id,
     api: `${evolution.api} ${evolution.version}`,
     by: label('ui.overview.contractEvolutions.by', evolution.person, evolution.teamSpace, evolution.agent),
     proposed: proposedOn(label, evolution),
-    reason: evolution.reason,
+    reason: visible(evolution.reason),
     read: evolution.changes.length === 1
       ? label('ui.overview.contractEvolutions.read.one')
       : label('ui.overview.contractEvolutions.read.many', evolution.changes.length),
     changes: evolution.changes.map((change, key) => ({
       key,
       from: label('ui.overview.contractEvolutions.fromLine', change.line),
-      lines: change.lines.map((line, at) => ({ key: at, kind: diffKind(line), text: diffLine(line) }))
+      lines: change.lines.map((line, at) => ({ key: at, kind: diffKind(line), text: visible(diffLine(line)) }))
     }))
   }));
 }

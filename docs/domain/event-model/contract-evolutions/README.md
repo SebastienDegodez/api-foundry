@@ -91,6 +91,7 @@ Rules:
 
 - **The owner team alone.** The team space that proposes does not read it here, and no agent reads this list.
 - **In its place.** Each change shows the three lines before and after it, and the number of its first line. In a contract written on one very long line, the passage stands alone.
+- **As it is.** A character that shows nothing, or that turns the direction of reading, is written as its code: the change reads as it would be made.
 - **The API decides.** An API that changes hands takes its proposals to its new team.
 
 ## Traceability
