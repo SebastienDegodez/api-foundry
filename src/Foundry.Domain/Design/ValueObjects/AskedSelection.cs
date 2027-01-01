@@ -1,0 +1,37 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Design;
+
+/// <summary>What a query selects at one place of its answer: fields, and fragments that hold for some types alone. Nothing where the answer is a scalar.</summary>
+public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<AskedFragment> Fragments)
+{
+    internal bool IsEmpty() => Fields.Count == 0 && Fragments.Count == 0;
+
+    /// <summary>Whether the schema allows all of it on that type, whatever is answered: a server refuses the query otherwise. A
+    /// fragment on a type it does not have holds for no object, and is left aside.</summary>
+    internal bool Fits(string type, AnswerTypes types) => Fields.All(field => field.Fits(types.OfField(type, field.Name()), types))
+        && Fragments.All(fragment => !types.IsObject(fragment.On ?? type) || fragment.Within.Fits(fragment.On ?? type, types));
+
+    /// <summary>What reading one object may cost: the fields and the fragments written in it at any depth, a fragment once per fragment it is within.</summary>
+    internal int Size(int depth = 1) => Fields.Sum(field => 1 + field.Within.Size()) + Fragments.Sum(fragment => depth + fragment.Within.Size(depth + 1));
+
+    /// <summary>The fields asked of an object of that type, its fragments unfolded: one per name in the answer, as the server merges them.</summary>
+    internal IEnumerable<SelectedField> Of(string type, AnswerTypes types) => Unfolded(fragment => types.Holds(fragment.On, type))
+        .GroupBy(field => field.Field.Alias)
+        .Select(same => new SelectedField(same.First().Field, new AskedSelection([.. same.SelectMany(field => field.Within.Fields)], [.. same.SelectMany(field => field.Within.Fragments)])));
+
+    /// <summary>
+    /// The fields of an object of that type an example gives, one per name of the schema: the one asked without arguments first, as the query
+    /// of an example gives none; the type of the object when nothing else is left to ask.
+    /// </summary>
+    internal IReadOnlyList<SelectedField> Kept(string type, AnswerTypes types)
+    {
+        var kept = Of(type, types).GroupBy(field => field.Name()).Select(same => same.OrderBy(field => field.Field.Called.Arguments.Count).First()).ToList();
+        return kept.TrueForAll(field => field.TakesArguments()) ? [.. kept, SelectedField.TypeName] : kept;
+    }
+
+    /// <summary>The names the answer may give the type of an object under.</summary>
+    internal IEnumerable<string> TypeNames() => Unfolded(_ => true).Where(field => field.Name() == AnswerTypes.TypeName).Select(field => field.Field.Alias);
+
+    private IEnumerable<SelectedField> Unfolded(Func<AskedFragment, bool> holds) => Fields.Concat(Fragments.Where(holds).SelectMany(fragment => fragment.Within.Unfolded(holds)));
+}

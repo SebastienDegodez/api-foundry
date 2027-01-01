@@ -1,8 +1,8 @@
-// Bindings of graphql-traffic.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
+// Bindings of graphql-traffic.feature and graphql-call-writings.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S19_).
+// with their number (S1_…S33_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -135,6 +135,9 @@ public sealed class GraphQlTrafficSteps
     [When("^le service « ([^»]+) » reçoit une lecture « (GET [^»]+) »$")]
     public void TheServiceReceivesARead(string service, string request) => traffic.Receive(Claims, 1, service, request, (200, string.Empty, """{"number":"CLM-2026-0001"}"""));
 
+    [When("^le service « ([^»]+) » reçoit la lecture « (GET [^»]+) » et répond (.+)$")]
+    public void TheServiceReceivesAQueryInTheAddress(string service, string request, string answered) => traffic.Receive(Claims, 1, service, request, (200, string.Empty, answered));
+
     [When(@"^le service « ([^»]+) » reçoit le corps (.+) et répond (\d+) et (.+)$")]
     public void TheServiceReceivesTheBody(string service, string sent, int status, string answered) => Receive(Claims, service, status, Body(sent), Body(answered));
 
@@ -190,6 +193,9 @@ public sealed class GraphQlTrafficSteps
 
     [Then("^la revue demande de compléter « ([^»]+) »$")]
     public Task TheValueIsToComplete(string path) => TheOnlyNoteIs(path, "MaskedValueToComplete");
+
+    [Then("^la revue dit « ([^»]+) » laissé de côté, car demandé avec des arguments$")]
+    public Task TheFieldIsLeftOut(string path) => TheOnlyNoteIs(path, "FieldWithArgumentsLeftOut");
 
     private async Task TheOnlyNoteIs(string path, string reason) =>
         Assert.Equal([(path, reason)], Assert.Single((await ReviewAsync()).Items).Notes.Select(note => (note.Path, note.Reason)));

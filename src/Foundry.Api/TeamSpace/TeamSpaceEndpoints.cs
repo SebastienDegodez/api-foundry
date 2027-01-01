@@ -44,7 +44,7 @@ internal static class TeamSpaceEndpoints
         // The domain refuses an absent repository or delivery with the text "null".
         var contracts = new ContractSource(new RepositoryName(SetupChoices.ForgeNamed(chosen.Forge), chosen.Repository!), new ContractFilePattern(chosen.ContractFiles));
         var delivery = new DeliveryPlan(DeliveryChannel.Named(chosen.Delivery!),
-            chosen.Microcks is { } microcks ? MicrocksLink.Of(microcks.Url!, microcks.ServiceAccount!) : null);
+            chosen.Microcks is { } microcks ? MicrocksLink.Of(microcks.Address!, microcks.ServiceAccount!) : null);
         return new SetUpTeamSpaceCommand(teamSpace, new SetupAuthor(context.User.Identity?.Name), new TeamSetup(contracts, delivery));
     }
 

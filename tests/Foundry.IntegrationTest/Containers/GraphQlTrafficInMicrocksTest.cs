@@ -19,10 +19,13 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
     private const string Name = "claims-graph-traffic";
     private const string Schema = """
         # microcksId: claims-graph-traffic : 1.0.0
-        type Query { claim(number: String): Claim }
+        type Query { claim(number: String): Claim party(id: ID): Party }
         type Mutation { declareClaim(policy: String): Claim! }
         type Claim { number: String! status: String! amount: Float policy: Policy }
         type Policy { number: String! holder: String }
+        interface Party { name: String! }
+        type Person implements Party { name: String! birthYear: Int }
+        type Company implements Party { name: String! siret: String }
         """;
 
     private static readonly (string Sent, string Answered)[] Calls =
@@ -31,6 +34,10 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
             """{"data":{"claim":{"number":"CLM-2026-0001","amount":120.5,"policy":{"holder":"Ana \"Zoé\""}}}}"""),
         ("""{"query":"mutation($p: String) { declareClaim(policy: $p) { number status } }","variables":{"p":"POL-1"}}""",
             """{"data":{"declareClaim":{"number":"CLM-2026-0002","status":"DECLARED"}}}"""),
+        ("""{"query":"{ claim(number: \"CLM-2026-0003\") { ...F } } fragment F on Claim { number status }"}""",
+            """{"data":{"claim":{"number":"CLM-2026-0003","status":"DECIDED"}}}"""),
+        ("""{"query":"query($i: ID = \"9\") { party(id: $i) { __typename ...P } } fragment P on Company { name siret }","variables":{"i":"9"}}""",
+            """{"data":{"party":{"__typename":"Company","name":"ACME","siret":"S-1"}}}"""),
     ];
 
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("foundry-graphql-traffic-");
@@ -53,7 +60,7 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
         infrastructure.Microcks.ImportAsSecondaryArtifact(await DeliveredAsync(host, proposal));
 
         var api = listed.GetProperty("apis").EnumerateArray().Single(api => api.GetProperty("apiName").GetString() == Name);
-        Assert.Equal((2, 2, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("changeable").GetBoolean()));
+        Assert.Equal((4, 3, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("changeable").GetBoolean()));
         Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
         foreach (var (sent, answered) in Calls)
         {

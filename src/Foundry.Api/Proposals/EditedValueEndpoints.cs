@@ -24,13 +24,17 @@ internal static class EditedValueEndpoints
             var item = new ReviewItemKey(new OperationKey(edited!.Operation!), new ItemName(edited.ItemName!));
             var query = new ValidateEditedValueQuery(new ProposalId(id), caller.Of(context), item, new ValueEdit(edited.Path!, edited.Value!));
             return ConformanceView.Of(await validate.HandleAsync(query, cancellation), RequestLanguage.Of(context.Request));
-        });
+        }).WithMetadata(new LongText("value", EditedValueInput.Longest));
         return api;
     }
 }
 
 /// <summary>The value a person is typing as JSON (E5.5): the item, by its operation and name, the path of the value and the value typed so far.</summary>
-internal sealed record EditedValueInput(string? Operation, string? ItemName, string? Path, string? Value);
+internal sealed record EditedValueInput(string? Operation, string? ItemName, string? Path, string? Value)
+{
+    /// <summary>The most characters of a value: those of the longest body a person tries (<see cref="Foundry.Domain.Catalogue.TrialChanges"/>).</summary>
+    public const int Longest = 256 * 1024;
+}
 
 /// <summary>
 /// What the contract says of an edited value, as JSON (E5.5): whether it conforms and each broken constraint with its reason

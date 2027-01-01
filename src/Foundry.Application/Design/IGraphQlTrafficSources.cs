@@ -19,6 +19,6 @@ public interface IGraphQlTrafficSources
     /// <summary>The GraphQL API this document describes; none when it describes another kind of API, or when Foundry cannot read it.</summary>
     ValueTask<GraphQlContract?> ReadAsync(ContractDocument document, CancellationToken cancellationToken);
 
-    /// <summary>What the text of a query asks; none for a text Foundry does not read. Never a failure: the text is untrusted.</summary>
-    AskedGraphQl? Asked(string query);
+    /// <summary>What a query asks once its variables are given; none for a text Foundry does not read. Never a failure: the text is untrusted.</summary>
+    AskedGraphQl? Asked(SentGraphQl sent);
 }

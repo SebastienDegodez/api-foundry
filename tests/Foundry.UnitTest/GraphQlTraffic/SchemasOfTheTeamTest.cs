@@ -26,22 +26,6 @@ public sealed class SchemasOfTheTeamTest
         Assert.Equal(["payments-graph"], microcks.Read);
     }
 
-    [Theory]
-    [InlineData(8, true)]
-    [InlineData(100_000, false)]
-    public void An_answer_that_nests_its_lists_without_end_is_kept_as_it_is(int lists, bool followed)
-    {
-        var (opened, closed) = (new string('[', lists), new string(']', lists));
-        var kept = new AskedFields([new AnswerField("number", new AskedFields([]))]).Of(new ExampleValue(opened + "{\"number\":1,\"other\":2}" + closed));
-
-        Assert.Equal(opened + (followed ? "{\"number\":1}" : "{\"number\":1,\"other\":2}") + closed, kept.Json);
-    }
-
-    [Fact]
-    public void A_scalar_answered_as_an_object_is_kept_whole() =>
-        Assert.Equal("{\"details\":{\"photos\":[1]}}",
-            new AskedFields([new AnswerField("details", new AskedFields([]))]).Of(new ExampleValue("{\"details\":{\"photos\":[1]}}")).Json);
-
     private static OwnedApi Served(string name, TeamSpaceId team, ImportedApiProtocol protocol = ImportedApiProtocol.GraphQl) =>
         OwnedApi.Of(new ImportedApi(ApiIdentity.Of(name, "1.0"), [new RepositoryName(Forge.GitHub, "acme/" + name)], []) { Protocol = protocol },
             _ => ApiOwner.Of([team]), AssignedApis.None);
@@ -61,6 +45,6 @@ public sealed class SchemasOfTheTeamTest
 
         public ValueTask<GraphQlContract?> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => new((GraphQlContract?)null);
 
-        public AskedGraphQl? Asked(string query) => null;
+        public AskedGraphQl? Asked(SentGraphQl sent) => null;
     }
 }

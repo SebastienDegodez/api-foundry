@@ -504,6 +504,7 @@ internal static class Refusals
         // Team settings and folder.
         TeamSpaceConfiguredInRepositoryException => (409, TeamSpaceConfiguredInRepositoryException.Reason, []),
         DeliveryChannelNotSupportedException refusal => (400, DeliveryChannelNotSupportedException.Reason, [refusal.Value]),
+        ReceivedTooLongException tooLong => (400, tooLong.Message, [tooLong.Place, tooLong.Most]),
         MicrocksAddressInvalidException => (400, MicrocksAddressInvalidException.Reason, []),
         SeedMissingException refusal => (422, SeedMissingException.Reason, [refusal.File, refusal.Key]),
         PullRequestLanguageNotSupportedException refusal => (422, PullRequestLanguageNotSupportedException.Reason, [refusal.Language]),

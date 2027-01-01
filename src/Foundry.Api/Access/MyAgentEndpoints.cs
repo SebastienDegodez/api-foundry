@@ -23,6 +23,9 @@ namespace Foundry.Api.Access;
 /// </summary>
 internal static class MyAgentEndpoints
 {
+    /// <summary>The most characters of a request of sign-in, which carries the addresses and the state of the agent.</summary>
+    private const int LongestSignIn = 8_000;
+
     /// <summary>What a request of sign-in must hold to come back to the gateway.</summary>
     private static readonly string[] Required = ["client_id", "redirect_uri", "state"];
 
@@ -51,7 +54,7 @@ internal static class MyAgentEndpoints
             await refuse.HandleAsync(new RefuseAgentCommand(NewId(), ClientOf(body?.Client)), lifetime.ApplicationStopping);
             return TypedResults.NoContent();
         });
-        mine.MapGet("/sign-in", SignInAsync);
+        mine.MapGet("/sign-in", SignInAsync).WithMetadata(new LongText("request", LongestSignIn));
         Unkept(api.MapAdministration()).MapGet("/agents", async (Paging paging, ListInstanceAgentsUseCase list, CancellationToken cancellationToken) =>
             ConnectedAgentsPageView.Of(await list.HandleAsync(cancellationToken), paging));
         MapConnected(Unkept(api.MapGroup("/agents/{id}")));

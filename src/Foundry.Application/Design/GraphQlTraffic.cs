@@ -14,7 +14,7 @@ internal sealed record GraphQlTraffic(IReadOnlyList<GraphQlTraffic.Api> Apis, Co
     /// <summary>
     /// The candidates of each API whose flows hold calls of GraphQL (E2.3); the calls of a HAR file, which name no service, reach none.
     /// </summary>
-    internal IEnumerable<ApiTrafficCandidates> Candidates(IReadOnlyList<ObservedExchange> exchanges, Func<string, AskedGraphQl?> asked)
+    internal IEnumerable<ApiTrafficCandidates> Candidates(IReadOnlyList<ObservedExchange> exchanges, Func<SentGraphQl, AskedGraphQl?> asked)
     {
         var binder = new FlowBinder(Table);
         var bound = exchanges.ToLookup(exchange => binder.Of(exchange)?.Api);
@@ -22,11 +22,11 @@ internal sealed record GraphQlTraffic(IReadOnlyList<GraphQlTraffic.Api> Apis, Co
             .Where(candidates => candidates.Cases.Stream().Any());
     }
 
-    private static IEnumerable<ObservedGraphQl> Calls(IEnumerable<ObservedExchange> exchanges, Func<string, AskedGraphQl?> asked) =>
+    private static IEnumerable<ObservedGraphQl> Calls(IEnumerable<ObservedExchange> exchanges, Func<SentGraphQl, AskedGraphQl?> asked) =>
         from exchange in exchanges
         let request = GraphQlRequest.Of(TrafficCalls.Call(exchange))
         where request is not null
-        let query = asked(request.Query)
+        let query = asked(request.Sent)
         where query is not null
         select new ObservedGraphQl(query, request);
 
