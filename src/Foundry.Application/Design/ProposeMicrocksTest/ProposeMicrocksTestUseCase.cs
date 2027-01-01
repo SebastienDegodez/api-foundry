@@ -28,8 +28,9 @@ public sealed class ProposeMicrocksTestUseCase(ITrafficDesignSources sources, IM
             throw new DivergenceNotFoundException(operation);
         }
 
-        var held = observed.Read.Hidden.Contains(api.Name) ? null : await services.ServiceOfAsync(api, cancellationToken);
-        var service = held ?? throw new MicrocksServiceNotFoundException(api.DisplayName());
+        // Asked for a hidden name too: a Microcks that does not answer would otherwise tell it from another name.
+        var held = await services.ServiceOfAsync(api, cancellationToken);
+        var service = observed.Read.Hidden.Contains(api.Name) || held is null ? throw new MicrocksServiceNotFoundException(api.DisplayName()) : held;
         return new MicrocksTestProposalViewModel(
             api.Name.Value, api.Version.Value, operation, service.Identifier, service.TestLauncher.ToString(), false);
     }
