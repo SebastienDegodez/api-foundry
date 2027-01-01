@@ -41,45 +41,31 @@ public sealed class TrafficCountsPassesTest
         Assert.Equal(1, foundry.Volume.Saves);
     }
 
-    // Microcks may answer one read of a pass and not the other: whichever is missing, the calls it alone could bind wait.
+    // Microcks may answer one read of a pass and not the other: whichever is missing, its last reading stands for it.
     [Theory]
+    [InlineData("Every")]
     [InlineData("Contracts")]
     [InlineData("Labels")]
-    public async Task A_pass_that_misses_the_contracts_or_the_labels_of_Microcks_leaves_the_calls_it_cannot_bind_to_the_next(string unanswered)
-    {
-        var foundry = Counting();
-        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(25), Enum.Parse<CountingFoundry.MicrocksReads>(unanswered));
-        await foundry.Start(Started);
-        await foundry.ReceiveRefunds(Started.AddMinutes(17), 3, Refund);
-
-        await foundry.AdvanceTo(Started.AddMinutes(20));
-        Assert.Null((await foundry.RefundsShown()).Calls);
-        await foundry.AdvanceTo(Started.AddMinutes(30));
-
-        Assert.Equal(3, (await foundry.RefundsShown()).Calls);
-    }
-
-    // Of the calls received at one moment, those of a flow bound to none wait and no other.
-    [Fact]
-    public async Task While_Microcks_does_not_answer_the_calls_of_the_repository_contracts_are_counted_at_once()
+    public async Task A_pass_Microcks_does_not_answer_counts_from_what_was_read_last(string unanswered)
     {
         var foundry = Counting();
         foundry.CommitLedger();
-        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(25));
+        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(35), Enum.Parse<CountingFoundry.MicrocksReads>(unanswered));
         await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 3, Refund);
         await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
 
         await foundry.AdvanceTo(Started.AddMinutes(20));
-        Assert.Equal(2, (await foundry.RefundsShown(Ledger)).Calls);
+        Assert.Equal((3, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+        await foundry.ReceiveRefunds(Started.AddMinutes(27), 1, Refund);
         await foundry.AdvanceTo(Started.AddMinutes(50));
 
-        Assert.Equal((3, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+        Assert.Equal((4, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
     }
 
-    // A HAR file names no flow: its calls reach every API their path matches, those of Microcks once it answers.
+    // A HAR file names no flow: its calls reach every API their path matches, those of Microcks as it was read last.
     [Fact]
-    public async Task The_calls_of_a_HAR_file_are_counted_once_for_each_API_though_Microcks_answers_later()
+    public async Task The_calls_of_a_HAR_file_are_counted_once_for_each_API_though_Microcks_does_not_answer()
     {
         var foundry = Counting();
         foundry.CommitLedger();
@@ -88,34 +74,15 @@ public sealed class TrafficCountsPassesTest
         await foundry.Import(Started.AddMinutes(17), PaymentsTeam, [new("POST", "/refunds", 201, Refund, string.Empty)]);
 
         await foundry.AdvanceTo(Started.AddMinutes(20));
-        Assert.Equal(1, (await foundry.RefundsShown(Ledger)).Calls);
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
         await foundry.AdvanceTo(Started.AddMinutes(60));
 
         Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
     }
 
-    // The repository answers the first pass of the silence and not the second.
+    // By its name alone the flow would be payments-ledger's; the labels read last bind it to acme-payments.
     [Fact]
-    public async Task A_call_that_waits_is_not_counted_again_for_an_API_that_was_out_of_reach_meanwhile()
-    {
-        var foundry = Counting();
-        foundry.CommitLedger();
-        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(35));
-        await foundry.Start(Started);
-        await foundry.Import(Started.AddMinutes(17), PaymentsTeam, [new("POST", "/refunds", 201, Refund, string.Empty)]);
-
-        await foundry.AdvanceTo(Started.AddMinutes(20));
-        foundry.DeleteLedger();
-        await foundry.AdvanceTo(Started.AddMinutes(30));
-        foundry.CommitLedger();
-        await foundry.AdvanceTo(Started.AddMinutes(40));
-
-        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
-    }
-
-    // Without its labels, payments-ledger is bound by its name; with them, its flow is bound to acme-payments.
-    [Fact]
-    public async Task A_call_counted_for_an_API_is_not_counted_for_another_the_labels_bind_it_to_later()
+    public async Task While_Microcks_does_not_answer_a_flow_stays_bound_by_the_labels_read_last()
     {
         var foundry = Counting(AcmePayments.Identity, Ledger);
         foundry.Label(Ledger, "foundry-service-version=9");
@@ -126,7 +93,21 @@ public sealed class TrafficCountsPassesTest
 
         await foundry.AdvanceTo(Started.AddMinutes(40));
 
-        Assert.Equal((null, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+        Assert.Equal((2, null), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task A_Microcks_that_never_answered_leaves_the_calls_of_the_repository_contracts_counted()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceMicrocks(Started, Started.AddMinutes(25));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        Assert.Equal(2, (await foundry.RefundsShown(Ledger)).Calls);
     }
 
     [Fact]
@@ -143,48 +124,30 @@ public sealed class TrafficCountsPassesTest
     }
 
     [Fact]
-    public async Task A_call_that_waits_is_counted_by_the_pass_that_follows_one_whose_counts_were_not_written()
+    public async Task A_pass_whose_counts_were_not_written_is_done_again_by_the_next()
     {
         var foundry = Counting();
-        foundry.CommitLedger();
-        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddMinutes(35));
         await foundry.Start(Started);
-        await foundry.Import(Started.AddMinutes(17), PaymentsTeam, [new("POST", "/refunds", 201, Refund, string.Empty)]);
+        await foundry.ReceiveRefunds(Started.AddMinutes(17), 3, Refund);
 
         foundry.Volume.FailsNext = true;
         await Assert.ThrowsAsync<IOException>(() => foundry.AdvanceTo(Started.AddMinutes(20)));
         await foundry.AdvanceTo(Started.AddMinutes(40));
 
-        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+        Assert.Equal(3, (await foundry.RefundsShown()).Calls);
     }
 
     [Fact]
-    public async Task Calls_that_go_on_waiting_write_nothing_more()
-    {
-        var foundry = Counting();
-        foundry.SilenceMicrocks(Started.AddMinutes(15), Started.AddHours(2));
-        await foundry.Start(Started);
-        await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, Refund);
-
-        await foundry.AdvanceTo(Started.AddHours(1));
-
-        Assert.Equal(1, foundry.Volume.Saves);
-    }
-
-    // No Microcks will ever tell more: a pass is final, as when Microcks answers.
-    [Fact]
-    public async Task Without_a_Microcks_configured_no_call_waits()
+    public async Task Without_a_Microcks_configured_the_calls_of_the_repository_contracts_are_counted()
     {
         var foundry = new CountingFoundry(withMicrocks: false);
+        foundry.CommitLedger();
         await foundry.Start(Started);
         await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+
         await foundry.AdvanceTo(Started.AddMinutes(20));
 
-        foundry.CommitLedger();
-        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(27), 1, Refund);
-        await foundry.AdvanceTo(Started.AddMinutes(30));
-
-        Assert.Equal(1, (await foundry.RefundsShown(Ledger)).Calls);
+        Assert.Equal(2, (await foundry.RefundsShown(Ledger)).Calls);
     }
 
     [Fact]
