@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -181,6 +182,7 @@ internal static partial class FoundrySecurity
         app.Use(McpAgents.BoundAsync);
         app.Use(WriteLimit.PassAsync);
         app.Use(PersonalTokenRoutes.RequireAsync);
+        app.Use(ReceivedSizes.HoldAsync);
         app.Use(RepeatableCalls.PassAsync);
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {

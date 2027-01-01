@@ -27,6 +27,9 @@ internal static class ContractScoreEndpoints
     /// <summary>The largest contract scored before its import, a 10 MB request body as an uploaded contract: past it the request is 413.</summary>
     private const long LargestContract = 10 * 1024 * 1024;
 
+    /// <summary>The most characters of a contract an agent submits: what a body of that size carries, as JSON writes it.</summary>
+    private const int LongestContract = 10_000_000;
+
     public static RouteGroupBuilder MapContractScore(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/score", async (string name, ReadContractScoreUseCase read, CancellationToken cancellationToken) =>
@@ -52,7 +55,7 @@ internal static class ContractScoreEndpoints
                     RequestLanguage.Of(request)));
         api.MapPost("/portal/agents/contract-score", async (AgentContractBody? given, HttpRequest request, AppraiseContractUseCase appraise, ContractAppraisals appraisals, CancellationToken cancellationToken) =>
                 AgentContractAppraisalView.Of(await appraisals.OfAsync(appraise, new AppraiseContractQuery(given?.Contract ?? string.Empty), cancellationToken), RequestLanguage.Of(request)))
-            .WithMetadata(new RequestSizeLimitAttribute(LargestContract));
+            .WithMetadata(new RequestSizeLimitAttribute(LargestContract), new LongText("contract", LongestContract));
         return api;
     }
 }

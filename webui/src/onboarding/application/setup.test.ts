@@ -16,7 +16,7 @@ describe('the first launch', () => {
       microcksUrl: ' https://microcks.preprod.local', serviceAccount: 'foundry-reader ' };
     expect(setupChoices({ ...chosen, microcks: 'connected' })).toEqual({ forge: 'github', repository: 'payments/order-api',
       contractFiles: '**/openapi.yaml', delivery: 'zip',
-      microcks: { url: 'https://microcks.preprod.local', serviceAccount: 'foundry-reader' } });
+      microcks: { address: 'https://microcks.preprod.local', serviceAccount: 'foundry-reader' } });
     expect(setupChoices({ ...chosen, microcks: 'skipped' }).microcks).toBeNull();
     expect(setupChoices({ ...chosen, microcks: 'undecided' }).microcks).toBeNull();
     expect(setupChoices({ ...chosen, forge: 'azure-devops' }).forge).toBe('azure-devops');

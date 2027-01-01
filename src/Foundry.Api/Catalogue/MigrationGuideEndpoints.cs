@@ -33,7 +33,7 @@ internal static class MigrationGuideEndpoints
         {
             await accept.HandleAsync(new AcceptMigrationGuideCommand(new ApiName(name), new MigrationGuideId(guide), ExplanationOf(acceptance)), lifetime.ApplicationStopping);
             return await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name)), context.RequestAborted);
-        });
+        }).WithMetadata(new LongText("explanation", LongestExplanation));
         guides.MapPost("/{guide}/reject", async (string name, string guide, HttpContext context,
             RejectMigrationGuideUseCase reject, ReviewMigrationGuidesUseCase review, IHostApplicationLifetime lifetime) =>
         {
@@ -43,9 +43,9 @@ internal static class MigrationGuideEndpoints
         return api;
     }
 
-    /// <summary>The explanation accepted, trimmed: refused when missing, blank or longer than the guide keeps.</summary>
+    /// <summary>The explanation accepted, trimmed: refused when missing, or blank.</summary>
     private static GuideExplanation ExplanationOf(MigrationGuideAcceptance? acceptance) =>
-        acceptance?.Explanation?.Trim() is { Length: > 0 and <= LongestExplanation } text
+        acceptance?.Explanation?.Trim() is { Length: > 0 } text
             ? new GuideExplanation(text)
             : throw new MalformedRequestException("explanation");
 }

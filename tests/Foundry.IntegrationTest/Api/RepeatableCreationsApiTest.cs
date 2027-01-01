@@ -87,7 +87,7 @@ public sealed class RepeatableCreationsApiTest : IDisposable
 
         var refused = await SendAsync(host, Upload(Proposals.Contract), new string('k', IdempotencyKey.Longest + 1));
 
-        Assert.Equal((HttpStatusCode.BadRequest, MalformedRequestException.Reason), (refused.Status, Reason(refused)));
+        Assert.Equal((HttpStatusCode.BadRequest, "TextTooLong"), (refused.Status, Reason(refused)));
         Assert.Contains(RepeatableCreation.Header, refused.Body, StringComparison.Ordinal);
         Assert.Equal(0, await OpenAsync(host));
     }

@@ -39,8 +39,8 @@ internal sealed record SetupChoices(string? Forge, string? Repository, string? C
     public static Forge ForgeNamed(string? forge) => string.IsNullOrWhiteSpace(forge) ? Domain.SharedKernel.Forge.GitHub : Domain.SharedKernel.Forge.Named(forge);
 }
 
-/// <summary>The Microcks connected at the first launch: its URL and service account.</summary>
-internal sealed record MicrocksChoice(string? Url, string? ServiceAccount);
+/// <summary>The Microcks connected at the first launch: its address, kept and never called, and its service account.</summary>
+internal sealed record MicrocksChoice(string? Address, string? ServiceAccount);
 
 /// <summary>A dictionary's edited text and, to open its pull request, the repository and base branch on their forge (<c>github</c> unless named).</summary>
 internal sealed record DictionaryInput(string? Text, string? Forge, string? Repository, string? Base);
