@@ -32,6 +32,7 @@ public sealed partial class TrafficCountsSteps
     private const string NotReported = "not-reported";
 
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private static readonly ApiIdentity Ledger = ApiIdentity.Of("payments-ledger", "1.0");
 
     private readonly CountingFoundry foundry = new();
 
@@ -90,6 +91,19 @@ public sealed partial class TrafficCountsSteps
             At(day, time), PaymentsTeam, flow,
             Enumerable.Repeat(new ServerCall(operation[..space], operation[(space + 1)..], 200, string.Empty, string.Empty), calls));
     }
+
+    [Given(@"^payments-ledger 1\.0, l'API de payments-team décrite par « ([^»]+) » dans son dépôt (acme/payments-contracts), déclare « ([^»]+) », et le flux « payments-ledger » porte son nom$")]
+    public void PaymentsLedgerOfTheRepository(string path, string repository, string operation) =>
+        foundry.CommitApi(
+            AcmePayments.Contract(Ledger, new OperationKey(operation), most, "200", operations[Capture].Key, "200"),
+            PaymentsTeam,
+            new RepositoryName(Forge.GitHub, repository),
+            new RepositoryScope(Forge.GitHub, repository.Split('/')[0] + "/*"),
+            path);
+
+    [Given(@"^Microcks ne répond pas du (\S+) à (\S+) au (\S+) à (\S+)$")]
+    public void MicrocksDoesNotAnswer(string day, string time, string untilDay, string untilTime) =>
+        foundry.SilenceMicrocks(At(day, time), At(untilDay, untilTime));
 
     [Given(@"^payments-team garde son trafic (\d+) jours, sa rétention par défaut$")]
     public void PaymentsTeamKeepsItsTraffic(int days) => foundry.Settings.Keep(PaymentsTeam, days);
@@ -160,6 +174,16 @@ public sealed partial class TrafficCountsSteps
     [Then(@"^elle voit pour refunds\.create (\d[\d ]*) appels, reason présent dans (\d[\d ]*) appels et (\d+) écart cassant \((\d+) appels\)$")]
     public void SheSeesTheCountsOfRefunds(string calls, string withReason, int breaking, int breakingCalls) =>
         Assert.Equal(((int?)Number(calls), (int?)Number(withReason), (int?)breaking, (int?)breakingCalls), CountsOf(Operation(Refunds)));
+
+    [Then(@"^elle voit pour refunds\.create (\d[\d ]*) appels$")]
+    public void SheSeesTheCallsOfRefunds(string calls) => Assert.Equal(Number(calls), Operation(Refunds).Calls);
+
+    [Then(@"^elle voit « ([^»]+) » compté (\d+) fois pour acme-payments 2\.3\.0 et (\d+) fois pour payments-ledger 1\.0$")]
+    public void SheSeesTheCallsOfBothApis(string operation, int acme, int ledger) =>
+        Assert.Equal(
+            [("acme-payments", (int?)acme), ("payments-ledger", ledger)],
+            Shown.Apis.OrderBy(api => api.ApiName, StringComparer.Ordinal)
+                .Select(api => (api.ApiName, api.Operations.Single(shown => shown.Operation == operation).Calls)));
 
     [Then(@"^payments-legacy 1\.0 n'a aucun appel compté dans l'espace d'équipe$")]
     public void PaymentsLegacyHasNoCountedCall() =>

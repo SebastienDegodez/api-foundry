@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -69,7 +70,7 @@ public static class DesignModule
         services.AddStoresModule(configuration);
         AddFlows(services);
         AddDivergences(services);
-        AddCounts(services);
+        AddCounts(services, configuration);
         AddContractUpdate(services);
         AddDeliveries(services);
         AddScenarioWorkflows(services);
@@ -303,14 +304,37 @@ public static class DesignModule
     /// The traffic counts (FR-102, FR-103, NFR-02): counted by each replica, summed by the projector, read by the team
     /// space; the counts of each replica and their sum kept where <see cref="StateStorageModule"/> says.
     /// </summary>
-    private static void AddCounts(IServiceCollection services)
+    private static void AddCounts(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<CountObservedTrafficUseCase>();
+        services.TryAddSingleton(provider => new CountObservedTrafficUseCase(
+            CountedSourcesOf(provider, configuration), provider.GetRequiredService<IObservedExchanges>(),
+            provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<TimeProvider>()));
+        // The deleted APIs too: one restored while Microcks does not answer is counted again.
+        services.TryAddSingleton(provider => new KeepMicrocksReadingUseCase(
+            ContractsWithoutDeleted.WholeOf(provider.GetRequiredService<IMicrocksContractsGateway>()), provider.GetRequiredService<IMicrocksLastReadingGateway>()));
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
         services.TryAddSingleton<ITrafficRetention, TeamTrafficRetention>();
         services.TryAddSingleton<SumTrafficCountsUseCase>();
         services.TryAddSingleton<IKeptSummedTrafficCountsGateway>(provider => provider.GetRequiredService<ISummedTrafficCountsGateway>());
         services.TryAddSingleton<ReadTrafficCountsUseCase>();
+    }
+
+    /// <summary>
+    /// What the traffic is counted with: the sources of every screen, without the APIs private to others as there (A5.3), but for a Microcks that does not answer, whose last reading
+    /// stands for it (<see cref="MicrocksOrLastReading"/>). An instance without Microcks has none to read.
+    /// </summary>
+    private static TrafficDesignSourceReader CountedSourcesOf(IServiceProvider provider, IConfiguration configuration)
+    {
+        var shown = provider.GetRequiredService<IMicrocksContractsGateway>();
+        var microcks = MicrocksUrlOf(configuration) is null ? shown : new ContractsWithoutDeleted(
+            new MicrocksOrLastReading(shown, provider.GetRequiredService<IMicrocksLastReadingGateway>()), provider.GetRequiredService<IDeletedApis>());
+        var owners = new OwnedApis(microcks, provider.GetRequiredService<ITeamHoldings>(), provider.GetRequiredService<IContractReaderGateway>());
+        var contracts = new TeamContractSourcesReader(owners, microcks, provider.GetRequiredService<IDeclaredContractFiles>(), provider.GetRequiredService<ITeamRepositoryBindings>(),
+            provider.GetRequiredService<IRepositoryContractFilesGateway>(), provider.GetRequiredService<IRepositoryContractsGateway>());
+        return new TrafficDesignSourceReader(
+            new TeamContractsKeepingPrivateApis(contracts, provider.GetRequiredService<ITeamSpaceApis>(), provider.GetRequiredService<IUserAuthorization>()),
+            provider.GetRequiredService<IContractReaderGateway>(), microcks, provider.GetRequiredService<ITrafficMappings>(),
+            provider.GetRequiredService<IObservedExchanges>(), provider.GetRequiredService<IPathDecisionJournalGateway>());
     }
 
     /// <summary>

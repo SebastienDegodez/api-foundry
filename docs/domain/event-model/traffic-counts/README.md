@@ -8,9 +8,11 @@ Contexts: [Test design](../design.md) (the counting, the sum, the reading), [Tra
 timeline
   title Traffic counts
   section Command
+    KeepMicrocksReading : one replica at a time, with the catalogue projection
     CountObservedTraffic : every replica, every 10 minutes and at a clean stop
     SumTrafficCounts : one replica at a time, with the catalogue projection
   section State
+    Last reading of Microcks : its APIs and their contracts
     ReplicaTrafficCounts : the counts of one replica since its start, by hour
     SummedTrafficCounts : the counts of every replica, summed per team space
   section Query
@@ -38,7 +40,24 @@ Rules:
 - A count is classified by the contract read when it is counted: a later contract never reclassifies it; a new version of an API starts its own counts.
 - The counts of an hour wholly past the team's retention leave the document at its next count.
 - An exchange nobody can compare (a contract Foundry cannot read, a source that did not answer) is not counted; the other team spaces still are.
+- While Microcks does not answer, the calls are bound and compared with what Foundry read in it last: its APIs, what tells their owner, their labels and the contracts of the REST ones, as [Keep what Microcks holds](#keep-what-microcks-holds) leaves them. So a call is counted in the pass that follows it, after a restart too. Who owns an API and which APIs are deleted are read now, not then. The calls of an API Microcks holds but never gave to Foundry are not counted. An API private to another team is left out as on the screens, and a contract of the repository that bears its name is counted as under a name no API bears. The screens still say that Microcks does not answer: only the counting reads in its place.
 - A brutal stop loses at most the last 10 minutes of counts; a clean stop loses none.
+
+## Keep what Microcks holds
+
+Context: Test design. Trigger: `KeepMicrocksReading`, run last by the pass of the catalogue projection, one replica at a time, at start then every 10 minutes. An instance whose projection is switched off keeps none: it sums no counts either.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `KeepMicrocksReading` | none |
+| Reads | Microcks | every API it serves, and the contract of each REST one | |
+| State change | Last reading | the APIs, and one contract for each | `Api`, `Version`, `Protocol`, `Repositories`, `UnlinkedRepositories`, `Labels`, `ImportedAt`; the contract as Microcks gives it |
+
+Rules:
+
+- A Microcks that does not answer leaves the last reading as it is. A contract it does not give leaves the one read before, and the others are still read.
+- The contract of an API Microcks no longer holds goes. What did not change is not written again.
+- It is kept with the state of the instance, for every replica, never in memory: in `.microcks/` of the directory the replicas share, or in the table `microcks_last_reading` of the database.
 
 ## Sum the counts of every replica
 

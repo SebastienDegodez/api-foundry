@@ -130,6 +130,9 @@ internal class InMemorySources :
     /// <summary>Microcks still lists its APIs but no longer delivers their contracts: it does not answer that read.</summary>
     public void WithholdContracts() => contractsWithheld = true;
 
+    /// <summary>Microcks answers every read again.</summary>
+    public void AnswerAgain() => (microcksStopped, contractsWithheld) = (false, false);
+
     public IReadOnlyList<RepositoryName> RepositoriesRead() => [.. read];
 
     /// <summary>The API's main artifact is imported into Microcks from this repository.</summary>

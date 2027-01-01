@@ -3,6 +3,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Toolkit.Settings;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,7 @@ public static class StoresModule
 
     public static IServiceCollection AddStoresModule(this IServiceCollection services, IConfiguration configuration)
     {
+        AddMicrocksLastReading(services, configuration);
         if (services.TryAddStateDatabase(configuration))
         {
             // foundry.storage.mode sqlite: the same stores in the database of the instance (PRD of the portal §12).
@@ -60,6 +62,18 @@ public static class StoresModule
         services.TryAddSingleton<IPathDecisionJournalGateway>(_ => new FilePathDecisionJournal(DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IContractAuditsGateway>(_ => new FileContractAudits(DecisionsDirectoryOf(configuration)));
         return services;
+    }
+
+    /// <summary>What Foundry read last in Microcks, for the traffic counts while it does not answer, where the state is kept.</summary>
+    private static void AddMicrocksLastReading(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IMicrocksDocuments>(provider => new DatabaseMicrocksDocuments(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IMicrocksDocuments>(_ => new FileMicrocksDocuments(DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IMicrocksLastReadingGateway>(provider => new MicrocksLastReading(provider.GetRequiredService<IMicrocksDocuments>()));
     }
 
     /// <summary>The folder of <c>foundry.decisions.directory</c>, <c>decisions</c> when unset.</summary>

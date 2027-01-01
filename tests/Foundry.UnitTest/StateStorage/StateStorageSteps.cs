@@ -50,6 +50,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les changements de contrat"] = "contract_changes",
         ["les exemples livrés"] = "delivered_examples",
         ["les lectures de Microcks"] = "microcks_readings",
+        ["la dernière lecture des API de Microcks"] = "microcks_last_reading",
         ["les décisions de chemins"] = "path_decisions",
         ["les audits"] = "contract_audits",
         ["la mémoire des équipes"] = "team_memory",

@@ -16,6 +16,7 @@ internal static class PaymentsCounting
     public static readonly OperationKey Refunds = new("POST /refunds");
     public static readonly DateTimeOffset Started = new(2026, 12, 2, 9, 58, 0, TimeSpan.Zero);
     private static readonly OperationKey Capture = new("POST /payments/{paymentId}/capture");
+    private static readonly RepositoryName Repository = new(Forge.GitHub, "acme/payments-contracts");
     private const string Service = "refunds-svc";
 
     /// <summary>Foundry with these versions of acme-payments imported (2.3.0 alone by default), not started yet.</summary>
@@ -31,7 +32,7 @@ internal static class PaymentsCounting
                 version,
                 AcmePayments.Contract(version, Refunds, 100000m, "201", Capture, "200", headers),
                 PaymentsTeam,
-                new RepositoryName(Forge.GitHub, "acme/payments-contracts"),
+                Repository,
                 new RepositoryScope(Forge.GitHub, "acme/*"));
         }
 
@@ -39,6 +40,23 @@ internal static class PaymentsCounting
         foundry.Settings.Keep(PaymentsTeam, 7);
         return foundry;
     }
+
+    /// <summary>payments-ledger 1.0, which only the repository of payments-team describes: its flow is bound by its name.</summary>
+    public static readonly ApiIdentity Ledger = ApiIdentity.Of("payments-ledger", "1.0");
+
+    /// <summary>Commits payments-ledger to the repository of payments-team.</summary>
+    public static void CommitLedger(this CountingFoundry foundry)
+    {
+        foundry.CommitApi(
+            AcmePayments.Contract(Ledger, Refunds, 100000m, "201", Capture, "200"), PaymentsTeam, Repository, new RepositoryScope(Forge.GitHub, "acme/*"), "ledger.yaml");
+    }
+
+    /// <summary>payments-ledger leaves the repository of payments-team.</summary>
+    public static void DeleteLedger(this CountingFoundry foundry) => foundry.DeleteApi(Repository, "ledger.yaml");
+
+    /// <summary>The service named as payments-ledger receives that many refunds of that body at that moment.</summary>
+    public static Task ReceiveLedgerRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>
+        foundry.Receive(at, PaymentsTeam, Ledger.Name.Value, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty), calls));
 
     /// <summary>refunds-svc receives that many refunds of that body at that moment.</summary>
     public static Task ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>

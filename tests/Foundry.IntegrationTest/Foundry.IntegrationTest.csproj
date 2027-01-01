@@ -40,6 +40,7 @@
     <Compile Include="../Foundry.UnitTest/StateStorage/CatalogueStoresContractTests.cs" Link="StateStorage/CatalogueStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/ContributionStoresContractTests.cs" Link="StateStorage/ContributionStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/FollowedApiStoresContractTests.cs" Link="StateStorage/FollowedApiStoresContractTests.cs" />
+    <Compile Include="../Foundry.UnitTest/StateStorage/MicrocksLastReadingStoresContractTests.cs" Link="StateStorage/MicrocksLastReadingStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/TeamContextAndAiStoresContractTests.cs" Link="StateStorage/TeamContextAndAiStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/ConsumerNoticesStoresContractTests.cs" Link="StateStorage/ConsumerNoticesStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/Authorization/Contributor.cs" Link="StateStorage/Contributor.cs" />

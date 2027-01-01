@@ -54,8 +54,16 @@ internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISum
     /// <summary>How many times a replica wrote its counts.</summary>
     public int Saves { get; private set; }
 
+    /// <summary>Whether the next write of a replica fails, once.</summary>
+    public bool FailsNext { get; set; }
+
     public void Save(ReplicaTrafficCounts counts)
     {
+        if (FailsNext)
+        {
+            FailsNext = false;
+            throw new IOException("the shared volume is full");
+        }
         Saves++;
         var kept = KeptReplica.Of(counts);
         if (!replicas.TryGetValue(kept.TeamSpaceId, out var team))

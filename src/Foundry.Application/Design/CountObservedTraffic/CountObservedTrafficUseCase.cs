@@ -10,7 +10,8 @@ namespace Foundry.Application.Design;
 /// calls per divergence of <c>diff.classifier v1</c>, and keeps these counts, never a value. The exchanges counted are
 /// those <see cref="ListFieldDivergencesUseCase"/> compares: those of the flows bound to an API the team space owns or
 /// shares, an API in both sources being one, and the HAR calls its paths match; each in the hour it was received. The
-/// replica counts since it started, when this use case is built for it. A pass with nothing received writes nothing; the
+/// replica counts since it started, when this use case is built for it. Its sources stand for a Microcks that does not answer
+/// with what was read in it last (<see cref="IMicrocksLastReadingGateway"/>), so that the calls of its outage are counted too. A pass with nothing received writes nothing; the
 /// hours that left the team's retention are no longer kept.
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
