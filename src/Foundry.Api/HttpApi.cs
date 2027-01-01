@@ -61,6 +61,8 @@ internal static class HttpApi
         services.AddAccessModule(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
+        // A request that does not read is refused with its reason, in production too, where the host answers a status alone.
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         return services;
     }
 
@@ -83,6 +85,7 @@ internal static class HttpApi
         _ = app.Services.GetRequiredService<IProposalRepository>();
         app.UseBrowserProtection();
         app.UseExceptionHandler();
+        app.UseStatusCodePages(RefusalHandler.SayWhyUnreadAsync);
         // The page's files come before the sign-in: the page itself asks who is signed in.
         app.UseFoundryWebPage();
         app.UseFoundrySecurity();

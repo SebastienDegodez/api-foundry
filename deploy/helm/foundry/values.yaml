@@ -68,7 +68,9 @@ ingress:
   # company answer one client 120 times a minute: off, every client behind the
   # ingress is the ingress, and they share that measure: a single client that asks
   # these addresses without a pause then keeps every person of every partner company
-  # from signing in (429). With partner companies, turn it on, or limit the rate of
+  # from signing in (429). What the API answers without sign-in, the labels of the
+  # page for instance, has a measure of its own, 60,000 times a minute, shared the
+  # same way. With partner companies, turn it on, or limit the rate of
   # each client at the ingress. Turn it on only when nothing
   # but the ingress reaches the HTTP port of the pod (a NetworkPolicy, for instance):
   # anyone else would write the address they like. Foundry reads the last address

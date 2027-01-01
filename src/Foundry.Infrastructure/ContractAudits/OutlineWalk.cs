@@ -295,7 +295,8 @@ internal sealed class OutlineWalk(int allowance)
     /// <summary>
     /// What the expected errors read of an operation, then what the security rules read of it (E1.18): no security
     /// requirement applies to it (its own <c>security</c>, else the document's; none, an empty list or an empty requirement
-    /// <c>{}</c>), it declares itself public on purpose (its own <c>security: []</c>), a path parameter of type integer, a
+    /// <c>{}</c>), it declares itself open to anyone on purpose (its own <c>security</c> is empty, or holds the empty
+    /// requirement <c>{}</c>, an optional sign-in), a path parameter of type integer, a
     /// method that changes state.
     /// </summary>
     private OperationTraits Traits(YamlMapping operation, List<string> path)
@@ -307,7 +308,7 @@ internal sealed class OutlineWalk(int allowance)
         {
             traits.Add(OperationTrait.Unsecured);
         }
-        if (own is YamlSequence { Items.Count: 0 })
+        if (own is YamlSequence open && (open.Items.Count == 0 || open.Items.Any(item => item is YamlMapping { Entries.Count: 0 })))
         {
             traits.Add(OperationTrait.Public);
         }

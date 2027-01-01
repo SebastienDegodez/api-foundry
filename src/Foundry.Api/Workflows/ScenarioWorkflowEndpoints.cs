@@ -26,11 +26,7 @@ internal static class ScenarioWorkflowEndpoints
         var workflows = api.MapGroup("/workflows/scenarios");
         workflows.MapPost("", async (HttpContext context, CallerTeamSpace caller, PreviewScenarioWorkflowsUseCase preview) =>
         {
-            if (await MultipartUpload.FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var read = await Features(form, context.RequestAborted);
             var teamSpace = caller.Of(context);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
@@ -42,11 +38,7 @@ internal static class ScenarioWorkflowEndpoints
         }).WithUploadLimits();
         workflows.MapPost("/file", async (HttpContext context, CallerTeamSpace caller, DownloadScenarioWorkflowUseCase download) =>
         {
-            if (await MultipartUpload.FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var teamSpace = caller.Of(context);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var features = (await Features(form, context.RequestAborted)).Documents;
@@ -56,11 +48,7 @@ internal static class ScenarioWorkflowEndpoints
         }).WithUploadLimits();
         workflows.MapPost("/contract", async (HttpContext context, CallerTeamSpace caller, DownloadContractLinksUseCase download) =>
         {
-            if (await MultipartUpload.FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var teamSpace = caller.Of(context);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var features = (await Features(form, context.RequestAborted)).Documents;
