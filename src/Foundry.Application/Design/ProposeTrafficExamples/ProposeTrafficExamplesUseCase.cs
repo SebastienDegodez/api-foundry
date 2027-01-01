@@ -47,7 +47,7 @@ public sealed class ProposeTrafficExamplesUseCase(
                 [new SubmittedFile(new ExamplesFileName(slug).Path(), await apiExamplesWriter.WriteAsync(api.Api, cases.Candidates(), cancellationToken))],
                 [.. cases.Stream().Select(found => ExampleDrafts.Draft(found.Candidate()).Observing(found.Calls().Value))],
                 [],
-                [],
+                [.. api.Notices.Select(ExampleGenerations.Notice)],
                 notes,
                 new SubmittedFile(api.Contract.Name, api.Contract.Content));
     }

@@ -122,6 +122,7 @@ internal static class HttpApi
             .MapCalendar()
             .MapVisibility()
             .MapContractScore()
+            .MapContractText()
             .MapContribution()
             .MapApiGuides()
             .MapAgentCards()

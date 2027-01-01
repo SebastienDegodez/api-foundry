@@ -544,6 +544,13 @@ describe('useReviewViewModel', () => {
     expect(hook.result.current.rows[0]?.outside).toBe('ui.review.outsideContract');
   });
 
+  it('says in one line the fields the query of an example did not ask for', async () => {
+    const notes = ['amount', 'policy.holder'].map(field => ({ path: `response.body.data.claim.${field}`, reason: 'FieldsNotAsked' }));
+    const hook = setup({ proposal: async () => created('p1', { items: [anItem({ values: [], notes })] }) });
+    await loaded(hook);
+    expect(hook.result.current.why?.reasons.map(reason => reason.text)).toEqual(['Nominal', 'amount, policy.holder: ui.note.FieldsNotAsked']);
+  });
+
   describe('the opening of the pull request (zone 6)', () => {
     const accepted = created('p1', { items: [anItem({ decision: 'accepted' })], pendingCount: 0 });
     const repositories: Repository[] = [{ forge: 'azure-devops', name: 'contoso/Payments/order-api' }];

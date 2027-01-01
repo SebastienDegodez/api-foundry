@@ -19,7 +19,9 @@ using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Foundry.IntegrationTest.Mcp;
 
@@ -565,6 +567,19 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             builder.UseSetting("FOUNDRY_OIDC_PERSON_CLIENTS", "microcks-foundry");
             builder.UseSetting("FOUNDRY_MCP_ADDRESS", address);
             builder.UseSetting("FOUNDRY_MCP_PERSON_CLIENT", "foundry-mcp");
+            // No Microcks runs here: the contract it would have imported of acme-payments.
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IApiContractTextsGateway>(new ImportedTexts())));
+        }
+
+        private sealed class ImportedTexts : IApiContractTextsGateway
+        {
+            public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(api == ApiIdentity.Of("acme-payments", "2.3.0")
+                ? new ImportedContractText("acme-payments.yaml", "openapi: 3.0.3\ninfo: {title: acme-payments, version: 2.3.0}\n# ask Nadia\npaths: {}\ncomponents: {schemas: {Refund: {properties: {merchantReference: {type: string}}}}}\n")
+                : null);
+
+            public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
+
+            public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
         }
     }
 }

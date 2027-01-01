@@ -10,6 +10,9 @@ internal sealed record ObservedSeries(ExampleValue First, ValueStability Stabili
 
     internal ObservedSeries Next(ExampleValue value) => new(First, Stability.After(First, value));
 
+    /// <summary>The same values told from that one.</summary>
+    internal ObservedSeries From(ExampleValue value) => this with { First = value };
+
     /// <summary>The Microcks expression of a field that changed at every call within one form; none for any other.</summary>
     internal ExampleValue? Expression(SchemaSpecification schema) =>
         Stability == ValueStability.Unstable ? DynamicForm.Of(First).ExpressionOf(First, schema) : null;

@@ -13,6 +13,9 @@ public sealed record SentGraphQl(string Query, SentValues Values)
         ? InAddress(request.Input.QueryParameters())
         : InBody(GraphQlRequest.Read(request.Input.Body));
 
+    /// <summary>What a body that is well-formed JSON sends; none when it holds no query.</summary>
+    public static SentGraphQl? OfBody(string json) => InBody(JsonMembers.Of(json));
+
     private static SentGraphQl? InBody(JsonMembers? body) => body?.Member(QueryName) is { } query
         ? new SentGraphQl(JsonStrings.Unquoted(query), new SentValues(body.Member(OperationName), JsonMembers.Of(body.Member(VariablesName) ?? string.Empty)))
         : null;

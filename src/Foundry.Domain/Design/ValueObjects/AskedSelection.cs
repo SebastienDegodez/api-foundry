@@ -18,7 +18,7 @@ public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<A
     /// <summary>The fields asked of an object of that type, its fragments unfolded: one per name in the answer, as the server merges them.</summary>
     internal IEnumerable<SelectedField> Of(string type, AnswerTypes types) => Unfolded(fragment => types.Holds(fragment.On, type))
         .GroupBy(field => field.Field.Alias)
-        .Select(same => new SelectedField(same.First().Field, new AskedSelection([.. same.SelectMany(field => field.Within.Fields)], [.. same.SelectMany(field => field.Within.Fragments)])));
+        .Select(Merged);
 
     /// <summary>
     /// The fields of an object of that type an example gives, one per name of the schema: the one asked without arguments first, as the query
@@ -30,8 +30,14 @@ public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<A
         return kept.TrueForAll(field => field.TakesArguments()) ? [.. kept, SelectedField.TypeName] : kept;
     }
 
+    /// <summary>The fields asked of an object of any type, one per name of the schema.</summary>
+    internal IEnumerable<SelectedField> OfAny() => Unfolded(_ => true).GroupBy(field => field.Name()).Select(Merged);
+
     /// <summary>The names the answer may give the type of an object under.</summary>
     internal IEnumerable<string> TypeNames() => Unfolded(_ => true).Where(field => field.Name() == AnswerTypes.TypeName).Select(field => field.Field.Alias);
+
+    private static SelectedField Merged(IEnumerable<SelectedField> same) =>
+        new(same.First().Field, new AskedSelection([.. same.SelectMany(field => field.Within.Fields)], [.. same.SelectMany(field => field.Within.Fragments)]));
 
     private IEnumerable<SelectedField> Unfolded(Func<AskedFragment, bool> holds) => Fields.Concat(Fragments.Where(holds).SelectMany(fragment => fragment.Within.Unfolded(holds)));
 }

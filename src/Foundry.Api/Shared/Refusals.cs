@@ -367,6 +367,7 @@ internal static class Refusals
         ServiceEndPassedException refusal => (409, ServiceEndPassedException.Reason, [refusal.Version.Value, Day(refusal.Until)]),
         ServiceEndInThePastException refusal => (422, ServiceEndInThePastException.Reason, [Day(refusal.Until), Day(refusal.Today)]),
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),
+        ContractTextNotOfferedException refusal => (422, ContractTextNotOfferedException.Reason, [refusal.Api.Value]),
         ContractOnlyProposedException refusal => (409, ContractOnlyProposedException.Reason, [refusal.Api.Value]),
         CatalogueContractUnavailableException => (503, CatalogueContractUnavailableException.Reason, []),
         PartnerContractNotReadyException refusal => (503, PartnerContractNotReadyException.Reason, [refusal.Api.Value]),

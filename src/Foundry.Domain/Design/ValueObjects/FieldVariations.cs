@@ -2,28 +2,30 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// How each field its contract declares varied across the calls of one class, the fields the class carries, in contract
-/// order (E2.14, E2.15). Every call of a class carries the same fields, a field's absence being part of its class (E2.16),
-/// so the fields of a later call follow those of the first one by one.
+/// order (E2.14, E2.15). The fields of a later call follow those of the first one by one: the contract gives them; one it does not carry, a call
+/// of GraphQL that did not ask for it, changes nothing.
 /// </summary>
 internal sealed class FieldVariations
 {
+    private readonly IReadOnlyList<FieldVariation?> declared;
     private readonly IReadOnlyList<FieldVariation> variations;
 
-    private FieldVariations(IEnumerable<FieldVariation> variations)
+    private FieldVariations(IEnumerable<FieldVariation?> declared)
     {
-        this.variations = [.. variations];
+        this.declared = [.. declared];
+        variations = [.. this.declared.OfType<FieldVariation>()];
     }
 
     /// <summary>The fields of the first call of a class.</summary>
-    internal static FieldVariations Of(FieldReadings first) => new(first.Present().Select(FieldVariation.Of));
+    internal static FieldVariations Of(FieldReadings first) => new(first.All.Select(Started));
 
     /// <summary>The same fields once a later call of the class gave them these values.</summary>
-    internal FieldVariations Next(FieldReadings call)
-    {
-        IReadOnlyList<FieldReading> readings = [.. call.Present()];
-        return new FieldVariations(Enumerable.Range(0, Math.Min(variations.Count, readings.Count))
-            .Select(index => variations[index].Next(readings[index])));
-    }
+    internal FieldVariations Next(FieldReadings call) => new(declared.Zip(call.All, (variation, reading) => variation?.Next(reading)));
+
+    /// <summary>The fields of that call, with what the calls before it told of them.</summary>
+    internal FieldVariations From(FieldReadings call) => new(declared.Zip(call.All, (variation, reading) => reading.Value is null ? null : variation?.From(reading) ?? Started(reading)));
+
+    private static FieldVariation? Started(FieldReading reading) => reading.Value is null ? null : FieldVariation.Of(reading);
 
     /// <summary>
     /// The candidate with each response field that changed at every call within one form written as its Microcks
@@ -37,9 +39,9 @@ internal sealed class FieldVariations
         var stable = variations.Where(ChangesOnItsOwn).Aggregate(candidate,
             (example, variation) => variation.Field.Rewritten(example, variation.Expression()
                 ?? throw new InvalidOperationException("No value present")));
-        var declared = variations.Where(variation => variation.HoldsTemplate())
+        var noted = variations.Where(variation => variation.HoldsTemplate())
             .Aggregate(stable, (example, variation) => variation.TemplateNoted(example));
-        return UndeclaredTemplates(declared);
+        return UndeclaredTemplates(noted);
     }
 
     /// <summary>
@@ -48,10 +50,10 @@ internal sealed class FieldVariations
     /// </summary>
     private Example UndeclaredTemplates(Example candidate)
     {
-        IReadOnlyList<ValuePath> declared = [.. variations.Select(variation => variation.Path())];
+        IReadOnlyList<ValuePath> read = [.. variations.Select(variation => variation.Path())];
         var body = candidate.Response().Payload?.Body;
         IEnumerable<ValuePath> members = body is null ? [] : TemplateMembers.Of(body, ValuePath.ResponseBody());
-        return members.Where(path => !declared.Contains(path))
+        return members.Where(path => !read.Contains(path))
             .Aggregate(candidate, (example, path) => example.Noted(new ValueNote(path, ValueNote.ObservedTemplate)));
     }
 

@@ -15,6 +15,7 @@ internal static class ClaimsGraph
           latest(count: Int = 10, status: ClaimStatus): [Claim!]!
           tagged(tags: [String!], status: ClaimStatus, urgent: Boolean, claim: ClaimInput): Int
           party(id: ID): Party
+          byAmount(amount: Float, text: String): Claim
           search(text: String): [Found!]!
         }
 
