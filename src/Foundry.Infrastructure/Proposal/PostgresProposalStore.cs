@@ -68,6 +68,8 @@ internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposal
         ? "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES (@team, @id, @submitted, @document)"
         : "UPDATE proposals SET submitted_at = @submitted, document = @document WHERE team_space = @team AND id = @id";
 
+    public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
     public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

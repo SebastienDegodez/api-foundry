@@ -37,6 +37,12 @@ internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfW
         return ValueTask.CompletedTask;
     }
 
+    public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        Forget(id, teamSpaceId);
+        return ValueTask.CompletedTask;
+    }
+
     public ValueTask<IReadOnlyList<Foundry.Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(AllIn(teamSpaceId));
 

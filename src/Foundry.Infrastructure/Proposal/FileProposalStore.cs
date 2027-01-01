@@ -127,6 +127,8 @@ internal sealed class FileProposalStore : IProposalRepository, IKeptProposalsGat
         return written;
     }
 
+    public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
     public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var loaded = new List<Loaded>();

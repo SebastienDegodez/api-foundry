@@ -72,6 +72,39 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.All(delivered, entry => Assert.Equal($"/api/proposals/{id}/archive", entry.GetProperty("delivery").GetProperty("href").GetString()));
     }
 
+    // #1207: each creation of a proposal is undone at the address it was asked at
+    [Theory]
+    [InlineData("/api/proposals")]
+    [InlineData("/api/proposals/microcks")]
+    [InlineData("/api/proposals/repository")]
+    [InlineData("/api/proposals/scenarios")]
+    [InlineData("/api/traffic/candidates")]
+    [InlineData("/api/workflows/arazzo-examples")]
+    public async Task A_proposal_is_taken_back_at_the_address_it_was_asked_at(string asked)
+    {
+        var id = await Accepted();
+
+        var (discarded, _) = await Send(HttpMethod.Delete, $"{asked}/{id}");
+        var (twice, _) = await Send(HttpMethod.Delete, $"{asked}/{id}");
+        var (read, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (discarded, twice));
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (read, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_proposal_a_pull_request_was_opened_from_is_not_taken_back()
+    {
+        var id = await Accepted();
+        await Send(HttpMethod.Post, $"/api/proposals/{id}/pull-request", new { repository = "payments/order-api", @base = "main" });
+
+        var (status, refusal) = await Send(HttpMethod.Delete, $"/api/proposals/{id}");
+
+        Assert.Equal((HttpStatusCode.Conflict, "ProposalDelivered"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal([OpeningForge.Address.ToString()], refusal.GetProperty("parameters").EnumerateArray().Select(one => one.GetString()));
+        Assert.Contains(OpeningForge.Address.ToString(), refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
     // E1.11 — the pull request of an events API carries its whole examples file as reviewed, at the path the base may already
     // hold: that file is replaced, not merged into, and the pull request shows the difference. No other file is touched.
     [Fact]
