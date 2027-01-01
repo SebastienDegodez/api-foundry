@@ -1,3 +1,4 @@
+using Foundry.Api.Shared;
 using Foundry.Api.Security;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
@@ -107,11 +108,13 @@ internal static partial class PartnerCompanyEndpoints
         }
     }
 
-    /// <summary>The file of the body, and no more than a byte beyond the largest one read, which tells it is too large.</summary>
+    /// <summary>The file of the body, and no more than a byte beyond the largest one read, which tells it is too large. It comes under any type of content: its texts are measured here.</summary>
     private static async Task<ReadOnlyMemory<byte>> FileOf(HttpContext context)
     {
         var file = new byte[(IPartnerCompanyFilesGateway.LargestKibibytes * 1024) + 1];
-        return file.AsMemory(0, await context.Request.Body.ReadAtLeastAsync(file, file.Length, throwOnEndOfStream: false, context.RequestAborted));
+        var read = file.AsMemory(0, await context.Request.Body.ReadAtLeastAsync(file, file.Length, throwOnEndOfStream: false, context.RequestAborted));
+        new ReceivedJson(ReceivedSizes.Of(context)).Hold(read.Span);
+        return read;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A partner company was imported, but what became of its openings could not be read")]

@@ -24,21 +24,13 @@ internal static class TrafficWorkflowEndpoints
         var workflows = api.MapGroup("/workflows/traffic");
         workflows.MapPost("", async (HttpContext context, CallerTeamSpace caller, PreviewTrafficWorkflowsUseCase preview) =>
         {
-            if (await MultipartFormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             return Results.Ok(await preview.PreviewAsync(new PreviewTrafficWorkflowsQuery(caller.Of(context), contract, Correlation(form)), context.RequestAborted));
         }).WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         workflows.MapPost("/file", async (HttpContext context, CallerTeamSpace caller, DownloadTrafficWorkflowUseCase download) =>
         {
-            if (await MultipartFormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var file = await download.DownloadAsync(new DownloadTrafficWorkflowQuery(caller.Of(context), contract, Correlation(form),
                 TrafficContractEndpoints.Required(Field(form, "workflow"), "workflow"), TrafficContractEndpoints.Required(Field(form, "previewed"), "previewed")), context.RequestAborted);
@@ -51,22 +43,4 @@ internal static class TrafficWorkflowEndpoints
         new(Field(form, "header") ?? string.Empty, !string.Equals("false", Field(form, "traceFallback"), StringComparison.OrdinalIgnoreCase));
 
     private static string? Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;
-
-    /// <summary>The multipart form of an upload; any other body is none (415). Past its limit, 413.</summary>
-    private static async Task<IFormCollection?> MultipartFormOf(HttpRequest request)
-    {
-        if (!request.HasFormContentType || !request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        try
-        {
-            return await request.ReadFormAsync(request.HttpContext.RequestAborted);
-        }
-        catch (InvalidDataException unreadable)
-        {
-            throw MultipartUpload.Unreadable(unreadable);
-        }
-    }
 }

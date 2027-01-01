@@ -18,6 +18,9 @@ internal sealed class ObservedFields
         this.required = [.. required];
     }
 
+    /// <summary>The same fields for a call that asked only for some of them: it never lacks the others.</summary>
+    internal ObservedFields Asking(Func<ObservedField, bool> asked) => new(fields, [.. required.Where(asked)]);
+
     internal static ObservedFields None() => new([], []);
 
     /// <summary>

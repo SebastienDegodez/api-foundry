@@ -9,7 +9,16 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exchanged) : IGraphQlCall
 {
+    private const string Success = "200";
+
+    private const char Opening = '{';
+
+    /// <summary>The fields read of one answer, its objects times what is asked of them: a query and an answer are hostile together.</summary>
+    private const long MostRead = 1_000_000;
+
     private static readonly MediaType Json = new("application/json");
+
+    private static readonly Dictionary<string, ExampleValue> None = [];
 
     public OperationKey Key => Query.Called.Key;
 
@@ -39,16 +48,38 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
     {
         var whole = new WholeAnswer();
         var answer = whole.Of(Exchanged.Responses.Nominal()!.Content()!.Body.Schema!, example.Response().Payload!.Body!);
-        return new Example(example.Key(), example.Label(),
-            new ExampleExchange(Sent(example.Request()), example.Response() with { Payload = new Payload(Json, Query.Data(answer)) }),
-            whole.Traced(example.Values()).OfGraphQl(Query));
+        return Query.Told(new Example(example.Key(), example.Label(),
+            new ExampleExchange(example.Request(), example.Response() with { Payload = new Payload(Json, answer) }), whole.Traced(example.Values())));
     }
 
-    private ExampleRequest Sent(ExampleRequest request)
+    /// <summary>The type of its answer, its lists left aside.</summary>
+    internal string Answered(AnswerTypes types) => types.OfField(Query.Called.Root(), Query.Called.Name())!;
+
+    /// <summary>
+    /// Counts what a client asked and was answered in its case (E2.3, E2.16): the arguments read as the body of a request, the answer
+    /// as the body of its response, under the names of the schema. Nothing for a call that does not fit the schema.
+    /// </summary>
+    internal void Observe(SelectedField asked, AnswerTypes types, ExampleValue answered, ObservedCases cases)
     {
-        var variables = request.Body is { } body ? JsonText.Members(body)! : [];
-        var text = Query.Text(variables.Keys.ToHashSet());
-        var members = "\"query\":" + JsonText.Quoted(text) + (variables.Count == 0 ? string.Empty : ",\"variables\":" + request.Body!.Json);
-        return request with { Body = new ExampleValue("{" + members + "}") };
+        var type = Answered(types);
+        if (!Query.Called.Declares(asked.Field.Called.Arguments) || (long)asked.Within.Size() * answered.Json.Count(Opening) > MostRead
+            || new AnswerReader(types).Read(type, asked.Within, answered) is not { } answer)
+        {
+            return;
+        }
+
+        var sent = Query with { Asked = Query.Asked with { Selection = new SelectionWriter(types).Written(type, asked.Within, answered) } };
+        var arguments = Query.Called.Given(asked.Field.Called.Arguments);
+        var body = Query.Asked.Named ? new ExampleValue("{" + JsonText.Quoted(Query.Called.Name()) + ":" + answer.Value!.Json + "}") : answer.Value!;
+        var reading = new ContractOperation(Key, Exchanged).ObservedFields(Success)
+            .Asking(field => !field.IsInResponse() || answer.Holds(AnswerPlaceKind.Missing, field.Path()))
+            .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(body.Json))));
+        cases.Count(reading, name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
+            new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), Noted(reading, answer)), sent));
     }
+
+    /// <summary>What the review says of the call: a field of a type among several is not judged, the design describing one of them alone.</summary>
+    private static ValueTraces Noted(CaseReading reading, ReadAnswer answer) => new([],
+        [.. reading.Outside().Notes.Where(note => !answer.Holds(AnswerPlaceKind.OfSeveralTypes, note.Path)),
+            .. answer.At(AnswerPlaceKind.WithArguments).Select(path => new ValueNote(path, ValueNote.FieldWithArgumentsLeftOut))]);
 }

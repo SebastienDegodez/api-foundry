@@ -31,7 +31,7 @@ internal sealed record TrafficReads(
     {
         var read = await TeamRestContracts.OfAsync(await Contracts(teamSpaceId, cancellationToken), Read, cancellationToken);
         var labels = await TrafficFlows.LabelsOfAsync(ImportedApis, cancellationToken);
-        return TrafficFlows.TableOf(teamSpaceId, read, labels, (await Mappings(teamSpaceId, cancellationToken)).Flows);
+        return TrafficFlows.TableOf(teamSpaceId, read.Owned(), labels, (await Mappings(teamSpaceId, cancellationToken)).Flows);
     }
 
     /// <summary>The divergences the team space lists: its exchanges read first, then its contracts, its table, the path decisions last.</summary>
@@ -48,7 +48,18 @@ internal sealed record TrafficReads(
     {
         var read = await TeamRestContracts.OfAsync(await Contracts(teamSpaceId, cancellationToken), Read, cancellationToken);
         var labels = await TrafficFlows.LabelsOfAsync(ImportedApis, cancellationToken);
-        var table = TrafficFlows.TableOf(teamSpaceId, read, labels, (await Mappings(teamSpaceId, cancellationToken)).Flows);
-        return TrafficCalls.Assemble(read, table, exchanges, await Decisions(teamSpaceId, cancellationToken));
+        var mapped = (await Mappings(teamSpaceId, cancellationToken)).Flows;
+        var table = TrafficFlows.TableOf(teamSpaceId, read.Owned(), labels, mapped);
+        return TrafficCalls.Assemble(read, table, exchanges, await Decisions(teamSpaceId, cancellationToken)) with { Mapped = mapped };
+    }
+
+    /// <summary>The candidates of the APIs of the team space, those of GraphQL after those of REST, as <paramref name="asked"/> reads their queries.</summary>
+    internal async ValueTask<TrafficCandidateList> CandidatesAsync(
+        TeamSpaceId teamSpaceId, Func<SentGraphQl, AskedGraphQl?> asked, GraphQlTrafficReads graphQl, CancellationToken cancellationToken)
+    {
+        var observed = await ObservedAsync(teamSpaceId, cancellationToken);
+        var rest = TrafficCandidates.Of(observed);
+        var traffic = await graphQl.TrafficAsync(teamSpaceId, observed.Read, observed.Mapped, cancellationToken);
+        return rest with { Apis = [.. rest.Apis, .. traffic.Candidates([.. observed.Exchanges.Select(found => found.Exchange)], asked)] };
     }
 }

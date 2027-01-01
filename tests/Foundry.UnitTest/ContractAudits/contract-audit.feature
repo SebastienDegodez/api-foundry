@@ -115,7 +115,7 @@ Feature: Auditer son contrat
     Given Claims API 0.9 importée dans Microcks, dont l'opération GET /claims/{claimId} ne déclare aucun schéma de sécurité
     And payments-team active le jeu « security » dans .foundry/rules/audit.yaml, version 1
     When Inès lance l'audit des contrats de payments-team
-    Then une erreur de la règle « security.authentication v1 » cite « API2:2023 » à l'opération « GET /claims/{claimId} »
+    Then une erreur de la règle « security.authentication v2 » cite « API2:2023 » à l'opération « GET /claims/{claimId} »
     And le jeu de règles de payments-team couvre les 10 catégories de l'OWASP API Top 10, de API1:2023 à API10:2023
 
   @AC-03 @team-rules

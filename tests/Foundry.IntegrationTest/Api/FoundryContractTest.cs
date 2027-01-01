@@ -20,6 +20,12 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
     private const int LeastServed = 220;
     private static readonly FoundryContract Contract = FoundryContract.Read();
 
+    /// <summary>What the server answers when it gives up reading a body.</summary>
+    private static readonly string[] Abandoned = ["408", "413"];
+
+    /// <summary>What an operation answers when it does not read what it is sent.</summary>
+    private static readonly HttpStatusCode[] Unread = [HttpStatusCode.BadRequest, HttpStatusCode.RequestEntityTooLarge, HttpStatusCode.UnsupportedMediaType, HttpStatusCode.UnprocessableEntity];
+
     [Fact]
     public void Each_operation_declares_the_ways_in_the_host_opens()
     {
@@ -44,6 +50,23 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         var declared = Served().Where(one => Contract.AnswerOf(one.Method, one.Path, "415") is not null).Select(one => $"{one.Method} {one.Path}: 415");
 
         AssertNone(declared.Except(refusing));
+    }
+
+    [Fact]
+    public async Task Each_operation_that_refuses_what_it_is_sent_says_why()
+    {
+        var silent = await EachAnswerAsync((_, answer) => Unread.Contains(answer.StatusCode) && answer.Content.Headers.ContentType?.MediaType != "application/problem+json");
+
+        AssertNone(silent);
+    }
+
+    [Fact]
+    public void Each_operation_that_reads_a_body_tells_that_it_may_come_too_long_or_too_slowly()
+    {
+        var silent = Served().Where(one => Contract.TakesABody(one.Method, one.Path))
+            .SelectMany(one => Abandoned.Where(status => Contract.AnswerOf(one.Method, one.Path, status) is null).Select(status => $"{one.Method} {one.Path}: {status}"));
+
+        AssertNone(silent);
     }
 
     [Fact]
@@ -107,7 +130,7 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         return reader.ReadToEnd();
     }
 
-    /// <summary>A caller not signed in, one without right, one of two team spaces, then an administrator who sends nothing, an empty body, a body cut short, an empty form and a text.</summary>
+    /// <summary>A caller not signed in, one without right, one of two team spaces, then an administrator who sends nothing, an empty body, a body cut short, an empty form, a text and a form cut short.</summary>
     private static IEnumerable<HttpRequestMessage> Calls(ServedOperation one)
     {
         yield return Call(one, null, null);
@@ -118,6 +141,7 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         yield return Call(one, "checkout-team,foundry-admins", Json("{"));
         yield return Call(one, "checkout-team,foundry-admins", new MultipartFormDataContent { { new StringContent("nothing asked"), "note" } });
         yield return Call(one, "checkout-team,foundry-admins", new StringContent("nothing asked", Encoding.UTF8, "text/plain"));
+        yield return Call(one, "checkout-team,foundry-admins", new StringContent("no boundary", new MediaTypeHeaderValue("multipart/form-data")));
     }
 
     private static HttpRequestMessage Call(ServedOperation one, string? groups, HttpContent? body)

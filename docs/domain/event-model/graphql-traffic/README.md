@@ -2,9 +2,11 @@
 
 The calls a GraphQL API receives become its examples: Foundry finds in each trace the query or the mutation called, its arguments and its answer, and proposes one example per case, reviewed and delivered as those of a REST API.
 
-**Designed, not built yet.** Each story removes from this page what it makes real from the list below, and moves its limits to [Examples of a GraphQL API](../graphql-examples/README.md), which still says that nothing comes from the traffic.
+**Built in part.** Each story removes from the list below what it makes real.
 
-- To build: bind and read, every way of writing a call, one example per case, errors, masked and changing values, calls not read, the demo.
+- Built: the flow is bound, and a call gives its example however it is written. One that is not read gives none, and nothing says it yet.
+- Until one example per case is built, two calls that ask for different fields of an object give two examples.
+- To build: one example per case, errors, masked and changing values, calls not read, the demo.
 
 Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md); [Traffic observation](../traffic.md) is read and does not change. Tactical design: [design.md](../../../architecture/design.md) § GraphQL calls of the traffic. PRD: E2.1, E2.2, E2.3, E2.4, E2.14, E2.15, E2.16, E1.11.
 
@@ -59,12 +61,13 @@ Rules:
 
 - **Recognised by its content, never by its path**: a JSON body with a text `query`, or a `GET` with a `query` parameter. `variables` is an object, or its JSON text in a `GET`. `operationName` chooses the operation of a document that holds several.
 - **One observed call per field at the root.** `{ a: claim(…) {…} b: claim(…) {…} }` is two calls of `QUERY claim`.
-- **Arguments as values.** A variable, a literal and a default value all give the same argument; an argument nobody gave is absent.
+- **Arguments as values.** A variable, a literal and a default value all give the same argument; one the call does not give takes the default of the schema, and is absent without one.
 - **The answer under the names of the schema.** An alias is undone, a fragment is unfolded on the type of each object. The type comes from the schema, or from `__typename` under a union or an interface; without it the call is not read (`unknown-type`).
 - **What the client left out is not asked**: a field out of the selection, or refused by `@skip` or `@include`.
 - **A field of the answer asked with arguments** has no place in the example, whose query asks for it without any: it is left out and noted `FieldWithArgumentsLeftOut`.
 - **The text of the query is never copied.** The example's query is written from the schema, as [when it is generated](../graphql-examples/README.md), and asks only for the fields the example answers. Neither a comment, nor a name a client chose, nor an extension reaches a file.
-- **Hostile text costs little.** The length of the query, its depth, the fields at its root and the fields unfolded from its fragments are bounded; a cycle of fragments stops the reading. The call is then `too-large` or `unreadable-query`, and the others are read.
+- **A field of a type among several is not judged.** The generation describes one type of a union or of an interface: a value of the others is never noted `OutsideContract`, and the checks of the delivery hold it against its own type.
+- **Hostile text costs little.** The length of the query, its depth, the fields it unfolds to and the objects it is read on are bounded, a body nested deeper than 16 levels is not read; a cycle of fragments stops the reading. The call is then `too-large` or `unreadable-query`, and the others are read.
 
 ## Propose the examples of a GraphQL API
 
@@ -115,6 +118,9 @@ An introspection, a query of `__typename` alone and a call that is no GraphQL (`
 
 ## Limits
 
+- Two types of a union may give one name to fields of different types, or to one that is never null and one that may be: the query of the example is then one a strict server refuses. The mock does not read it.
+- The mock compares the arguments it receives: a client that leaves a default out gets the first example of the operation when no other fits.
+- A scalar of the schema's own is read as a text, as when the examples are generated: a value of another form is kept, and noted `OutsideContract`.
 - The bodies come from the services: one that does not write them on its spans gives no example.
 - No HAR file: it is kept by the hosts of the contracts, and a schema names none.
 - No divergence, coverage, count of calls nor workflow for a GraphQL API.

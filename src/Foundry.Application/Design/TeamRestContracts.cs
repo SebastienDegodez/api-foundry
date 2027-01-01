@@ -14,14 +14,19 @@ internal static class TeamRestContracts
         TeamContracts contracts, Func<ContractDocument, CancellationToken, ValueTask<RestContract>> read, CancellationToken cancellationToken)
     {
         var readable = new List<ReadContract>();
+        var others = new List<TeamContract>();
         foreach (var contract in contracts.Contracts.OrderBy(contract => ApiTrafficCandidates.Git != contract.Source))
         {
             if (await ReadableAsync(contract, contracts.Assigned, read, cancellationToken) is { } readContract)
             {
                 readable.Add(readContract);
             }
+            else
+            {
+                others.Add(contract);
+            }
         }
-        return new Read([.. readable], [.. contracts.Unreached]);
+        return new Read([.. readable], [.. contracts.Unreached]) { Others = others, Assigned = contracts.Assigned };
     }
 
     private static async ValueTask<ReadContract?> ReadableAsync(
@@ -44,6 +49,14 @@ internal static class TeamRestContracts
     /// <summary>The contracts read and the sources that did not answer.</summary>
     internal sealed record Read(ValueList<ReadContract> Contracts, ValueList<string> Unreached)
     {
+        /// <summary>The contracts no REST reader reads: another kind of API, or a file Foundry cannot read.</summary>
+        internal IReadOnlyList<TeamContract> Others { get; init; } = [];
+
+        /// <summary>The APIs an administrator assigned, which tell the owner of a contract once it is read.</summary>
+        internal required AssignedApis Assigned { get; init; }
+
+        internal IEnumerable<(ApiIdentity Api, ApiOwner Owner)> Owned() => Contracts.Select(contract => (contract.Contract.Api, contract.Owner));
+
         internal IReadOnlyList<RestContract> RestContracts() => [.. Contracts.Select(contract => contract.Contract)];
     }
 

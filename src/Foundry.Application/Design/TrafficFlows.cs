@@ -24,24 +24,24 @@ internal static class TrafficFlows
     /// <summary>The table of these contracts, bound by the Microcks labels and the mapping lines read; pure.</summary>
     internal static CorrespondenceTable TableOf(
         TeamSpaceId teamSpaceId,
-        TeamRestContracts.Read read,
+        IEnumerable<(ApiIdentity Api, ApiOwner Owner)> contracts,
         IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> labels,
         IReadOnlyList<MappedFlows.MappedFlow> mapped) =>
-        new(read.Contracts
+        new(contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
-            .Select(contract => contract.Contract.Api)
+            .Select(contract => contract.Api)
             .Distinct()
             .Select(api => new ApiCorrespondences(api, Correspondences(api, labels, mapped)))
             .ToList());
 
     /// <summary>
-    /// The lines of the team's <c>.foundry/mappings.yaml</c> that name an API the table does not hold (another team's, or
+    /// The lines of the team's <c>.foundry/mappings.yaml</c> that name an API these are not (another team's, or
     /// none Foundry knows), by the key of their service: the API as the line writes it, <c>Shop API 1.0</c>. They bind
     /// nothing; the unmatched flow says so.
     /// </summary>
-    internal static IReadOnlyDictionary<string, string> UnknownApis(MappedFlows mapped, CorrespondenceTable table)
+    internal static IReadOnlyDictionary<string, string> UnknownApis(MappedFlows mapped, IEnumerable<ApiCorrespondences> apis)
     {
-        var known = table.Stream().Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
+        var known = apis.Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
         var unknown = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var flow in mapped.Flows
             .Where(flow => Names(flow.Service))

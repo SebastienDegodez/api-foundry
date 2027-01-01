@@ -1,6 +1,7 @@
 using Foundry.Application.TeamSpace;
 using System.Collections.Concurrent;
 using System.Text;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Stores;
@@ -93,6 +94,10 @@ internal sealed class FileSystemTeamSetups : ITeamSetupsGateway
             {
                 await CreateMappingsAsync(Path.Combine(folder, MappingsFile), cancellationToken);
             }
+        }
+        catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException)
+        {
+            throw new TeamFolderNotWritableException(unwritable);
         }
         finally
         {

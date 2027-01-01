@@ -33,7 +33,7 @@ Rules:
 
 - **One engine.** `IContractReaderGateway` answers a `GraphQlContract`: each query and each mutation is told as an operation whose request body holds the arguments and whose response body holds the answer (`TranslatedGraphQl`). The techniques, the [value resolution](../value-resolution/README.md), the seed and the origins are those of a REST contract. The same seed gives the same files, and the command line writes those of the screen byte for byte.
 - **The name and the version** come from the line Microcks itself asks for, `# microcksId: <name> : <version>`. A schema without it is refused with `GraphQlSchemaUnnamed`, which gives the line to write.
-- **The techniques.** `nominal`, one example per value of an enumeration (`equivalence-partitions`), then the bounds when they are asked (`boundary-values`). Any other is refused with `TechniqueNotForGraphQl`: the mock answers neither error nor status, and nothing of a GraphQL API is in the traffic read. The screen shows them closed, with the reason.
+- **The techniques.** `nominal`, one example per value of an enumeration (`equivalence-partitions`), then the bounds when they are asked (`boundary-values`). Any other is refused with `TechniqueNotForGraphQl`: the mock answers neither error nor status, and the examples of the traffic are opened from the Sources screen ([Examples of a GraphQL API from its traffic](../graphql-traffic/README.md)). The screen shows them closed, with the reason.
 - **An enumeration the call sends gets one example per value**, an argument or a field of an input type. An enumeration that is only answered takes its first value, since no call could ask for another; a list of an enumeration takes one value.
 - **A schema carries few rules.** Its types say no bound, so `boundary-values` finds one only where the schema writes it (`@constraint(min: 1, max: 5)`), and answers `no-constraint` elsewhere. The screen says so instead of making bounds up.
 - **The query is written from the schema**: it declares its variables, then asks for every field it gives an answer to, the types of a union or of an interface by a named fragment with `__typename`, since Microcks ignores the fields of an inline one. A cycle stops at the type that comes back: an empty list, null, or the field left out.
@@ -44,7 +44,7 @@ Rules:
 - **Bounds.** Those of every generation (`ExampleBudget`: 5,000 examples per technique, 2 million characters), and those of the reading of a schema. The 40,000 parts of a schema are shared between its operations as they come, so a schema of many operations has shallower answers rather than operations without example; one that needs more than 1,000 parts for its first level alone gets no example and is `too-many-examples`. The nominal examples come first: they may take the whole generation, and what goes past the bound is left out of the other techniques.
 - **The same limit when reading and when checking.** A schema whose document of the checks would go past the limit of a contract (3,145,728 characters) is refused as soon as it is loaded with `GraphQlSchemaTooLarge`, which gives the limit; one of too many operations is refused before anything is unrolled.
 - **A length no example holds** (`@constraint(minLength: 2000000000)`) is `text-too-long`, as [for REST](../boundary-values-and-partitions/README.md).
-- **Nothing from the traffic, the AI, a scenario or a workflow** for a GraphQL API: the screen says it.
+- **Nothing from the AI, a scenario or a workflow** for a GraphQL API: the screen says it.
 
 The file, as Microcks accepts it:
 

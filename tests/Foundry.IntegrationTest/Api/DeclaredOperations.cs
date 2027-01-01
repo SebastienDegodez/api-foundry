@@ -96,7 +96,7 @@ internal sealed class DeclaredOperation(string method, string path, IReadOnlyDic
 
     /// <summary>
     /// What an answer has that the contract does not say; null when the contract says it all. A failure nobody foresaw (500) is not looked at. A refusal without
-    /// content is not one either: the host refuses so what it could not read, and who did not sign in.
+    /// content is not one either when it is about who asks: the host refuses so who did not sign in.
     /// </summary>
     internal string? Difference(int status, string? type, byte[] body)
     {
@@ -112,7 +112,7 @@ internal sealed class DeclaredOperation(string method, string path, IReadOnlyDic
 
         if (body.Length == 0)
         {
-            return status < 300 && declared.Contents.Count > 0 ? Told($"{status} answers nothing", body) : null;
+            return (status is < 300 or 400 or 408 or 413 or 415 or 422) && declared.Contents.Count > 0 ? Told($"{status} answers nothing", body) : null;
         }
 
         var bare = type?.Split(';')[0] ?? string.Empty;

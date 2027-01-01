@@ -287,6 +287,8 @@ public static class DesignModule
     {
         services.TryAddSingleton<ListFieldDivergencesUseCase>();
         services.TryAddSingleton<ITrafficDesignSources, TrafficDesignSourceReader>();
+        services.TryAddSingleton<IGraphQlTrafficSources, GraphQlTrafficSourceReader>();
+        services.TryAddSingleton<ITrafficCandidateSources, TrafficCandidateSources>();
         // One journal, one instance per process: the read port is the same instance as the gateway.
         services.TryAddSingleton<IKeptDivergenceDecisionsGateway>(provider => provider.GetRequiredService<IDivergenceDecisionJournalGateway>());
         services.TryAddSingleton<ListDivergenceFollowUpsUseCase>();
