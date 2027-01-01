@@ -18,10 +18,10 @@ internal static class ContractEvolutionEndpoints
     {
         api.MapPost("/portal/agents/contract-evolutions", async (ContractEvolutionRequest asked, HttpContext context, CallerTeamSpace caller, ProposeContractEvolutionUseCase propose, IHostApplicationLifetime lifetime) =>
         {
-            var (api, request) = (asked.ApiAsked(), asked.Request());
+            asked.HoldEdits();
             var agent = McpAgents.NamedIn(context) ?? throw new AgentNotRecognisedException();
             var author = new EvolutionAuthor(caller.Of(context), new ProposingAgent(CallerName.Of(context).Name, agent.Client.Id));
-            var command = new ProposeContractEvolutionCommand(author, api, request);
+            var command = new ProposeContractEvolutionCommand(author, asked.ApiAsked(), asked.Request());
             await propose.HandleAsync(command, lifetime.ApplicationStopping);
             return new ProposedEvolutionView(command.Id.Value, command.Api.Value, "inReview");
         }).WithMetadata(new LongText("reason", ContractEvolutionRequest.LongestReason), new LongText("edits", ContractEvolutionRequest.LongestPassage));
@@ -40,14 +40,17 @@ internal sealed record ContractEvolutionRequest(string Api, string Reason, IRead
 
     public ApiName ApiAsked() => string.IsNullOrWhiteSpace(Api) ? throw new MalformedRequestException("api") : new ApiName(Api);
 
-    /// <summary>Its edits are counted first: more than <see cref="MostEdits"/> are refused as any list beyond its size, whoever asks.</summary>
-    public EvolutionRequest Request()
+    /// <summary>More edits than <see cref="MostEdits"/> are refused as any list beyond its size, before anything else and whoever asks.</summary>
+    public void HoldEdits()
     {
         if (Edits?.Count > MostEdits)
         {
             throw new ReceivedTooLongException(ReceivedTooLongException.List, "edits", MostEdits);
         }
+    }
 
+    public EvolutionRequest Request()
+    {
         if (string.IsNullOrWhiteSpace(Reason))
         {
             throw new MalformedRequestException("reason");
