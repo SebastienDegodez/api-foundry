@@ -107,6 +107,7 @@ internal static class HttpApi
             .MapTrafficCounts()
             .MapProposalOverview()
             .MapProposedContracts()
+            .MapContractEvolutions()
             .MapTeamSpace(app.Configuration)
             .MapTeamFolder()
             .MapTeamMemory()

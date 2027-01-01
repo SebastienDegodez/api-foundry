@@ -9,9 +9,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ListContractEvolutionsUseCase(IApisOfTeamSpace apis, IContractEvolutionRepository evolutions, IUserAuthorization user)
 {
-    public Task<ContractEvolutionListViewModel> HandleAsync(ListContractEvolutionsQuery query, CancellationToken cancellationToken)
+    public async Task<ContractEvolutionListViewModel> HandleAsync(ListContractEvolutionsQuery query, CancellationToken cancellationToken)
     {
-        _ = (apis, evolutions, user);
-        return Task.FromResult(new ContractEvolutionListViewModel([]));
+        user.RequireTeamMember(query.TeamSpaceId);
+        var proposed = await evolutions.AboutAsync(await apis.OwnedByAsync(query.TeamSpaceId, cancellationToken), cancellationToken);
+        return new([.. proposed.Select(evolution => new ContractEvolutionViewModel(evolution.Id, evolution.File().Filed, evolution.File().Subject)).OrderByDescending(evolution => evolution.Filed.At).ThenBy(evolution => evolution.Id.Value, StringComparer.Ordinal)]);
     }
 }

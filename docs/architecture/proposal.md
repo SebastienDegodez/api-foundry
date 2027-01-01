@@ -156,6 +156,13 @@ Invariants:
 
 `Accept(DecisionStamp)` and `Reject(DecisionReason, DecisionStamp)` answer a `ProposalItemDecided` of the existing format: `DecidedItem` = (`ProposalId` of the same text as the `ProposedContractId`, `ReviewItemKey` with operation `*` and item name `<flow key>.openapi.yaml`), `Ruling` = accepted or rejected with the `Reviewer` and the time of `IDecisionClock`. The decision journal keeps it unchanged in its format, and `ListDecisions` shows it with no delivery.
 
+## Aggregate `ContractEvolution`
+
+A change of the contract of an API that an agent proposes to the team that owns it (FR-204). Its identity, `EvolutionId`, is the print of who
+proposes it (`EvolutionAuthor`: the team space, the person, the agent) and of what it asks (`EvolutionRequest`: the reason and the edits), so the
+same proposal sent again is the same one. It holds what its reviewer reads: each `EvolutionChange` is the edit and its `ChangedPassage`, the lines
+around it. `ContractWords` places the edits: each passage stands exactly once in the contract, and never in a comment.
+
 ## Use cases
 
 | Use case | Kind | Namespace | Calls | PRD |
@@ -190,7 +197,8 @@ Invariants:
 | `OpenTeamFolderPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IOpenTeamFolderSources` (one read-only async port: the user, the repositories the settings name and the ones bound to the team space, the owner of the repository and the language of its pull requests; its adapter only forwards), `ITeamFolderRevisionSources` (Team context), `ITeamFolderWording`, `IPullRequestForgeGateway` | E5.3, E1.5 |
 | `PreviewTrafficContract` | Query that keeps the proposed contract (idempotent), Read Model `TrafficContractPreview` | `Foundry.Application.Proposal` | `ConsolidateTrafficContract` (Test design), `IDeliveryChecks`, `IProposedContractRepository`, `IDecisionClock` | E2.4, E1.10, FR-107, NFR-02 |
 | `DownloadTrafficContract` | Query, Read Model `TrafficContractFile` | `Foundry.Application.Proposal` | `IProposedContractRepository`, `IDeliveryChecks`, `ConsolidateTrafficContract` (Test design, only to tell an empty flow) | E2.4, E1.10, FR-107 |
-| `ListProposedContracts` | Query, Read Model `ProposedContractListViewModel` | `Foundry.Application.Proposal` | `IProposedContractRepository` | FR-107, §11 Isolation |
+| `ListProposedContracts` | Query, Read Model `ProposedContractListViewModel` | `Foundry.Application.Proposal` | `IContractEvolutionRepository` | Domain, `Foundry.Domain.Proposal` | add a `ContractEvolution`, kept once; those about some APIs, whatever team space proposes them | `FileContractEvolutions`: one JSON document each, `<foundry.decisions.directory>/.contract-evolutions/<SHA-256 of the name of the API>/<id>.json`, never through a link; with `foundry.storage.mode` `sqlite` or `postgresql`, `DatabaseContractEvolutions`: one row of `contract_evolutions` each, the same document. One it cannot read is skipped and reported. |
+| `IProposedContractRepository` | FR-107, §11 Isolation |
 | `RetrieveProposedContract` | Query, Read Model `ProposedContractViewModel` | `Foundry.Application.Proposal` | `IProposedContractRepository` | FR-107, §11 Isolation |
 | `AcceptProposedContract`, `RejectProposedContract` | Commands, return nothing; the entry point reads the contract back with `RetrieveProposedContract` | `Foundry.Application.Proposal` | `IProposedContractRepository`, `IDecisionJournalGateway`, `IDecisionClock` | FR-107, E1.13, §11 Audit |
 | `RetrieveWithdrawal` | Query, answers the withdrawal proposal's id when the cancellation committed one, nothing otherwise | `Foundry.Application.Proposal` | `IProposalRepository` | E4.3, §11 Audit |
@@ -247,6 +255,11 @@ The pull request goes only to the primary source (E2.4): the repository and bran
 ### Proposed contracts
 
 Event model: [Proposed contracts](../domain/event-model/proposed-contracts/README.md). `ListProposedContracts` answers the proposed contracts of the caller's team space, the most recent first (then by id), each with its flow, when it was proposed, its number of operations, its state (`Pending`, `Accepted`, `Rejected`, the `Decision` enumeration) and, once decided, who decided and when. `RetrieveProposedContract` answers one whole to read it: its operations, their fields and types, and the document. `AcceptProposedContract` and `RejectProposedContract` (reason optional) find the contract or refuse `ProposedContractNotFound`, decide it, append the `ProposalItemDecided` to the decision journal, then save it: a decision the journal did not keep is never saved, as for `AcceptItem`. Endpoints: `GET /api/proposed-contracts`, `GET /api/proposed-contracts/{id}`, `POST /api/proposed-contracts/{id}/accept`, `POST /api/proposed-contracts/{id}/reject` (optional body `{ "reason": "…" }`), the reviewer read by `ProposalCaller`. The Overview of the team space lists them in its Proposed contracts zone, with Read, Accept and Reject.
+
+### Evolutions of a contract
+
+Event model: [Evolutions of a contract proposed by an agent](../domain/event-model/contract-evolutions/README.md). `ProposeContractEvolution`
+keeps one in review; `ListContractEvolutions` answers to a team space those of the APIs it owns now, the most recent first.
 
 ### Workflows from Gherkin scenarios
 

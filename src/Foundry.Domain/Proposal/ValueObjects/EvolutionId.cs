@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Proposal;
@@ -10,7 +12,9 @@ public sealed record EvolutionId(string Value)
 {
     public static EvolutionId Of(EvolutionAuthor author, ApiName api, EvolutionRequest request)
     {
-        _ = (author, api, request);
-        return new(string.Empty);
+        string[] said = [author.Space.Value, author.Agent.Person, author.Agent.Client, api.Value, request.Reason, .. request.Edits.SelectMany(edit => new[] { edit.Before, edit.After })];
+        // Each text with its length: no two proposals read the same.
+        var whole = string.Concat(said.Select(text => $"{text.Length}:{text}"));
+        return new(Convert.ToHexStringLower(SHA256.HashData(Encoding.Unicode.GetBytes(whole))));
     }
 }

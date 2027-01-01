@@ -250,6 +250,11 @@ public static class ProposalModule
         services.TryAddSingleton<RetrieveWithdrawalUseCase>();
         services.TryAddSingleton<AcceptProposedContractUseCase>();
         services.TryAddSingleton<RejectProposedContractUseCase>();
+        // FR-204: the evolutions of contracts the agents propose, for the team that owns the API.
+        services.TryAddSingleton<IEvolvedContracts, CatalogueEvolvedContracts>();
+        services.TryAddSingleton<IApisOfTeamSpace, CatalogueApisOfTeamSpace>();
+        services.TryAddSingleton<ProposeContractEvolutionUseCase>();
+        services.TryAddSingleton<ListContractEvolutionsUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();

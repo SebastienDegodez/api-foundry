@@ -62,6 +62,7 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new SqliteDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
             services.TryAddSingleton<IAutomaticMergeRepository>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IContractEvolutionRepository>(provider => new DatabaseContractEvolutions(provider.GetRequiredService<SqliteStateDatabase>()));
             AddSqliteCatalogueAndTraffic(services);
             return services;
         }
@@ -78,6 +79,7 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new PostgresDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
             services.TryAddSingleton<IAutomaticMergeRepository>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IContractEvolutionRepository>(provider => new DatabaseContractEvolutions(provider.GetRequiredService<PostgresStateDatabase>()));
             services.TryAddSingleton<ProposalLocks>(provider => new PostgresProposalLocks(provider.GetRequiredService<PostgresStateDatabase>()));
             AddPostgresCatalogueAndTraffic(services, configuration);
             return services;
@@ -97,6 +99,8 @@ public static class StateStorageModule
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(directory, reason => Console.Error.WriteLine("decision skipped: " + reason)));
         // The automatic merges (E4.3), one JSON document each beside the proposals, and the lock of a proposal between replicas.
         services.TryAddSingleton<IAutomaticMergeRepository>(_ => new FileAutomaticMerges(directory));
+        // The evolutions of contracts the agents propose (FR-204), one JSON document each, never purged.
+        services.TryAddSingleton<IContractEvolutionRepository>(_ => new FileContractEvolutions(directory));
         services.TryAddSingleton<ProposalLocks>(_ => new FileProposalLocks(directory));
         AddFileCatalogueAndTraffic(services, directory);
         return services;

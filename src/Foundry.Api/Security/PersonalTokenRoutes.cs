@@ -80,6 +80,7 @@ internal static class PersonalTokenRoutes
             new("GET /api/portal/agents/contract-score", TokenAbility.Reading),
             new("POST /api/portal/agents/contract-score", TokenAbility.Reading),
             new("GET /api/portal/agents/team-context", TokenAbility.Reading),
+            new("POST /api/portal/agents/contract-evolutions", TokenAbility.Generation),
             new("GET /api/admin/team-spaces/{space}/roles", TokenAbility.Administration),
             new("PUT /api/admin/team-spaces/{space}/roles", TokenAbility.Administration),
             new("DELETE /api/admin/team-spaces/{space}/roles", TokenAbility.Administration),

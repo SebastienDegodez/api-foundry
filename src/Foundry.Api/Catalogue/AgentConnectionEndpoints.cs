@@ -17,15 +17,15 @@ internal static class AgentConnectionEndpoints
     /// <summary>The setting that publishes the public address of API Foundry MCP.</summary>
     public const string AddressSetting = "foundry.mcp.address";
 
-    /// <summary>The permissions Foundry grants an agent: the reading of the catalogue alone, until the proposals (EP-002-S06).</summary>
-    private static readonly string[] Permissions = ["catalogue.read"];
+    /// <summary>The permissions Foundry grants an agent: the reading of the catalogue, and the proposals a person reviews (EP-002-S06).</summary>
+    private static readonly string[] Permissions = ["catalogue.read", "proposals.review"];
 
     /// <summary>
     /// The tools API Foundry MCP exposes, as the plan of deploy/mcp/configuration declares them: <c>search_apis</c>
-    /// (EP-002-S03), <c>get_operation</c>, <c>get_changes</c>, <c>get_guide</c>, <c>get_agent_card</c>, <c>get_contract_text</c>, <c>get_contract_score</c>, <c>score_contract</c> and <c>get_team_context</c> (EP-002-S05), then those that administer what the person of the agent gave it (A6.8).
+    /// (EP-002-S03), <c>get_operation</c>, <c>get_changes</c>, <c>get_guide</c>, <c>get_agent_card</c>, <c>get_contract_text</c>, <c>get_contract_score</c>, <c>score_contract</c> and <c>get_team_context</c> (EP-002-S05), <c>propose_contract_change</c> (EP-002-S06), then those that administer what the person of the agent gave it (A6.8).
     /// </summary>
     private static readonly AgentToolView[] Tools =
-        [new("search_apis", AgentToolView.Read), new("get_operation", AgentToolView.Read), new("get_changes", AgentToolView.Read), new("get_guide", AgentToolView.Read), new("get_agent_card", AgentToolView.Read), new("get_contract_text", AgentToolView.Read), new("get_contract_score", AgentToolView.Read), new("score_contract", AgentToolView.Read), new("get_team_context", AgentToolView.Read),
+        [new("search_apis", AgentToolView.Read), new("get_operation", AgentToolView.Read), new("get_changes", AgentToolView.Read), new("get_guide", AgentToolView.Read), new("get_agent_card", AgentToolView.Read), new("get_contract_text", AgentToolView.Read), new("get_contract_score", AgentToolView.Read), new("score_contract", AgentToolView.Read), new("get_team_context", AgentToolView.Read), new("propose_contract_change", AgentToolView.Review),
          new("get_api_visibility", AgentToolView.Read),
          new("change_api_visibility", AgentToolView.Administer),
          new("get_api_calendar", AgentToolView.Read),
@@ -63,5 +63,6 @@ internal sealed record AgentConnectionView(
 internal sealed record AgentToolView(string Name, string Use)
 {
     public const string Read = "read";
+    public const string Review = "review";
     public const string Administer = "administer";
 }

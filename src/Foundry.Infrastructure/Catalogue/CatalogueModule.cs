@@ -470,6 +470,7 @@ public static class CatalogueModule
             provider.GetRequiredService<IEventContractTextsGateway>(), provider.GetRequiredService<ISchemaTextsGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<IUncommentedContracts, YamlUncommentedContracts>();
         services.TryAddSingleton<ReadContractTextUseCase>();
+        services.TryAddSingleton<IWrittenContracts, WrittenContracts>();
         // EP-006-S10: the contract open to a partner company, for the client its people generate, at the address they reach.
         var partnerMocks = PartnerMockSettings.AddressOf(configuration);
         services.TryAddSingleton<IPartnerClientContractSources, PartnerClientContractSources>();
