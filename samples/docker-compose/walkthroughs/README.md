@@ -9,6 +9,7 @@ Play them in this order, one small piece at a time.
 | 1 · Discover your APIs with OpenTelemetry | [1.1 A contract from the traffic](1-discover-with-opentelemetry/1-contract-from-traffic/README.md) | A service without contract gets one |
 | | [1.2 Complete an existing contract](1-discover-with-opentelemetry/2-complete-a-contract/README.md) | The gaps between a contract and its traffic, a decision per gap |
 | | [1.3 Discover Arazzo](1-discover-with-opentelemetry/3-arazzo-workflow/README.md) | A business journey found in the calls, written as a workflow |
+| | [1.4 The examples of a GraphQL API](1-discover-with-opentelemetry/4-graphql-examples/README.md) | The calls of a GraphQL API become its examples, one per case |
 | 2 · Build API examples | [2.1 Without AI](2-build-examples/1-without-ai/README.md) | Gherkin scenarios become examples |
 | | [2.2 With AI](2-build-examples/2-with-ai/README.md) | The AI fills a gap, a person reviews it |
 | 3 · Document your APIs | [3.1 Read an API and try it](3-document-your-apis/1-read-and-try/README.md) | One page per API, its examples, a try on the mock |

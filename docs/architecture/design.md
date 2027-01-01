@@ -108,7 +108,7 @@ A flow is the traffic of one service: Test design reads its name from `ObservedE
 
 ### GraphQL calls of the traffic
 
-Event model: [Examples of a GraphQL API from its traffic](../domain/event-model/graphql-traffic/README.md). **Built in part**: each story keeps here what it built, under its real names.
+Event model: [Examples of a GraphQL API from its traffic](../domain/event-model/graphql-traffic/README.md).
 
 The engine of the REST candidates is reused after one translation: a GraphQL call is read as a call of the operation `GraphQlContract` already describes, its arguments as the request body and its answer as the response body. `traffic.dedup v1`, the masked and changing values, the review and the writing of the file then know nothing of GraphQL.
 

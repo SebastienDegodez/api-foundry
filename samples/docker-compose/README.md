@@ -34,7 +34,7 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profil
 ## Discover it, or give a demo
 
 Three journeys, in English and [in French](walkthroughs/README.fr.md): discover your APIs with OpenTelemetry up to an Arazzo
-workflow, build API examples without then with AI, document your APIs. [walkthroughs/](walkthroughs/README.md) lists them.
+workflow and to the examples of a GraphQL API, build API examples without then with AI, document your APIs. [walkthroughs/](walkthroughs/README.md) lists them.
 
 ```bash
 bash samples/docker-compose/demo.sh reset   # everything as new, before each demo

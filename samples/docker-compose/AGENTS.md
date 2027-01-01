@@ -56,6 +56,8 @@
 - Keep its `servers` host different from the service's host (`greenhouse`), so that the host binds no flow.
 - Export from the Collector with `otlp_http` to `foundry-api:4318`, the `payments-team` token in `x-foundry-token`.
 - Keep `greenhouse/traffic.sh` deterministic: the same calls in the same order on each run.
+- Keep `traffic/claims-graph-session.otlp.json` on the schema of `contracts/claims-graph-1.0.0.graphql`, with a normal case, a `null`, an error and a call without the body of its request:
+  `graphql-sample.feature`, `smoke.sh` and walkthrough 1.4 count its candidates. `graphql-traffic` sends it straight to Foundry with the `claims-team` token: the Collector exports for `payments-team` alone.
 
 ## Insurance demo (profile `insurance`)
 
@@ -88,7 +90,7 @@
 
 ## Walkthroughs
 
-- Keep three journeys, in this order: OpenTelemetry up to Arazzo, API examples without then with AI, documentation of the
+- Keep three journeys, in this order: OpenTelemetry up to Arazzo and the examples of a GraphQL API, API examples without then with AI, documentation of the
   APIs. One folder per journey, one folder per small piece in it: `README.md`, `README.fr.md` and a `play.sh` sourcing
   `lib.sh`.
 - Write a step once, in the guides, as a section `## N. Title`: each `step` of `play.sh` prints the next section in the
