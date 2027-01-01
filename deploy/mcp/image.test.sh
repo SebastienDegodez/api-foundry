@@ -47,8 +47,8 @@ for line in contract.splitlines():
     elif m := re.match(r"    (get|post|put|patch|delete):$", line): verbs.add(m[1].upper() + " " + str(path))
 # The one tool that is not a GET: the text of a contract does not fit in an address, and nothing of it is kept.
 kept_nothing = {"score_contract": "POST /api/portal/agents/contract-score"}
-# The tools that change something, each by the operation named here and no other (PRD-access A6.8).
-writing = {"change_api_visibility": "PUT /api/portal/apis/{name}/visibility", "announce_service_end": "POST /api/portal/apis/{name}/calendar/service-end",
+# The tools that change something, each by the operation named here and no other: a proposal a person reviews, and what administers (PRD-access A6.8).
+writing = {"propose_contract_change": "POST /api/portal/agents/contract-evolutions", "change_api_visibility": "PUT /api/portal/apis/{name}/visibility", "announce_service_end": "POST /api/portal/apis/{name}/calendar/service-end",
     "give_space_role": "PUT /api/admin/team-spaces/{space}/roles", "withdraw_space_role": "DELETE /api/admin/team-spaces/{space}/roles"}
 names = []
 for file in files:
@@ -65,7 +65,7 @@ if sorted(included) != called: wrong.append("the plan opens %s, the tools call %
 print("; ".join(wrong) or " ".join(sorted(names)))
 sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is an operation the contract holds, and says whether it changes data: $tools"
 else fail "the tools of the configuration: $tools"; fi
-for tool in get_operation get_changes get_guide get_agent_card get_contract_text get_contract_score score_contract \
+for tool in get_operation get_changes get_guide get_agent_card get_contract_text get_contract_score score_contract propose_contract_change \
   get_api_visibility change_api_visibility get_api_calendar announce_service_end get_space_roles give_space_role withdraw_space_role; do
   [[ " $tools " == *" $tool "* ]] && pass "$tool is configured" || fail "$tool is not configured"
 done

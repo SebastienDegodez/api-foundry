@@ -153,3 +153,27 @@ Feature: L'agent de Karim lit le texte du contrat en vigueur
     When l'agent de Karim lit le texte du contrat d'acme-payments
     Then il reçoit les lignes 1 à 3 sur 3
     And c'est le contrat de la version 2.3.0
+
+  @happy-path
+  Scenario: S11_Foundry garde le même contrat, commentaires compris, pour relire ce qu'un agent en propose
+    When Foundry relit pour checkout le contrat d'acme-payments
+    Then Foundry a le contrat d'acme-payments 2.3.0 tel que l'équipe l'a écrit
+
+  @security
+  Scenario Outline: S12_Ce que l'agent ne lit pas, Foundry ne le relit pas non plus pour lui
+    When Foundry relit pour checkout le contrat d'<API>
+    Then il lit « NoContractInForce »
+
+    Examples:
+      | API              |
+      | acme-ledger      |
+      | acme-inexistante |
+      | acme-stock       |
+      | acme-orders      |
+      | acme-graph       |
+
+  @edge
+  Scenario: S13_Un contrat que Microcks n'a plus ne se relit pas
+    Given Microcks n'a plus de contrat pour acme-payments
+    When Foundry relit pour checkout le contrat d'acme-payments
+    Then il lit « ContractInForceUnreadable »

@@ -27,6 +27,7 @@ internal sealed class DatabaseStateSpaces(IStateDatabase database) : IStateSpace
         UNION SELECT team_space FROM team_memory
         UNION SELECT team_space FROM team_setups
         UNION SELECT team_space FROM consumer_notices
+        UNION SELECT team_space FROM contract_evolutions
         """;
 
     public async Task<IReadOnlyList<TeamSpaceId>> ReadAsync(CancellationToken cancellationToken)

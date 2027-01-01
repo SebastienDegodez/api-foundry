@@ -12354,7 +12354,7 @@ paths:
               example:
                 address: "https://foundry.acme.local/mcp/api-foundry/catalogue"
                 teamContext: "checkout-team"
-                permissions: ["catalogue.read"]
+                permissions: ["catalogue.read", "proposals.review"]
                 tools:
                   - name: "search_apis"
                     use: "read"
@@ -12606,6 +12606,130 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/agents/contract-evolutions:
+    post:
+      operationId: "ContractEvolutionResource_propose"
+      summary: "Propose a change of a contract"
+      description: "An agent proposes to the team that owns an API an exact change of its contract in force (propose_contract_change of API Foundry MCP), with why, in the name of the person who connected it and of the team space it was given. Each edit replaces a passage found once in the contract, as /api/portal/apis/{name}/contract-text gives it, without the #… that stands for a comment. The proposal waits for a person of the owner team: the contract and its mock do not change. The same proposal sent again is kept once. A team space has 20 proposals in review at most for an API."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["api", "reason", "edits"]
+              properties:
+                api:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 2000
+                  description: "The name of the API"
+                reason:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 1000
+                  description: "Why the contract should change, for the person who reviews it"
+                edits:
+                  type: "array"
+                  minItems: 1
+                  maxItems: 20
+                  description: "The changes, each of another passage"
+                  items:
+                    type: "object"
+                    required: ["before", "after"]
+                    properties:
+                      before:
+                        type: "string"
+                        minLength: 1
+                        maxLength: 20000
+                        description: "A passage as it stands in the contract, found once"
+                      after:
+                        type: "string"
+                        maxLength: 20000
+                        description: "What replaces it, empty to remove it"
+            example:
+              api: "acme-payments"
+              reason: "checkout has to refund the double debits"
+              edits:
+                - before: "enum: [CUSTOMER_REQUEST, FRAUD]"
+                  after: "enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["id", "api", "state"]
+                properties:
+                  id:
+                    type: "string"
+                    description: "The identifier of the proposal, the same when it is sent again"
+                    pattern: "^[0-9a-f]{64}$"
+                  api:
+                    type: "string"
+                    maxLength: 20000000
+                    description: "The name of the API"
+                  state:
+                    type: "string"
+                    enum: ["inReview"]
+                    description: "Where the proposal stands: a person of the owner team has not decided yet"
+              example:
+                id: "9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
+                api: "acme-payments"
+                state: "inReview"
+        "400":
+          $ref: "#/components/responses/Unreadable"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        "404":
+          description: "NoContractToEvolve: the caller sees no API of this name with an OpenAPI or an AsyncAPI contract in force"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Not Found", status: 404, detail: "no API acme-payments you see has an OpenAPI or an AsyncAPI contract in force: nothing to propose a change of", reason: "NoContractToEvolve", parameters: ["acme-payments"]}
+        "408":
+          $ref: "#/components/responses/BodyTooSlow"
+        "409":
+          description: "TooManyEvolutionsInReview: the team space already has as many proposals in review for this API as Foundry keeps"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "your team space already has 20 changes of acme-payments in review: wait until its owner team decides", reason: "TooManyEvolutionsInReview", parameters: ["acme-payments", "20"]}
+        "413":
+          $ref: "#/components/responses/BodyTooLarge"
+        "415":
+          $ref: "#/components/responses/OtherContentType"
+        "422":
+          description: "The change cannot be made, and the parameters give the edit, counted from 1. EvolutionPassageNotFound: the contract does not hold the passage. EvolutionPassageAmbiguous: it holds it more than once. EvolutionChangesNothing: the passage is replaced by itself. EvolutionEditsOverlap: two edits touch the same passage. EvolutionBreaksContract: once changed, the text is no longer a contract of this API"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "edit 1: the contract holds this passage more than once. Copy more of the lines around it", reason: "EvolutionPassageAmbiguous", parameters: ["1"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "ContractToEvolveUnreadable: the contract in force cannot be read now"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Service Unavailable", status: 503, detail: "the contract in force of acme-payments cannot be read now: propose the change again later", reason: "ContractToEvolveUnreadable", parameters: ["acme-payments"]}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
   /api/portal/agents/team-context:
     get:
       operationId: "TeamSpaceResource_agentTeamContext"
@@ -21017,6 +21141,121 @@ paths:
           description: "Error answered by the host"
       tags:
         - "proposal"
+  /api/contract-evolutions:
+    get:
+      operationId: "ContractEvolutionResource_list"
+      summary: "List the changes of contracts agents propose"
+      description: "The changes agents propose of the contracts of the APIs the team space owns, the most recent first: who proposes each, why, and its passages with the lines around them. An API that changes hands takes its proposals with it."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["evolutions", "page"]
+                properties:
+                  evolutions:
+                    type: "array"
+                    description: "The proposals, the most recent first"
+                    items:
+                      type: "object"
+                      required: ["id", "api", "version", "proposedAt", "teamSpace", "person", "agent", "reason", "changes"]
+                      properties:
+                        id:
+                          type: "string"
+                          description: "The identifier of the proposal"
+                          pattern: "^[0-9a-f]{64}$"
+                        api:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The name of the API"
+                        version:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The version of the contract the agent read"
+                        proposedAt:
+                          type: "string"
+                          description: "When it was proposed, in UTC"
+                          format: date-time
+                        teamSpace:
+                          type: "string"
+                          pattern: "^[a-z0-9][a-z0-9-]*$"
+                          description: "The team space that proposes it"
+                        person:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The person who connected the agent"
+                        agent:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "The agent"
+                        reason:
+                          type: "string"
+                          maxLength: 20000000
+                          description: "Why the contract should change, as the agent wrote it"
+                        changes:
+                          type: "array"
+                          description: "The changes, in the order the agent gave them"
+                          items:
+                            type: "object"
+                            required: ["line", "lines"]
+                            properties:
+                              line:
+                                type: "integer"
+                                minimum: 1
+                                description: "The line of the contract the passage starts at"
+                              lines:
+                                type: "array"
+                                description: "The lines of the passage and those around it"
+                                items:
+                                  type: "object"
+                                  required: ["kind", "text"]
+                                  properties:
+                                    kind:
+                                      type: "string"
+                                      enum: ["UNCHANGED", "REMOVED", "ADDED"]
+                                      description: "What becomes of the line"
+                                    text:
+                                      type: "string"
+                                      maxLength: 20000000
+                                      description: "The line"
+                  page:
+                    $ref: "#/components/schemas/PageOfList"
+              example:
+                evolutions:
+                  - id: "9c1f4f0a7d3e5b2c8a6d1e0f9b4c7a5d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
+                    api: "acme-payments"
+                    version: "2.3.0"
+                    proposedAt: "2027-01-12T09:00:00Z"
+                    teamSpace: "checkout-team"
+                    person: "Karim"
+                    agent: "claude-code"
+                    reason: "checkout has to refund the double debits"
+                    changes:
+                      - line: 11
+                        lines:
+                          - {kind: "UNCHANGED", text: "          type: string"}
+                          - {kind: "REMOVED", text: "          enum: [CUSTOMER_REQUEST, FRAUD]"}
+                          - {kind: "ADDED", text: "          enum: [CUSTOMER_REQUEST, FRAUD, DUPLICATE]"}
+                page: {number: 1, size: 30, total: 1}
+        "400":
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
   /api/proposed-contracts:
     get:
       operationId: "ProposedContractResource_list"
@@ -25995,9 +26234,11 @@ components:
       properties:
         api:
           type: "string"
+          maxLength: 20000000
           description: "The name of the API"
         version:
           type: "string"
+          maxLength: 20000000
           description: "The version in force, whose text it is"
         from:
           type: "integer"
@@ -26015,6 +26256,7 @@ components:
             type: "integer"
         text:
           type: "string"
+          maxLength: 20000000
           description: "These lines as the team wrote them, #… in the place of each comment"
     A2aAgentCard:
       type: "object"

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
@@ -250,6 +251,11 @@ public static class ProposalModule
         services.TryAddSingleton<RetrieveWithdrawalUseCase>();
         services.TryAddSingleton<AcceptProposedContractUseCase>();
         services.TryAddSingleton<RejectProposedContractUseCase>();
+        // FR-204: the evolutions of contracts the agents propose, for the team that owns the API.
+        services.TryAddSingleton<IEvolvedContracts>(provider => new CatalogueEvolvedContracts(provider.GetRequiredService<IWrittenContracts>(), provider.GetRequiredService<IContractIdentities>()));
+        services.TryAddSingleton<IApisOfTeamSpace>(provider => new CatalogueApisOfTeamSpace(provider.GetRequiredService<ITeamSpaceApis>()));
+        services.TryAddSingleton<ProposeContractEvolutionUseCase>();
+        services.TryAddSingleton<ListContractEvolutionsUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();

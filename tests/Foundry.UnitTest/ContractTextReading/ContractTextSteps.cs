@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -26,6 +27,7 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
     private readonly Dictionary<ApiName, VisibilityDecisions> visibilities = [];
     private bool passed = true;
     private ContractTextViewModel? read;
+    private WrittenContract? written;
     private Exception? refusal;
 
     private ContractTextViewModel Read => read ?? throw new InvalidOperationException("nothing was read", refusal);
@@ -132,6 +134,13 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
 
     [Then(@"^il apprend que le mot n'est à aucune ligne$")]
     public void TheWordIsNowhere() => Assert.Empty(Read.Excerpt.Found);
+
+    [When(@"^Foundry relit pour checkout le contrat d'(\S+)$")]
+    public async Task FoundryReads(string api) => refusal = await Record.ExceptionAsync(async () =>
+        written = await new WrittenContracts(this, this, this).InForceAsync(new ApiName(api), [new TeamSpaceId("checkout")], TestContext.Current.CancellationToken));
+
+    [Then(@"^Foundry a le contrat d'acme-payments 2\.3\.0 tel que l'équipe l'a écrit$")]
+    public void FoundryHasItWhole() => Assert.Equal(new WrittenContract(Payments, texts[Payments]), written);
 
     [Then(@"^c'est le contrat de la version (\S+)$")]
     public void OfTheVersion(string version) => Assert.Equal(version, Read.Api.Version.Value);
