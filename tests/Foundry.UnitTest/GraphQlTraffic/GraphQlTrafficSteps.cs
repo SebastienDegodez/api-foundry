@@ -1,8 +1,8 @@
-// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
+// Bindings of graphql-traffic.feature and graphql-call-writings.feature, graphql-cases.feature, graphql-errors.feature: the calls are kept in the in-memory log as the OTLP reception keeps them; the scenarios
 // enter through Test design's BindTrafficFlowsUseCase, ListTrafficCandidatesUseCase and ProposeTrafficExamplesUseCase, with the
 // readers of the contracts and of the queries, and the writer of the examples file, of production; Microcks, the repository and
 // mappings.yaml are in memory. That a real Microcks answers the call is proven by the integration tests. Scenario names start
-// with their number (S1_…S47_).
+// with their number (S1_…S56_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -128,6 +128,15 @@ public sealed class GraphQlTrafficSteps
         }
     }
 
+    [When("^le service « ([^»]+) » répond à ces appels :$")]
+    public void TheServiceAnswers(string service, DataTable calls)
+    {
+        foreach (var call in calls.Rows)
+        {
+            Receive(Claims, service, int.Parse(call["statut"], CultureInfo.InvariantCulture), $$"""{"query":{{System.Text.Json.JsonSerializer.Serialize(call["requête"])}}}""", call["réponse"]);
+        }
+    }
+
     [When("^le service « ([^»]+) » reçoit ces appels, chacun plusieurs fois :$")]
     public void TheServiceReceivesManyTimes(string service, DataTable calls)
     {
@@ -197,6 +206,38 @@ public sealed class GraphQlTrafficSteps
     [Then(@"^il répond (\d+) et (.+)$")]
     public void ItAnswers(string status, string body) =>
         Assert.Equal((status, "application/json", body), (Text(opened!["response"]["status"]), Text(opened["response"]["mediaType"]), Json(opened["response"]["body"])));
+
+    [Then(@"^l'exemple « ([^»]+) » répond (\d+) et (.+)$")]
+    public async Task TheExampleAnswers(string example, string status, string body)
+    {
+        var item = (await ReviewAsync()).Items.Single(item => item.Key.ItemName.Value == example);
+        opened = await ExampleAsync(item.Key.Operation.InExamplesFile(), example);
+        ItAnswers(status, body);
+    }
+
+    [Then("^les exemples répondent (.+)$")]
+    public async Task TheExamplesAnswer(string bodies)
+    {
+        List<string> given = [];
+        foreach (var item in (await ReviewAsync()).Items)
+        {
+            given.Add(Json((await ExampleAsync(item.Key.Operation.InExamplesFile(), item.Key.ItemName.Value))["response"]["body"]));
+        }
+
+        Assert.Equal(bodies.Split(" puis "), given);
+    }
+
+    [Then("^la revue note seulement : (.+)$")]
+    public async Task TheReviewNotesOnly(string notes) => Assert.Equal(notes == "rien" ? [] : [notes],
+        (await NotesAsync()).Select(note => note.Path + " " + note.Reason));
+
+    [Then("^ces valeurs ont une origine :$")]
+    public async Task TheseValuesComeFrom(DataTable expected) => Assert.Equal(
+        expected.Rows.Select(row => (row["valeur"], row["origine"])),
+        Assert.Single((await ReviewAsync()).Items).Values.Select(value => (value.Path, value.Sourced.Origin)));
+
+    [Then("^les contrôles de la livraison trouvent seulement : (.+)$")]
+    public async Task TheChecksFindOnly(string places) => Assert.Equal(places == "rien" ? [] : [places], await FindingsAsync());
 
     [Then("^chaque valeur vient du trafic :$")]
     public async Task EachValueComesFromTheTraffic(DataTable expected) => Assert.Equal(
