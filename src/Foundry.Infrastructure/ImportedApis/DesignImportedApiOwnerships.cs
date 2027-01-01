@@ -20,6 +20,7 @@ internal sealed class DesignImportedApiOwnerships(IDesignOwnedApis owned) : IImp
                 {
                     Events = api.Protocol == PublishedApiProtocol.Events,
                     GraphQl = api.Protocol == PublishedApiProtocol.GraphQl,
+                    Grpc = api.Protocol == PublishedApiProtocol.Grpc,
                 })];
         }
         catch (MicrocksUnavailableException unavailable)
@@ -31,14 +32,14 @@ internal sealed class DesignImportedApiOwnerships(IDesignOwnedApis owned) : IImp
     private async ValueTask<IEnumerable<PublishedOwnedApi>> AskedAsync(ImportedApiKinds kinds, CancellationToken cancellationToken) =>
         kinds == ImportedApiKinds.Rest
             ? await owned.ImportedAsync(cancellationToken)
-            : (await owned.ServedAsync(cancellationToken)).Where(api => KindOf(api.Protocol) is { } kind && kinds.HasFlag(kind));
+            : (await owned.ServedAsync(cancellationToken)).Where(api => kinds.HasFlag(KindOf(api.Protocol)));
 
-    /// <summary>The kind an API is listed under; none for a gRPC service, of which Foundry generates no example yet.</summary>
-    private static ImportedApiKinds? KindOf(PublishedApiProtocol protocol) => protocol switch
+    /// <summary>The kind an API is listed under.</summary>
+    private static ImportedApiKinds KindOf(PublishedApiProtocol protocol) => protocol switch
     {
         PublishedApiProtocol.Events => ImportedApiKinds.Events,
         PublishedApiProtocol.GraphQl => ImportedApiKinds.GraphQl,
-        PublishedApiProtocol.Grpc => null,
+        PublishedApiProtocol.Grpc => ImportedApiKinds.Grpc,
         _ => ImportedApiKinds.Rest,
     };
 }

@@ -11,4 +11,7 @@ namespace Foundry.Domain.Proposal;
 public interface IRejectionFilter
 {
     ProposedFiles WithoutRejected(ProposedFiles files, IReadOnlyList<ReviewItemKey> rejected);
+
+    /// <summary>The same for the files of a delivery, some of which may be written from the examples kept and their contract.</summary>
+    ProposedFiles WithoutRejected(ProposedDelivery proposed, IReadOnlyList<ReviewItemKey> rejected) => WithoutRejected(proposed.Files(), rejected);
 }

@@ -3,7 +3,7 @@ import { isMap, isScalar, isSeq, parseDocument, Scalar, type YAMLMap } from 'yam
 // The example of one item, as zone 4 of the Review screen previews it: its
 // request and response, or the message of an events API, in the APIExamples file that holds it
 // (operations.<VERB /path>.<item name>, the name alone of a query or of a mutation
-// of GraphQL), written as JSON. A number keeps the
+// of GraphQL or of a method of gRPC), written as JSON. A number keeps the
 // digits the file holds (0.10 stays 0.10, as a person corrected it). Null when
 // no file holds it.
 type Files = { path?: string; content: string }[];

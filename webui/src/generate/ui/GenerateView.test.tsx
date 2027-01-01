@@ -81,6 +81,11 @@ describe('GenerateView', () => {
     expect(leftOut.getAllByRole('listitem').map(item => item.textContent)).toEqual(['No HTTP status', 'No invalid message']);
   });
 
+  it('takes the .proto file of a gRPC service', () => {
+    render(<GenerateView viewModel={viewModel} />);
+    expect((screen.getByLabelText('[ui.contract]') as HTMLInputElement).accept.split(',')).toContain('.proto');
+  });
+
   it('says none of it for a REST contract', () => {
     render(<GenerateView viewModel={viewModel} />);
     expect(screen.queryByRole('note')).toBeNull();

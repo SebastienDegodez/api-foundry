@@ -37,6 +37,7 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => sources.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
-        return ExampleGenerations.Submission(generate, contract, slug, design, dictionaries, settings.Disabled, files);
+        var dispatchers = await ExampleGenerations.DispatchersAsync(sources.MetadataWriter(), contract, design.Examples, cancellationToken);
+        return ExampleGenerations.Submission(generate, contract, slug, design, dictionaries, settings.Disabled, [.. files, .. dispatchers]);
     }
 }

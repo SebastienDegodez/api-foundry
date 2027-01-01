@@ -2,6 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ApiMetadata;
 
 namespace Foundry.Infrastructure.Design;
 
@@ -24,6 +25,8 @@ internal sealed class ExampleGenerationReads(
     public AlgorithmCatalog Catalog() => catalog;
 
     public IApiExamplesWriterGateway Writer() => writer;
+
+    public IApiMetadataWriterGateway MetadataWriter() => new YamlApiMetadataWriter();
 
     public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => contractReader.ReadAsync(document, cancellationToken);
 

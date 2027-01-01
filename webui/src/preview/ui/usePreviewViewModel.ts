@@ -19,6 +19,7 @@ import {
   descriptionEdited,
   failedCheckNames,
   fileStatus,
+  isOfDispatchers,
   noAi,
   operationCount,
   proposers
@@ -52,6 +53,8 @@ export type PreviewViewModel = {
   refused: string | null;
   // Why the pull request is not offered: its repository refused, nothing to open yet, or a failing check.
   banner: { id: string; reason: 'refused' | 'unavailable' | 'blocked'; alert: boolean; text: string } | null;
+  // The file of dispatchers the pull request replaces when the repository already holds it, said before it is opened.
+  replaces: string | null;
   chips: { proposedBy: string; noAi: boolean };
   target: {
     value: string;
@@ -304,6 +307,7 @@ export const usePreviewViewModel = ({
   }
 
   const file = preview?.files[selectedFile] ?? NO_FILE;
+  const dispatchers = preview?.files.find(isOfDispatchers);
   const lines = checkLines(label, labels, preview?.checks.checks ?? []);
   const operations = operationCount(preview?.changes ?? []);
   const algorithms = proposers(labels, preview?.changes ?? []);
@@ -331,6 +335,7 @@ export const usePreviewViewModel = ({
     opened: opened ? { address: opened.address } : null,
     refused: refused ? refusalText(labels, refused) : null,
     banner: blocker,
+    replaces: dispatchers ? label('ui.preview.replaces', dispatchers.path) : null,
     chips: { proposedBy: algorithms.join(' · ') || '—', noAi: noAi(preview?.checks.checks ?? []) },
     target: repositories?.length
       ? {

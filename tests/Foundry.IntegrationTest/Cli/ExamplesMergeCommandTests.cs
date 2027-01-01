@@ -187,6 +187,38 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Equal(2, merged.Split("    nominal:").Length - 1);
     }
 
+    // E1.11: the methods of a gRPC service are merged as the operations of a REST API, the dispatchers after the example a person corrected
+    [Fact]
+    public async Task The_examples_of_a_gRPC_service_are_merged_after_those_a_person_corrected()
+    {
+        var api = Directory.CreateDirectory(Path.Combine(workspace, "apis", "refunds")).FullName;
+        var (target, report) = (Path.Combine(api, "refunds.examples.yaml"), Path.Combine(workspace, "report.json"));
+        var contract = Path.Combine(api, "refunds.proto");
+        await File.WriteAllTextAsync(contract, "syntax = \"proto3\"; package acme.lab.v1; service Refunds { rpc Create (Held) returns (Held); } message Held { string city = 1; Reason reason = 2; } enum Reason { DAMAGED = 0; LOST = 1; LATE = 2; }", TestContext.Current.CancellationToken);
+        const string Person = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata: {name: acme.lab.v1.Refunds, version: v1}\noperations:\n  Create:\n    equivalence.partitions reason LOST: # by Karim\n      request: {body: {city: Metz, reason: DAMAGED}}\n      response: {body: {city: Metz}}\n";
+        await File.WriteAllTextAsync(target, Person, TestContext.Current.CancellationToken);
+        string[] arguments = ["generate", "--contract", contract, "--team-space", TeamSpace, "--merge-into", target, "--report-json", report];
+
+        var run = await CliRun.Of(arguments);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var merged = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
+        Assert.StartsWith(Person + "    nominal:\n", merged, StringComparison.Ordinal);
+        Assert.Single(merged.Split('\n'), line => line.StartsWith("    equivalence.partitions reason LOST:", StringComparison.Ordinal));
+        Assert.Contains("Metz", await File.ReadAllTextAsync(Path.Combine(api, "refunds.metadata.yaml"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        var operation = Assert.Single(JsonNode.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken))!["operations"]!.AsArray())!;
+        Assert.Empty(operation["declaredStatuses"]!.AsArray());
+        const string Corrected = "equivalence.partitions reason LOST";
+        Assert.Equal([Corrected], operation["existingExamples"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal(["nominal", "equivalence.partitions reason LATE"], operation["newExamples"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal([Corrected], operation["skippedExamples"]!.AsArray().Select(skipped => (string)skipped!["name"]!));
+
+        var again = await CliRun.Of(arguments);
+
+        Assert.True(again.ExitCode == 3, again.Described);
+        Assert.Equal(merged, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
+    }
+
     // S4 (AC-04) and S6 (AC-06) through the entry point: the file created, or merged into, is byte for byte the one merge-examples.py gives, header line of a new file included
     [Theory]
     [InlineData("claims-and-contracts-new-file", "claims-and-contracts")]

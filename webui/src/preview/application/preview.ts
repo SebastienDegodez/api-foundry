@@ -33,8 +33,17 @@ export function proposers(labels: Labels, changes: Pick<PreviewChange, 'algorith
   return [...new Set(changes.map(change => change.algorithm || techniqueLabel(labels, change.reason)).filter(Boolean))];
 }
 
-// The status of a file that would leave (zone 2): added when the target holds none of its lines, modified otherwise.
-export function fileStatus(file: Pick<PreviewFile, 'removedLines'> & { diff: { kind: string }[] }): 'added' | 'modified' {
+// Whether a file is the one of the dispatchers: Foundry does not read the repository, whose own file it replaces whole.
+export function isOfDispatchers(file: Pick<PreviewFile, 'path'>): boolean {
+  return file.path.endsWith('.metadata.yaml');
+}
+
+// The status of a file that would leave (zone 2): added when the target holds none of its lines, modified otherwise; the
+// file of the dispatchers may replace one.
+export function fileStatus(file: Pick<PreviewFile, 'path' | 'removedLines'> & { diff: { kind: string }[] }): 'added' | 'modified' | 'replaced' {
+  if (isOfDispatchers(file)) {
+    return 'replaced';
+  }
   return file.removedLines === 0 && file.diff.every(line => line.kind === 'added') ? 'added' : 'modified';
 }
 

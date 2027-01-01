@@ -13,9 +13,9 @@ public sealed record ExamplesMerge(ValueList<NamedExample> Added, ValueList<Held
 
     /// <summary>The names of the examples added to this operation.</summary>
     public ValueList<string> AddedTo(OperationKey operation) =>
-        Added.Where(example => example.Operation == operation).Select(example => example.Name).ToValueList();
+        Added.Where(example => operation.IsReadAs(example.Operation)).Select(example => example.Name).ToValueList();
 
     /// <summary>The examples of this operation left out.</summary>
     public ValueList<HeldExample> SkippedOf(OperationKey operation) =>
-        Skipped.Where(held => held.Example.Operation == operation).ToValueList();
+        Skipped.Where(held => operation.IsReadAs(held.Example.Operation)).ToValueList();
 }

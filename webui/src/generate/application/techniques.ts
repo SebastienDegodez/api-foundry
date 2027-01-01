@@ -2,7 +2,7 @@ import type { AlgorithmRow } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 // Zone 6 of Generate (E1.2, E1.11): the techniques a contract may be asked for. The messages of an events API get
 // those that work on the content of a message alone, the operations of a GraphQL one those that work on its
-// arguments; the others are left out, and the screen says why.
+// arguments, the methods of a gRPC service those that need no bound, no error answer and no state; the others are left out, and the screen says why.
 export type Technique = { code: string; checked: boolean };
 
 export const REST_TECHNIQUES: Technique[] = [
@@ -26,14 +26,25 @@ export const GRAPHQL_TECHNIQUES: Technique[] = [
   { code: 'equivalence-partitions', checked: true }
 ];
 
-// What a contract of Generate describes: calls of REST, the messages of an events API, or the operations of a GraphQL one.
-export type ContractProtocol = 'rest' | 'events' | 'graphql';
+// A .proto file writes no bound: the values of its enumerations are asked for with the nominal example.
+export const GRPC_TECHNIQUES: Technique[] = [
+  { code: 'nominal', checked: true },
+  { code: 'equivalence-partitions', checked: true }
+];
 
-export const PROTOCOL_TECHNIQUES: Record<ContractProtocol, Technique[]> = { rest: REST_TECHNIQUES, events: EVENT_TECHNIQUES, graphql: GRAPHQL_TECHNIQUES };
+// What a contract of Generate describes: calls of REST, the messages of an events API, the operations of a GraphQL one, or the methods of a gRPC service.
+export type ContractProtocol = 'rest' | 'events' | 'graphql' | 'grpc';
 
-export const contractProtocol = (contract: { events?: boolean; graphQl?: boolean } | null): ContractProtocol => {
+export const PROTOCOL_TECHNIQUES: Record<ContractProtocol, Technique[]> = {
+  rest: REST_TECHNIQUES, events: EVENT_TECHNIQUES, graphql: GRAPHQL_TECHNIQUES, grpc: GRPC_TECHNIQUES
+};
+
+export const contractProtocol = (contract: { events?: boolean; graphQl?: boolean; grpc?: boolean } | null): ContractProtocol => {
   if (contract?.graphQl) {
     return 'graphql';
+  }
+  if (contract?.grpc) {
+    return 'grpc';
   }
   return contract?.events ? 'events' : 'rest';
 };
@@ -42,7 +53,8 @@ export const contractProtocol = (contract: { events?: boolean; graphQl?: boolean
 const TO_KNOW: Record<ContractProtocol, string[]> = {
   rest: [],
   events: ['noStatus', 'noInvalid'],
-  graphql: ['fewRules', 'enumerations', 'firstExample', 'noStatus', 'noInvalid']
+  graphql: ['fewRules', 'enumerations', 'firstExample', 'noStatus', 'noInvalid'],
+  grpc: ['enumerations', 'streams', 'dispatcher', 'noRule']
 };
 
 export const toKnow = (label: Label, protocol: ContractProtocol) => TO_KNOW[protocol].map(key => label(`ui.generate.${protocol}.${key}`));

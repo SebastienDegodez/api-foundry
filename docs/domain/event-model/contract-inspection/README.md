@@ -26,7 +26,7 @@ Trigger: a person loads a contract file. A pure read: nothing is stored, no even
 
 Refusals (none changes state or raises an event):
 
-- `ContractNotSupported`: the contract is neither OpenAPI 3.x, nor AsyncAPI 2.x or 3.x, nor a GraphQL schema (Swagger 2.0, AsyncAPI 1.x, anything else). The message names the supported contracts (E1.11). An AsyncAPI contract and a GraphQL schema are read by the generation of examples alone ([Examples of messages](../event-examples/README.md), [Examples of a GraphQL API](../graphql-examples/README.md)); the scenarios, the workflows and the traffic read OpenAPI only, and refuse it.
+- `ContractNotSupported`: the contract is neither OpenAPI 3.x, nor AsyncAPI 2.x or 3.x, nor a GraphQL schema, nor the `.proto` file of a single gRPC service in a package (Swagger 2.0, AsyncAPI 1.x, anything else). The message names the supported contracts (E1.11). An AsyncAPI contract, a GraphQL schema and a `.proto` file are read by the generation of examples alone ([Examples of messages](../event-examples/README.md), [Examples of a GraphQL API](../graphql-examples/README.md), [Examples of a gRPC service](../grpc-examples/README.md)); the scenarios, the workflows and the traffic read OpenAPI only, and refuse it.
 - `ContractWithoutOperation`: a contract that declares no operation. HTTP 422 and a message.
 - `DuplicateOperation`: an OpenAPI 3.x contract that declares the same `OperationKey` twice. HTTP 422 and a message naming that operation.
 

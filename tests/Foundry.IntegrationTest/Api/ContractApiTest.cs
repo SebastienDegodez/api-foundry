@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// <c>POST /api/contracts</c> (E1.1, E1.11): an uploaded contract file, multipart field <c>contract</c>, shown as its API
 /// name, version and operation keys; no file is a bad request, a file that is not UTF-8 text is unreadable, a contract that
-/// is neither OpenAPI 3.x, AsyncAPI 2.x or 3.x nor a GraphQL schema is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
+/// is neither OpenAPI 3.x, AsyncAPI 2.x or 3.x nor a GraphQL schema nor the .proto file of a gRPC service is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
 /// stays usable.
 /// </summary>
 public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHost>
@@ -122,6 +122,33 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var refusal = await Body(response);
         Assert.Equal("GraphQlSchemaTooLarge", refusal.GetProperty("reason").GetString());
         Assert.Contains("3145728", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
+    // E1.11: the methods of a gRPC service get examples too, so its .proto file is shown, and said to be one.
+    [Fact]
+    public async Task A_proto_file_shows_the_methods_of_its_service_and_that_it_is_one()
+    {
+        var proto = "syntax = \"proto3\"; package acme.lab.v1; message Held { int32 rank = 1; } service Refunds { rpc Create (Held) returns (Held); rpc Watch (Held) returns (stream Held); }";
+
+        using var response = await Upload(Encoding.UTF8.GetBytes(proto), "refunds.proto");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var view = await Body(response);
+        Assert.Equal(("acme.lab.v1.Refunds", "v1", true, false),
+            (view.GetProperty("apiName").GetString(), view.GetProperty("apiVersion").GetString(), view.GetProperty("grpc").GetBoolean(), view.GetProperty("graphQl").GetBoolean()));
+        Assert.Equal(["Create", "Watch"], view.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString()));
+    }
+
+    // Microcks answers 400 to such a file: refused at the load, rather than examples no mock would give.
+    [Fact]
+    public async Task A_proto_file_whose_syntax_Microcks_does_not_import_is_refused_with_the_line_to_write()
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes("syntax = \"proto2\"; package acme.v1; message Held { optional int32 rank = 1; } service Refunds { rpc Create (Held) returns (Held); }"), "refunds.proto");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("ProtoSyntaxNotImported", refusal.GetProperty("reason").GetString());
+        Assert.Contains("syntax = \"proto3\"", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     // E1.11: the messages of an events API get examples too, so its contract is shown, and said to describe messages.

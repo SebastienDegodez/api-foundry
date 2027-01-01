@@ -10,10 +10,17 @@ namespace Foundry.Domain.Design;
 public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMetadataFolder folder)
 {
     public static DispatchPlan Of(RestContract contract, ExampleSet examples, ApiMetadataFolder folder) =>
-        new([.. contract.OperationKeys()
-            .Select(key => folder.InTheMock(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key)]))
-            .Select(DispatchDeduction.Of)
-            .OfType<DeducedDispatch>()], folder);
+        new([.. contract.OperationKeys().Select(key => InTheMock(contract.Operation(key)!, examples, folder)).Select(DispatchDeduction.Of).OfType<DeducedDispatch>()], folder);
+
+    /// <summary>
+    /// The same for the methods of a gRPC service: the mock reads their requests as protobuf sends them, any example is told from the first, and
+    /// their scripts are whole functions.
+    /// </summary>
+    internal static DispatchPlan OfMethods(IEnumerable<GrpcMethod> methods, ExampleSet examples, ApiMetadataFolder folder) =>
+        new([.. methods.Select(method => DispatchDeduction.Of(method.OnTheWire(InTheMock(method.Operation, examples, folder)))).OfType<DeducedDispatch>().Select(dispatch => dispatch.AsFunction())], folder);
+
+    private static OperationExamples InTheMock(ContractOperation operation, ExampleSet examples, ApiMetadataFolder folder) =>
+        folder.InTheMock(operation, [.. examples.Stream().Where(example => example.Operation() == operation.Operation)]);
 
     /// <summary>The rules to write, in contract order.</summary>
     public IReadOnlyList<DeducedDispatch> Written() =>

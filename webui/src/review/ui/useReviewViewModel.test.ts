@@ -109,6 +109,11 @@ describe('useReviewViewModel', () => {
     expect(hook.onChanged).toHaveBeenCalledWith(2);
   });
 
+  it('says in the badge that the examples are of a gRPC service', async () => {
+    const hook = setup({ proposal: async () => created('p1', { protocol: 'GRPC', items: [anItem({ operation: 'CreateRefund' })] }) });
+    await waitFor(() => expect(hook.result.current.header.protocol).toEqual({ tone: 'grpc', text: 'ui.catalogue.protocol.GRPC' }));
+  });
+
   it('says in the badge that the examples are of a GraphQL API', async () => {
     const hook = setup({ proposal: async () => created('p1', { protocol: 'GRAPHQL', items: [anItem({ operation: 'QUERY film' })] }) });
     await waitFor(() => expect(hook.result.current.header.protocol).toEqual({ tone: 'graphql', text: 'ui.catalogue.protocol.GRAPHQL' }));

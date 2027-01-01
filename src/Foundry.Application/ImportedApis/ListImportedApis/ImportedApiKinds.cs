@@ -14,4 +14,7 @@ public enum ImportedApiKinds
 
     /// <summary>Those of GraphQL, whose queries and mutations get examples.</summary>
     GraphQl = 4,
+
+    /// <summary>The gRPC services, whose methods get examples.</summary>
+    Grpc = 8,
 }

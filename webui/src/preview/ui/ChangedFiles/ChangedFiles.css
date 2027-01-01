@@ -64,10 +64,12 @@
   .status.added::before {
     content: '✓ ';
   }
-  .status.modified {
+  .status.modified,
+  .status.replaced {
     color: var(--ai);
   }
-  .status.modified::before {
+  .status.modified::before,
+  .status.replaced::before {
     content: '! ';
   }
   .lines {

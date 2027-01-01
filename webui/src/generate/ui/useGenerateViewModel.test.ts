@@ -151,6 +151,41 @@ describe('useGenerateViewModel', () => {
     });
   });
 
+  describe('with the .proto file of a gRPC service (E1.11)', () => {
+    const refunds: ImportedApi = { ...own, name: 'acme.payments.v1.RefundService', version: 'v1', labels: [], grpc: true };
+    const described = { apiName: refunds.name, apiVersion: 'v1', operations: ['CreateRefund', 'WatchRefunds'], grpc: true };
+    const grpc = (overrides: Parameters<typeof fakeFoundryApi>[0] = {}) => setup({
+      microcksApis: async () => [own, refunds],
+      inspectImportedContract: async () => described,
+      inspectContractFile: async () => described,
+      ...overrides
+    });
+
+    it('says the examples come from the contract, not from the traffic, offers what a .proto file gives, and never asks the AI', async () => {
+      const generate = vi.fn(async () => proposal('p1'));
+      const hook = grpc({ generate });
+      await choose(hook, '1');
+      const { techniques, contract, actions, scenarios } = hook.result.current;
+      expect(contract.apis.map(option => option.text)).toEqual(['Order API 1.3', 'acme.payments.v1.RefundService v1 · ui.generate.api.grpc']);
+      expect(contract.origin).toBe('ui.generate.grpc.origin');
+      expect(techniques.items.map(item => [item.code, item.checked])).toEqual([['nominal', true], ['equivalence-partitions', true]]);
+      expect([techniques.toKnowLabel, ...techniques.toKnow]).toEqual(['leftOut', 'enumerations', 'streams', 'dispatcher', 'noRule'].map(key => `ui.generate.grpc.${key}`));
+      expect(techniques.valueSources).toBe('ui.generate.grpc.valueSources');
+      expect([actions.regenerateDisabled, actions.regenerateTitle, actions.generateDisabled]).toEqual([true, 'ui.generate.grpc.noAi', false]);
+      expect([scenarios.ready, scenarios.unavailable, scenarios.hint]).toEqual([false, 'ui.generate.grpc.noScenario', null]);
+
+      act(() => actions.generate());
+      await waitFor(() => expect(hook.onGenerated).toHaveBeenCalledWith(proposal('p1'), null));
+      expect(generate).toHaveBeenCalledWith({ kind: 'imported', name: refunds.name, version: 'v1' }, ['nominal', 'equivalence-partitions'], false);
+    });
+
+    it('recognises a .proto file', async () => {
+      const hook = grpc();
+      act(() => hook.result.current.contract.loadFile(new File(['syntax = "proto3";'], 'refund-service.proto')));
+      await waitFor(() => expect(hook.result.current.contract.origin).toBe('ui.generate.grpc.origin'));
+    });
+  });
+
   describe('with a GraphQL schema (E1.11)', () => {
     const films: ImportedApi = { ...own, name: 'films-graph', version: '1.0.0', labels: [], graphQl: true };
     const described = { apiName: 'films-graph', apiVersion: '1.0.0', operations: ['QUERY film', 'QUERY films'], graphQl: true };

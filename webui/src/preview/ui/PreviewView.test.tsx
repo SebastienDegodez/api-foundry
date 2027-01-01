@@ -16,6 +16,7 @@ const viewModel = (overrides: Partial<PreviewViewModel> = {}): PreviewViewModel 
   opened: null,
   refused: null,
   banner: null,
+  replaces: null,
   chips: { proposedBy: 'schema.example v1', noAi: false },
   target: { value: 'github:acme/payments', options: [{ value: 'github:acme/payments', text: 'acme/payments' }], choose: noop, base: 'main', setBase: noop, disabled: false, branch: null },
   files: {
@@ -127,6 +128,12 @@ describe('PreviewView', () => {
     expect((container.querySelector('#pull-request-target') as HTMLSelectElement).disabled).toBe(true);
     expect((container.querySelector('#pull-request-base') as HTMLInputElement).disabled).toBe(true);
     expect(container.querySelector('.chip.branch code')?.textContent).toBe('foundry/examples-p1');
+  });
+
+  it('says before the button that opens the pull request which file it replaces', () => {
+    const { getByText, getByRole } = render(<PreviewView viewModel={viewModel({ replaces: 'It replaces refund.metadata.yaml' })} />);
+    const warning = getByText('It replaces refund.metadata.yaml');
+    expect(warning.compareDocumentPosition(getByRole('button', { name: 'Open PR on GitHub' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows a refusal next to the button, as an alert', () => {

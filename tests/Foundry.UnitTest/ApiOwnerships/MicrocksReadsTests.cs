@@ -261,6 +261,21 @@ public sealed class MicrocksReadsTests
     }
 
     [Fact]
+    public async Task The_contract_of_a_gRPC_service_is_its_file_and_those_it_imports()
+    {
+        using var microcks = new Answers((path, _) => Json(path switch
+        {
+            "/api/resources/service/7" => """[{"type":"PROTOBUF_SCHEMA","name":"money","path":"money.proto","content":"b"},{"type":"PROTOBUF_DESCRIPTOR","name":"made","content":"c"},{"type":"PROTOBUF_SCHEMA","name":"refund","content":"a"}]""",
+            _ when path.StartsWith("/api/services", StringComparison.Ordinal) => """[{"id":"7","name":"acme.RefundService","version":"v1","type":"GRPC"}]""",
+            _ => "[]",
+        }));
+
+        var contract = await Reader(microcks).ExampleContractOfAsync(ApiIdentity.Of("acme.RefundService", "v1"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new ContractDocument("acme.RefundService", new GrpcContractText("acme.RefundService", ["a", "b"]).Text()), contract);
+    }
+
+    [Fact]
     public async Task An_events_API_without_its_contract_is_refused()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"id\":\"7\",\"name\":\"orders-events\",\"version\":\"1.0\",\"type\":\"EVENT\"}]" : "[]"));

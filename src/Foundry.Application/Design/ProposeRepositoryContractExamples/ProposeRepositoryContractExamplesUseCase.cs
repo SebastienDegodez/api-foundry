@@ -32,6 +32,7 @@ public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationS
         var slug = ApiSlug.Of(read.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => sources.Writer().WriteAsync(read.Api, examples, token), slug, design.Examples, cancellationToken);
-        return ExampleGenerations.Submission(generate, read, slug, design, dictionaries, settings.Disabled, files);
+        var dispatchers = await ExampleGenerations.DispatchersAsync(sources.MetadataWriter(), read, design.Examples, cancellationToken);
+        return ExampleGenerations.Submission(generate, read, slug, design, dictionaries, settings.Disabled, [.. files, .. dispatchers]);
     }
 }

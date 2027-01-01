@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// <summary>
 /// Reads the APIs Microcks has imported through its REST API, with reads only (E1.1, PRD principle 5): the
 /// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
-/// a <see cref="ContractDocument"/>. The generation of examples also reads the AsyncAPI contract of an Events service and the schema of a GraphQL one
+/// a <see cref="ContractDocument"/>. The generation of examples also reads the AsyncAPI contract of an Events service the schema of a GraphQL one and the <c>.proto</c> files of a gRPC one
 /// (E1.11, <see cref="ExampleContractOfAsync"/>);
 /// the catalogue also reads the Events (<c>EVENT</c>), GraphQL (<c>GRAPHQL</c>) and gRPC (<c>GRPC</c>) services, with their protocol
 /// (FR-101, <see cref="ServedApisAsync"/>), never the SOAP ones. The
@@ -31,6 +31,7 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     private const string Rest = "REST";
     private const string Events = "EVENT";
     private const string GraphQl = "GRAPHQL";
+    private const string Grpc = "GRPC";
     private const string OpenApi = "OPEN_API_SPEC";
     private const string TestLauncher = "/tests/create?service=";
 
@@ -40,11 +41,11 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
         [Rest] = ImportedApiProtocol.Rest,
         [Events] = ImportedApiProtocol.Events,
         [GraphQl] = ImportedApiProtocol.GraphQl,
-        ["GRPC"] = ImportedApiProtocol.Grpc,
+        [Grpc] = ImportedApiProtocol.Grpc,
     };
 
     /// <summary>The contract examples are generated from, by service type (E1.11).</summary>
-    private static readonly Dictionary<string, string> Contracts = new(StringComparer.Ordinal) { [Rest] = OpenApi, [Events] = "ASYNC_API_SPEC", [GraphQl] = "GRAPHQL_SCHEMA" };
+    private static readonly Dictionary<string, string> Contracts = new(StringComparer.Ordinal) { [Rest] = OpenApi, [Events] = "ASYNC_API_SPEC", [GraphQl] = "GRAPHQL_SCHEMA", [Grpc] = "PROTOBUF_SCHEMA" };
 
     private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
     private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
@@ -89,8 +90,14 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
 
     public async ValueTask<ContractDocument?> ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ServiceOfApi(await ServicesAsync(cancellationToken).ConfigureAwait(false), api) is { } service && Contracts.TryGetValue(service.Path("type").AsText(), out var written)
-            ? DocumentOf(ResourcesOf(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false), written), api)
+            ? ExampleContractIn(ResourcesOf(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false), written), written, api)
             : null;
+
+    /// <summary>The contract these resources hold: for a gRPC service, its file, the only one without a <c>path</c>, then those it imports.</summary>
+    private static ContractDocument ExampleContractIn(List<JsonTree> resources, string written, ApiIdentity api) => written == Contracts[Grpc]
+        ? new ContractDocument(api.Name.Value, new GrpcContractText(api.Name.Value,
+            [.. resources.OrderBy(resource => resource.Path("path").AsText(string.Empty).Length > 0).Select(resource => resource.Path("content").AsText())]).Text())
+        : DocumentOf(resources, api);
 
     public async ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ServiceIn(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api);

@@ -7,7 +7,9 @@ namespace Foundry.Domain.Design;
 /// another document, in another language than JSON Schema, or not described; Microcks would read it as an expression; or it
 /// would cut a header at its comma. For the operations of a GraphQL API: its invalid values are never sent, as Microcks answers no
 /// error; Microcks would evaluate its answer; an earlier example has the same arguments; Microcks serves no subscription, nor the
-/// fields of a root type of another name; no type of the schema answers it. For any contract, why examples are left out: the generation reached its bound (<see cref="ExampleBudget"/>);
+/// fields of a root type of another name; no type of the schema answers it. For the methods of a gRPC service: it exchanges a stream, of which
+/// an example holds one message; a type of its messages is in no file read; one of them is a value without field, which an examples file
+/// of Microcks does not hold. For any contract, why examples are left out: the generation reached its bound (<see cref="ExampleBudget"/>);
 /// or a length the contract declares is beyond what an example holds (<see cref="LengthRange"/>).
 /// </summary>
 public enum GapReason
@@ -30,6 +32,9 @@ public enum GapReason
     RootRenamed,
     AnswerNotDescribed,
     TextTooLong,
+    StreamNotGenerated,
+    TypeNotRead,
+    MessageWithoutFields,
 }
 
 /// <summary>The written form of a <see cref="GapReason"/>.</summary>
@@ -55,6 +60,9 @@ public static class GapReasonExtensions
         GapReason.RootRenamed => "root-renamed",
         GapReason.AnswerNotDescribed => "answer-not-described",
         GapReason.TextTooLong => "text-too-long",
+        GapReason.StreamNotGenerated => "stream-not-generated",
+        GapReason.TypeNotRead => "type-not-read",
+        GapReason.MessageWithoutFields => "message-without-fields",
         _ => "too-many-examples",
     };
 }

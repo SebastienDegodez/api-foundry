@@ -20,7 +20,7 @@ export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
     <OfOneApi api={vm.apiName}>
       <section id="preview" className="preview" aria-labelledby="preview-heading" aria-busy={vm.status === 'loading' ? 'true' : undefined}>
         <Crumbs label={label('ui.preview.crumbs')} back={label('ui.tab.review')} current={label('ui.preview.proposed')} onBack={vm.back} />
-        <PreviewHeading label={label} back={vm.back} delivery={delivery} pullRequest={pullRequest} />
+        <PreviewHeading label={label} back={vm.back} replaces={vm.replaces} delivery={delivery} pullRequest={pullRequest} />
         {vm.opened ? (
           <p id="pull-request-opened" className="opened" role="status">
             {label('ui.preview.opened')} <a href={vm.opened.address} target="_blank" rel="noopener">{vm.opened.address}</a>

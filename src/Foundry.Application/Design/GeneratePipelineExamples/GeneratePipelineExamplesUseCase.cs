@@ -13,7 +13,7 @@ namespace Foundry.Application.Design;
 /// <c>Propose*</c> use cases, the decisions stay in <see cref="ExampleGenerations"/>.
 /// <para>
 /// It also writes the API's APIMetadata file beside the examples (#626), with the dispatchers <see cref="DispatchPlan"/>
-/// deduces from the examples of a REST contract that no APIMetadata file of the API's folder fixes yet, and answers what it did with them; the
+/// deduces from the examples of a REST or gRPC contract that no APIMetadata file of the API's folder fixes yet, and answers what it did with them; the
 /// entry point merges that file into the API's own (<c>PlanMetadataMerge</c>), which it never overwrites.
 /// </para>
 /// Only a member of the team space reads it (<see cref="NotATeamSpaceMemberException"/>).
@@ -34,14 +34,9 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
         var design = plan.Delivered(designed);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
-        if (plan.Written() is { Count: > 0 } written)
-        {
-            var dispatchers = written.Select(dispatch => new OperationDispatcher(dispatch.Operation(), dispatch.Dispatcher())).ToList();
-            files = [.. files, new SubmittedFile(new MetadataFileName(slug).Path(), await metadataWriter.WriteAsync(contract.Api, dispatchers, cancellationToken))];
-        }
-
+        var dispatchers = await ExampleGenerations.DispatchersAsync(metadataWriter, contract.Api, plan, cancellationToken);
         return new PipelineExamples(
-            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, settings.Disabled, files), contract)
+            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, settings.Disabled, [.. files, .. dispatchers]), contract)
         {
             Dispatchers = DispatchersViewModel.Of(plan, design.Unreachable()),
         };

@@ -116,7 +116,7 @@ internal static partial class GraphQlBodies
     private static bool IsLeftToComplete(Match variable, JsonObject? variables) =>
         variable.Groups[2].Value.EndsWith('!') && variables?.ContainsKey(variable.Groups[1].Value) is not true;
 
-    private static CheckFinding? Finding(FindingReason reason, string path, IEnumerable<string> places) =>
+    internal static CheckFinding? Finding(FindingReason reason, string path, IEnumerable<string> places) =>
         string.Join(", ", places) is { Length: > 0 } told ? new CheckFinding(reason, path, told) : null;
 
     /// <summary>The rank of an element in a place: <c>[0]</c>.</summary>

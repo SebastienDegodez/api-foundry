@@ -122,7 +122,7 @@ internal sealed class GrpcMessageField(FieldDescriptorProto field)
     internal string Name { get; } = field.Name;
 
     /// <summary>Its name in JSON: the one the contract gives, else its name without the underscores, a capital after each.</summary>
-    internal string JsonName { get; } = field.JsonName.Length > 0 ? field.JsonName : InJson(field.Name);
+    internal string JsonName { get; } = field.JsonName.Length > 0 ? field.JsonName : ProtoField.InJson(field.Name);
 
     internal FieldDescriptorProto.Types.Type Type { get; } = field.Type;
 
@@ -136,7 +136,4 @@ internal sealed class GrpcMessageField(FieldDescriptorProto field)
 
     /// <summary>The exclusive choice it is part of; none for another one.</summary>
     internal int? Choice { get; } = field.HasOneofIndex && !field.Proto3Optional ? field.OneofIndex : null;
-
-    private static string InJson(string name) =>
-        string.Concat(name.Select((letter, at) => at > 0 && name[at - 1] == '_' ? char.ToUpperInvariant(letter) : letter).Where(letter => letter != '_'));
 }

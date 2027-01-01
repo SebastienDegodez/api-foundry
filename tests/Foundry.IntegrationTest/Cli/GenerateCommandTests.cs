@@ -119,6 +119,61 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.Equal(["QUERY film", "QUERY films", "SUBSCRIPTION added"], written.RootElement.GetProperty("operations").EnumerateArray().Select(operation => operation.GetProperty("key").GetString()));
     }
 
+    // E1.11: the methods of a gRPC service, with the reason of the one that has no example
+    [Fact]
+    public async Task The_methods_of_a_gRPC_service_get_their_examples_and_the_report_says_which_has_none()
+    {
+        var run = await CliRun.Of("generate", "--contract", RefundsProto(), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("Create : nominal, equivalence-partitions", lines);
+        Assert.Contains("Watch : aucun exemple", lines);
+        Assert.Contains("1/2 méthodes gRPC avec un exemple nominal", lines);
+        Assert.Contains("Watch : flux : aucun exemple n'est généré, car un exemple porte un seul message dans chaque sens et le mock de Microcks ne sert pas un flux en entier", lines);
+        Assert.Contains("Contrat valide : réussi", lines);
+        Assert.Equal(["acme.lab.v1.refunds-v1.examples.yaml", "acme.lab.v1.refunds-v1.metadata.yaml"], Directory.GetFiles(Path.Combine(Output, "examples")).Select(Path.GetFileName).Order());
+    }
+
+    // E1.11: one method that cannot be generated used to stop the whole command.
+    [Fact]
+    public async Task A_gRPC_method_that_returns_a_value_without_field_is_said_and_the_others_get_their_examples()
+    {
+        var contract = RefundsProto("import \"google/protobuf/wrappers.proto\"; service Tellers { rpc Tell (Held) returns (google.protobuf.StringValue); rpc Hold (Held) returns (Held); } message Held { int32 rank = 1; }");
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("Hold : nominal", run.Output, StringComparison.Ordinal);
+        Assert.Contains("un de ses messages est une valeur sans champ (StringValue, BoolValue, Any…)", run.Output, StringComparison.Ordinal);
+    }
+
+    // Microcks imports neither: the command says it instead of a file the mock never reads.
+    [Theory]
+    [InlineData("syntax = \"proto2\"; package acme.lab.v1; service Refunds { rpc Create (Held) returns (Held); } message Held { optional int32 rank = 1; }", "syntax = \"proto3\"")]
+    [InlineData("syntax = \"proto3\"; package acme.lab.v1; service Refunds { rpc Create (Held) returns (Held); } message Held { int32 a_b = 1; int32 aB = 2; }", ".proto")]
+    public async Task A_proto_file_Microcks_would_not_import_is_refused_with_the_reason(string proto, string said)
+    {
+        var contract = Path.Combine(workspace, "refused.proto");
+        await File.WriteAllTextAsync(contract, proto, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains(said, run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
+    [Fact]
+    public async Task A_technique_without_meaning_for_a_gRPC_method_is_a_usage_error_that_says_why()
+    {
+        var run = await CliRun.Of("generate", "--contract", RefundsProto(), "--team-space", TeamSpace, "--output-directory", Output, "--technique", "boundary-values");
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains("boundary-values does not apply to the methods of a gRPC service", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
     [Fact]
     public async Task A_technique_without_meaning_for_a_GraphQL_operation_is_a_usage_error_that_names_those_that_have_one()
     {
@@ -396,6 +451,19 @@ public sealed class GenerateCommandTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(workspace, recursive: true);
+
+    private string RefundsProto(string? service = null)
+    {
+        var file = Path.Combine(workspace, "refunds.proto");
+        File.WriteAllText(file, service is not null ? "syntax = \"proto3\"; package acme.lab.v1; " + service : """
+            syntax = "proto3";
+            package acme.lab.v1;
+            enum Reason { UNKNOWN = 0; LOST = 1; }
+            message Refund { Reason reason = 1; }
+            service Refunds { rpc Create (Refund) returns (Refund); rpc Watch (Refund) returns (stream Refund); }
+            """);
+        return file;
+    }
 
     private string FilmsGraph(string? schema = null)
     {

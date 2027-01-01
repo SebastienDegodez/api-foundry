@@ -18,6 +18,9 @@ public interface IPullRequestWording
     /// <summary>« Files ».</summary>
     string FilesHeading(Language language);
 
+    /// <summary>« replaces the file of the same name the repository may already hold », after the name of a file of dispatchers.</summary>
+    string Replacing(Language language);
+
     /// <summary>« Breaking (1) ».</summary>
     string GroupHeading(Language language, Severity severity, int changes);
 

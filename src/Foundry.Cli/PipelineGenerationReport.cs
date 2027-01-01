@@ -15,7 +15,7 @@ internal sealed record PipelineGenerationReport(ContractOverviewViewModel Overvi
     /// <summary>The error responses the contract is expected to declare and does not, none of them generated (E1.2, E1.9).</summary>
     public IReadOnlyList<UndeclaredErrorViewModel> UndeclaredErrors { get; init; } = [];
 
-    /// <summary>Why a message of an API of events, or an operation of a GraphQL one, has no example, or not every one asked for (E1.11); for a REST API, the examples left out past the bound of a generation, the rest told by its review.</summary>
+    /// <summary>Why a message of an API of events, an operation of a GraphQL one or a method of a gRPC service, has no example, or not every one asked for (E1.11); for a REST API, the examples left out past the bound of a generation, the rest told by its review.</summary>
     public IReadOnlyList<CoverageGapDraft> LeftOut { get; init; } = [];
 
     /// <summary>The operations of a GraphQL API whose mock always gives the first example, whatever the arguments (E1.11).</summary>

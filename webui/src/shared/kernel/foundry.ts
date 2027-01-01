@@ -199,7 +199,7 @@ export type SetupChoices = {
 };
 
 // GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it has no owner (<common>), the caller's team's
-// own, whether that team may change it (API ownership rule), its Microcks labels, and whether it is an API of events (AsyncAPI) or of GraphQL (E1.11).
+// own, whether that team may change it (API ownership rule), its Microcks labels, and whether it is an API of events (AsyncAPI), of GraphQL or a gRPC service (E1.11).
 export type ImportedApi = {
   name: string;
   version: string;
@@ -210,11 +210,12 @@ export type ImportedApi = {
   labels: string[];
   events?: boolean;
   graphQl?: boolean;
+  grpc?: boolean;
 };
 
 // POST /api/contracts, GET /api/microcks/apis/{name}/{version}: a contract read, with its operation keys, and whether
 // it describes messages (AsyncAPI, E1.11) instead of calls.
-export type ContractOverview = { apiName: string; apiVersion: string; operations: string[]; events?: boolean; graphQl?: boolean };
+export type ContractOverview = { apiName: string; apiVersion: string; operations: string[]; events?: boolean; graphQl?: boolean; grpc?: boolean };
 
 // The contract a generation reads: an API Microcks imported, else a file.
 export type ContractSource = { kind: 'imported'; name: string; version: string } | { kind: 'file'; file: File };
@@ -273,8 +274,8 @@ export type ReviewedProposal = {
   thresholdInvalid: boolean;
   weights: string;
   automaticAcceptance: boolean;
-  // As the catalogue names it: EVENT when the examples are of messages (AsyncAPI), GRAPHQL of queries and mutations (E1.11).
-  protocol: 'REST' | 'EVENT' | 'GRAPHQL';
+  // As the catalogue names it: EVENT when the examples are of messages (AsyncAPI), GRAPHQL of queries and mutations, GRPC of methods (E1.11).
+  protocol: 'REST' | 'EVENT' | 'GRAPHQL' | 'GRPC';
 };
 
 // GET /api/proposals/{id}/automatic-merge (E4.3): whether the team allows it and where the merge of the pull request

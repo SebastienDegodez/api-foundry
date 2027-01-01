@@ -9070,7 +9070,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl", "grpc"]
                 properties:
                   apiName:
                     type: "string"
@@ -9084,7 +9084,7 @@ paths:
                     type: "array"
                     items:
                       type: "string"
-                      pattern: "^\\S+ .+$"
+                      pattern: "^\\S+( .+)?$"
                     description: "The operations of the contract"
                   events:
                     type: "boolean"
@@ -9092,12 +9092,16 @@ paths:
                   graphQl:
                     type: "boolean"
                     description: "Whether the contract is a GraphQL schema, of queries and mutations"
+                  grpc:
+                    type: "boolean"
+                    description: "Whether the contract is the .proto file of a gRPC service, whose operations are its methods"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
                 events: false
                 graphQl: false
+                grpc: false
         "400":
           $ref: "#/components/responses/NoContractFile"
         "401":
@@ -9111,7 +9115,7 @@ paths:
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "The contract cannot serve, and the reason says why: its text cannot be read (ContractNotReadable), it is not a contract of a kind Foundry supports (ContractNotSupported), without operation (ContractWithoutOperation), with an operation declared twice (DuplicateOperation), or a GraphQL schema that names no API (GraphQlSchemaUnnamed) or is too large (GraphQlSchemaTooLarge)"
+          description: "The contract cannot serve, and the reason says why: its text cannot be read (ContractNotReadable), it is not a contract of a kind Foundry supports (ContractNotSupported), without operation (ContractWithoutOperation), with an operation declared twice (DuplicateOperation), a GraphQL schema that names no API (GraphQlSchemaUnnamed) or is too large (GraphQlSchemaTooLarge), or a .proto file whose syntax line Microcks does not import (ProtoSyntaxNotImported)"
           content:
             application/problem+json:
               schema:
@@ -9641,7 +9645,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_list"
       summary: "List the APIs Microcks holds"
-      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: of REST, of events too when events is true, whose messages get examples, and of GraphQL too when graphql is true, whose queries and mutations get examples; every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
+      description: "Every API Microcks imported, whatever its owner but those private to a team the caller is not of, with the team spaces that own it and whether the one the caller works in may change it: of REST, of events too when events is true, whose messages get examples, of GraphQL too when graphql is true, whose queries and mutations get examples, and of gRPC too when grpc is true, whose methods get examples; every one, or a page of them when page or size is given; a page with fewer rows than asked is the last one."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -9662,6 +9666,14 @@ paths:
             type: "boolean"
             default: false
           example: true
+        - name: "grpc"
+          description: "Whether the gRPC services are listed too, false when absent"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+          example: true
       security:
         - identityToken: []
         - browserSession: []
@@ -9674,7 +9686,7 @@ paths:
                 type: "array"
                 items:
                   type: "object"
-                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels", "events", "graphQl"]
+                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels", "events", "graphQl", "grpc"]
                   properties:
                     name:
                       type: "string"
@@ -9711,6 +9723,9 @@ paths:
                     graphQl:
                       type: "boolean"
                       description: "Whether the API is one of GraphQL, whose contract is a schema of queries and mutations"
+                    grpc:
+                      type: "boolean"
+                      description: "Whether the API is a gRPC service, whose contract is a .proto file"
               example:
                 - name: "Acme Payments API"
                   version: "1.0.0"
@@ -9721,6 +9736,7 @@ paths:
                   labels: ["domain=payments"]
                   events: false
                   graphQl: false
+                  grpc: false
                 - name: "Acme Refunds API"
                   version: "1.2.0"
                   owners: ["payments-team"]
@@ -9730,6 +9746,7 @@ paths:
                   labels: ["domain=payments"]
                   events: false
                   graphQl: false
+                  grpc: false
                 - name: "acme-orders-events"
                   version: "1.0.0"
                   owners: ["payments-team"]
@@ -9739,6 +9756,7 @@ paths:
                   labels: []
                   events: true
                   graphQl: false
+                  grpc: false
                 - name: "acme-films-graph"
                   version: "1.0.0"
                   owners: ["payments-team"]
@@ -9748,6 +9766,17 @@ paths:
                   labels: []
                   events: false
                   graphQl: true
+                  grpc: false
+                - name: "acme.refunds.v1.RefundService"
+                  version: "v1"
+                  owners: ["payments-team"]
+                  common: false
+                  mine: true
+                  changeable: true
+                  labels: []
+                  events: false
+                  graphQl: false
+                  grpc: true
         "400":
           description: "MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
@@ -9791,7 +9820,7 @@ paths:
     get:
       operationId: "MicrocksContractResource_inspect"
       summary: "Read the contract of an API in Microcks"
-      description: "What the contract of one version of an API imported in Microcks describes, of REST, of events or of GraphQL: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
+      description: "What the contract of one version of an API imported in Microcks describes, of REST, of events, of GraphQL or of gRPC: its operations. Refused for an API no team owns; one private to a team the caller is not of is answered as absent."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -9817,7 +9846,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl", "grpc"]
                 properties:
                   apiName:
                     type: "string"
@@ -9831,7 +9860,7 @@ paths:
                     type: "array"
                     items:
                       type: "string"
-                      pattern: "^\\S+ .+$"
+                      pattern: "^\\S+( .+)?$"
                     description: "The operations of the contract"
                   events:
                     type: "boolean"
@@ -9839,12 +9868,16 @@ paths:
                   graphQl:
                     type: "boolean"
                     description: "Whether the contract is a GraphQL schema, of queries and mutations"
+                  grpc:
+                    type: "boolean"
+                    description: "Whether the contract is the .proto file of a gRPC service, whose operations are its methods"
               example:
                 apiName: "Acme Payments API"
                 apiVersion: "1.0.0"
                 operations: ["GET /payments", "POST /payments"]
                 events: false
                 graphQl: false
+                grpc: false
         "400":
           $ref: "#/components/responses/TooLong"
         "401":
@@ -22423,7 +22456,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apiName", "apiVersion", "operations", "events", "graphQl"]
+                required: ["apiName", "apiVersion", "operations", "events", "graphQl", "grpc"]
                 properties:
                   apiName:
                     type: "string"
@@ -22437,7 +22470,7 @@ paths:
                     type: "array"
                     items:
                       type: "string"
-                      pattern: "^\\S+ .+$"
+                      pattern: "^\\S+( .+)?$"
                     description: "The operations of the contract"
                   events:
                     type: "boolean"
@@ -22445,12 +22478,16 @@ paths:
                   graphQl:
                     type: "boolean"
                     description: "Whether the contract is a GraphQL schema, of queries and mutations"
+                  grpc:
+                    type: "boolean"
+                    description: "Whether the contract is the .proto file of a gRPC service, whose operations are its methods"
               example:
                 apiName: "Foundry HTTP API"
                 apiVersion: "reference"
                 operations: ["GET /api/messages"]
                 events: false
                 graphQl: false
+                grpc: false
         "400":
           description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
@@ -26951,7 +26988,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
     GenerationRefused:
-      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation), or is a GraphQL schema that does not name its API (GraphQlSchemaUnnamed) or is longer than Foundry reads (GraphQlSchemaTooLarge). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl) nor for events (TechniqueNotForEvents). The settings of the team space have no seed (SeedMissing), an examples mode Foundry does not know (ExamplesModeNotSupported), or a dictionary that cannot be read (DictionaryNotReadable). IdempotencyKeyReused: this Idempotency-Key already served for another request"
+      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation), or is a GraphQL schema that does not name its API (GraphQlSchemaUnnamed) or is longer than Foundry reads (GraphQlSchemaTooLarge), or a .proto file whose syntax line Microcks does not import (ProtoSyntaxNotImported). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl) nor for events (TechniqueNotForEvents) nor for a gRPC service (TechniqueNotForGrpc). The settings of the team space have no seed (SeedMissing), an examples mode Foundry does not know (ExamplesModeNotSupported), or a dictionary that cannot be read (DictionaryNotReadable). IdempotencyKeyReused: this Idempotency-Key already served for another request"
       content:
         application/problem+json:
           schema:
@@ -32334,8 +32371,8 @@ components:
           description: "Whether the team lets its rule accept the examples whose confidence reaches the threshold"
         protocol:
           type: "string"
-          description: "How the API is called, as the catalogue names it: REST, EVENT when the examples are of messages (AsyncAPI), or GRAPHQL when they are of queries and mutations"
-          enum: ["REST", "EVENT", "GRAPHQL"]
+          description: "How the API is called, as the catalogue names it: REST, EVENT when the examples are of messages (AsyncAPI), GRAPHQL when they are of queries and mutations, or GRPC when they are of the methods of a gRPC service"
+          enum: ["REST", "EVENT", "GRAPHQL", "GRPC"]
     OpenProposals:
       type: "object"
       description: "What waits for a decision in the team space, over every proposal not approved yet."
@@ -32440,8 +32477,8 @@ components:
         operation:
           type: "string"
           maxLength: 2000
-          description: "The operation of the item, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation of the item, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         itemName:
           type: "string"
           maxLength: 2000
@@ -32470,8 +32507,8 @@ components:
         operation:
           type: "string"
           maxLength: 2000
-          description: "The operation of the item, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation of the item, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         itemName:
           type: "string"
           maxLength: 2000
@@ -32492,8 +32529,8 @@ components:
         operation:
           type: "string"
           maxLength: 2000
-          description: "The operation of the item, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation of the item, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         itemName:
           type: "string"
           maxLength: 2000
@@ -33869,8 +33906,8 @@ components:
       properties:
         operation:
           type: "string"
-          description: "The operation, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         itemName:
           type: "string"
           pattern: "\\S"
@@ -33915,8 +33952,8 @@ components:
       properties:
         operation:
           type: "string"
-          description: "The operation, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         field:
           type: "string"
           maxLength: 20000000
@@ -33931,8 +33968,8 @@ components:
           pattern: "^[a-z]+\\.[a-z-]+ v[0-9]+$"
         reason:
           type: "string"
-          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for the operation of a GraphQL API, why the mock does not answer it, or never with this example; for any contract, that the generation reached its bound"
-          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples", "invalid-not-answered", "answer-read-by-microcks", "same-arguments", "subscription-not-served", "root-renamed", "answer-not-described", "text-too-long"]
+          description: "Why it could not: the contract gives no constraint to vary, or declares no validation error; for the message of an events API, why the Microcks mock does not send it, or not as it is written; for the operation of a GraphQL API, why the mock does not answer it, or never with this example; for the method of a gRPC service, why no example of its messages can be written; for any contract, that the generation reached its bound"
+          enum: ["no-constraint", "no-error-response", "invalid-not-sent", "channel-parameters", "expects-reply", "content-elsewhere", "content-not-json", "content-not-described", "read-by-microcks", "header-split", "too-many-examples", "invalid-not-answered", "answer-read-by-microcks", "same-arguments", "subscription-not-served", "root-renamed", "answer-not-described", "text-too-long", "stream-not-generated", "type-not-read", "message-without-fields"]
         message:
           type: "string"
           pattern: "\\S"
@@ -33944,8 +33981,8 @@ components:
       properties:
         operation:
           type: "string"
-          description: "The operation, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         reason:
           type: "string"
           description: "What it is: the contract declares no error, or does not describe the stream it offers"
@@ -34032,8 +34069,8 @@ components:
       properties:
         operation:
           type: "string"
-          description: "The operation, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         techniques:
           type: "array"
           description: "The techniques that gave its examples"
@@ -34118,8 +34155,8 @@ components:
       properties:
         operation:
           type: "string"
-          description: "The operation, by its verb and its path"
-          pattern: "^\\S+ .+$"
+          description: "The operation, by its verb and its path, a method of a gRPC service by its name"
+          pattern: "^\\S+( .+)?$"
         itemName:
           type: "string"
           pattern: "\\S"

@@ -20,7 +20,10 @@ internal sealed class YamlApiMetadataWriter : IApiMetadataWriterGateway
 
     private static readonly EmitterSettings Settings = EmitterSettings.Default.WithBestWidth(int.MaxValue);
 
-    public ValueTask<string> WriteAsync(ApiIdentity api, IReadOnlyList<OperationDispatcher> dispatchers, CancellationToken cancellationToken)
+    public ValueTask<string> WriteAsync(ApiIdentity api, IReadOnlyList<OperationDispatcher> dispatchers, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Written(api, dispatchers));
+
+    internal static string Written(ApiIdentity api, IReadOnlyList<OperationDispatcher> dispatchers)
     {
         var operations = new YamlMappingNode();
         foreach (var dispatcher in dispatchers)
@@ -41,7 +44,7 @@ internal sealed class YamlApiMetadataWriter : IApiMetadataWriterGateway
         };
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(file)).Save(new Emitter(writer, Settings), false);
-        return ValueTask.FromResult(writer.ToString());
+        return writer.ToString();
     }
 
     private static YamlScalarNode Text(string text) => JsonAsYaml.Text(text);

@@ -53,7 +53,7 @@ Rules:
 - Each `CoverageGap` is reported once: a path parameter and a body field of the same name (`name` of `PATCH /pastry/{name}`) make one line.
 - The value the technique sets is traced with `Origin` = `technique boundary.values v1` ([value resolution](../value-resolution/README.md#generate-examples-whose-values-are-traced)).
 
-Refusals: an unknown technique code returns `TechniqueNotSupported`; a technique without meaning for a message returns `TechniqueNotForEvents` ([Examples of messages](../event-examples/README.md)), one without meaning for a GraphQL operation `TechniqueNotForGraphQl` ([Examples of a GraphQL API](../graphql-examples/README.md)); a contract of another kind returns `ContractNotSupported`, as in [Inspect a contract](../contract-inspection/README.md#inspect-a-contract).
+Refusals: an unknown technique code returns `TechniqueNotSupported`; a technique without meaning for a message returns `TechniqueNotForEvents` ([Examples of messages](../event-examples/README.md)), one without meaning for a GraphQL operation `TechniqueNotForGraphQl` ([Examples of a GraphQL API](../graphql-examples/README.md)), one without meaning for a gRPC method `TechniqueNotForGrpc` ([Examples of a gRPC service](../grpc-examples/README.md)); a contract of another kind returns `ContractNotSupported`, as in [Inspect a contract](../contract-inspection/README.md#inspect-a-contract).
 
 Observed: `ProposalReview.Items` (`Technique` = `boundary-values`, `Algorithm` = `boundary.values v1`), the APIExamples file (each example's field value and response status), `ProposalReview.Uncovered`.
 

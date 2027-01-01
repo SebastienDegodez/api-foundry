@@ -84,9 +84,9 @@ test.describe('standalone Generate', () => {
 
   test('lists the APIs of Microcks by ownership: the team’s own first, the others and those without owner on request', async ({ page }) => {
     await open(page);
-    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0', 'orders-events 1.2.0 · events', 'films-graph 1.0.0 · GraphQL']);
+    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0', 'orders-events 1.2.0 · events', 'films-graph 1.0.0 · GraphQL', 'acme.payments.v1.RefundService v1 · gRPC']);
     await page.locator('#microcks-filter').selectOption('all');
-    await expect(page.locator('#microcks-api option')).toHaveCount(7);
+    await expect(page.locator('#microcks-api option')).toHaveCount(8);
     await expect(page.locator('#microcks-api option').nth(3)).toContainText('Acme Ledger API 2.0.1 · belongs to ledger-team');
     await expect(page.locator('#microcks-api option').nth(4)).toHaveText('Acme Stock API 1.4.0 · no owner');
   });
@@ -158,6 +158,30 @@ test.describe('standalone Generate', () => {
     const body = (await request).postData() ?? '';
     expect(body).toMatch(/name="technique"\r\n\r\nequivalence-partitions/);
     expect(body).not.toContain('boundary-values');
+    await expect(page.locator('#review-heading')).toBeVisible();
+  });
+
+  test('generates the examples of a gRPC service from its contract, not from traffic, and says what is left out', async ({ page }) => {
+    await open(page);
+    await choose(page, '4');
+    await expect(page.locator('#overview')).toHaveText('acme.payments.v1.RefundService v1: 2 operations');
+    await expect(page.getByRole('note')).toHaveText('These examples come from the contract, not from traffic: messages are not in the traces Foundry reads.');
+    const techniques = page.getByRole('group', { name: 'Techniques' });
+    await expect(techniques.getByRole('checkbox')).toHaveCount(2);
+    await expect(techniques.getByRole('checkbox', { name: 'Nominal' })).toBeChecked();
+    await expect(techniques.getByRole('checkbox', { name: 'Equivalence partitions' })).toBeChecked();
+    const told = page.getByRole('list', { name: 'What to know of the examples of a gRPC service' });
+    await expect(told.getByRole('listitem')).toHaveCount(4);
+    await expect(told).toContainText('A method that sends or gives a stream has no example');
+    await expect(told).toContainText('import both into Microcks');
+    await expect(page.locator('#scenarios-unavailable')).toContainText('not gRPC messages');
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
+    await page.locator('#generate').click();
+    const body = (await request).postData() ?? '';
+    expect(body).toMatch(/name="technique"\r\n\r\nequivalence-partitions/);
+    expect(body).not.toContain('declared-error');
     await expect(page.locator('#review-heading')).toBeVisible();
   });
 

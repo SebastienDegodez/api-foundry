@@ -16,6 +16,8 @@ const labels = {
   'ui.preview.change': '{0} · {1}: {2}',
   'ui.preview.file.added': 'added',
   'ui.preview.file.modified': 'modified',
+  'ui.preview.file.replaced': 'added or replaced',
+  'ui.preview.replaces': '{0} is replaced',
   'ui.preview.severity.BREAKING': 'breaking',
   'ui.preview.severity.COMPATIBLE': 'compatible',
   'ui.preview.outcome.passed': 'passed',
@@ -82,6 +84,19 @@ describe('usePreviewViewModel', () => {
     act(() => vm.files.rows[1]?.select());
     expect(hook.result.current.diff.path).toBe('b.yaml');
     expect(hook.result.current.diff.lines.map(line => line.text)).toEqual(['  two', '- three']);
+  });
+
+  it('warns that the file of dispatchers replaces the one the repository may hold, and marks it so; no other file does', async () => {
+    const file = (path: string) => ({ path, addedLines: 1, removedLines: 0, diff: [{ kind: 'added' as const, text: 'one' }] });
+    const hook = setup({ deliveryPreview: async () => aPreview({ files: [file('examples/refund.examples.yaml'), file('examples/refund.metadata.yaml')] }) });
+    expect(hook.result.current.replaces).toBeNull();
+    await ready(hook);
+    expect(hook.result.current.replaces).toBe('examples/refund.metadata.yaml is replaced');
+    expect(hook.result.current.files.rows.map(row => row.statusText)).toEqual(['added', 'added or replaced']);
+
+    const examples = setup({ deliveryPreview: async () => aPreview({ files: [file('examples/refund.examples.yaml')] }) });
+    await ready(examples);
+    expect(examples.result.current.replaces).toBeNull();
   });
 
   it('shows the screen without its content, not busy, and the refusal, when the first reading fails', async () => {

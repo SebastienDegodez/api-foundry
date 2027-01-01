@@ -23,4 +23,7 @@ public sealed record ImportedApiOwnership
 
     /// <summary>Whether its contract is a GraphQL schema.</summary>
     public bool GraphQl { get; init; }
+
+    /// <summary>Whether it is a gRPC service, whose contract is a <c>.proto</c> file.</summary>
+    public bool Grpc { get; init; }
 }

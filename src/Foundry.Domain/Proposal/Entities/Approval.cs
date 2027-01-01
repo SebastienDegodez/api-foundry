@@ -51,10 +51,9 @@ internal sealed class Approval
     internal ProposedDelivery Withdrawal(IRejectionFilter filter, IReadOnlyList<ReviewItemKey> withdrawn)
     {
         ProposedContent approved = ApprovedSnapshot().Content.Content;
-        return new ProposedDelivery(
-            new ProposedContent(approved.Subject, filter.WithoutRejected(approved.Files(), withdrawn),
-                new CoverageReport([])),
+        ProposedDelivery delivered = new(new ProposedContent(approved.Subject, approved.Files(), new CoverageReport([])),
             draft.Proposed.Contract);
+        return delivered.Delivering(filter.WithoutRejected(delivered, withdrawn));
     }
 
     internal ApiIdentity Api()

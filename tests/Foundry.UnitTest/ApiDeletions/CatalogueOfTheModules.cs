@@ -108,6 +108,9 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     internal void HoldsGraphQl(string api, string version, string repository, ContractDocument contract) =>
         HoldsOf(ImportedApiProtocol.GraphQl, api, version, repository, contract);
 
+    internal void HoldsGrpc(string api, string version, string repository, ContractDocument contract) =>
+        HoldsOf(ImportedApiProtocol.Grpc, api, version, repository, contract);
+
     private void HoldsOf(ImportedApiProtocol protocol, string api, string version, string repository, ContractDocument contract)
     {
         Holds(api, version, repository);

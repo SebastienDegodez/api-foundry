@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// <summary>
 /// Reads what one <c>.proto</c> file declares, in proto2 or in proto3, once from its start to its end. It refuses a file <c>protoc</c> would
 /// refuse for its form, one written in an edition, whose features this reader does not know, and a group of proto2: what is not read
-/// whole is never compared. The options are skipped but <c>deprecated</c>, and the extensions.
+/// whole is never compared. The options are skipped but <c>deprecated</c> and <c>json_name</c>, and the extensions.
 /// </summary>
 internal sealed class ProtoFileReader
 {
@@ -180,10 +180,10 @@ internal sealed class ProtoFileReader
         var name = Name();
         Expect('=');
         var number = Number();
-        var deprecated = Options();
+        var options = Options();
         // A group of proto2 opens a brace here: Expect refuses it.
         Expect(';');
-        return new ProtoField(name, number, type, label) { Keys = keys, Choice = choice, Deprecated = deprecated };
+        return new ProtoField(name, number, type, label) { Keys = keys, Choice = choice, Deprecated = options.Deprecated, GivenJsonName = options.JsonName };
     }
 
     private string Keys()
@@ -227,7 +227,7 @@ internal sealed class ProtoFileReader
     {
         var name = Name();
         Expect('=');
-        var value = new ProtoValue(name, Number(), Options());
+        var value = new ProtoValue(name, Number(), Options().Deprecated);
         Expect(';');
         return value;
     }
@@ -319,26 +319,28 @@ internal sealed class ProtoFileReader
         return deprecated;
     }
 
-    /// <summary>Skips the options in brackets, if any; tells whether they say that what they follow is deprecated.</summary>
-    private bool Options()
+    /// <summary>Skips the options in brackets, if any; tells whether they say that what they follow is deprecated, and the name they give it in JSON.</summary>
+    private (bool Deprecated, string? JsonName) Options()
     {
         if (!current.Is('['))
         {
-            return false;
+            return default;
         }
 
         var deprecated = false;
+        string? jsonName = null;
         var depth = 0;
         var (before, last) = (ProtoToken.End, ProtoToken.End);
         do
         {
             deprecated |= before.Text == "deprecated" && last.Is('=') && current.Text == "true";
+            jsonName = before.Text == "json_name" && last.Is('=') ? current.Text : jsonName;
             depth += Depth();
             (before, last) = (last, current);
             Advance();
         }
         while (depth > 0);
-        return deprecated;
+        return (deprecated, jsonName);
     }
 
     private void Reserved(List<string> reserved, long last)

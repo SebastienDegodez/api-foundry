@@ -51,6 +51,19 @@ public sealed class DispatchRulesTests
             ],
             deduced.Unreachable());
         Assert.Equal("JS", deduced.Dispatcher().Kind);
+        Assert.EndsWith("return \"nominal\";", deduced.Dispatcher().Rules, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_rule_reads_each_value_of_a_request_once_however_many_choices_ask_it()
+    {
+        var deduced = Deduced(
+            null,
+            [.. Enumerable.Range(0, 5).Select(rank => Example("state " + rank, rank == 0 ? Technique.Nominal : Technique.BoundaryValues, "200", Parameters(), $"{{\"state\":\"S{rank}\"}}"))]);
+        var request = new CountedRequest("S4");
+
+        Assert.Equal("state 4", deduced.Reached(request).Value);
+        Assert.Equal(["/state"], request.Read);
     }
 
     [Fact]
@@ -209,4 +222,21 @@ public sealed class DispatchRulesTests
     private static Example Example(string name, Technique technique, string status, ExampleParameters parameters, string? body) =>
         new(new ExampleKey(Search, new ExampleName(name)), ExampleLabel.Of(technique),
             new ExampleExchange(new ExampleRequest(parameters, body is null ? null : new ExampleValue(body)), new ExampleResponse(status, null)));
+
+    private sealed class CountedRequest(string state) : IDispatchValueVisitor<string?>
+    {
+        internal List<string> Read { get; } = [];
+
+        public string? Body(BodyValue value)
+        {
+            Read.Add(value.Location);
+            return state;
+        }
+
+        public string? Path(PathValue value) => throw new InvalidOperationException("The rule reads no path.");
+
+        public string? Query(QueryValue value) => throw new InvalidOperationException("The rule reads no query.");
+
+        public string? Header(HeaderValue value) => throw new InvalidOperationException("The rule reads no header.");
+    }
 }

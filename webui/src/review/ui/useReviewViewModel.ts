@@ -49,7 +49,7 @@ import { aiGenerated, pullRequestUnavailable, tally } from '../../shared/applica
 export const WAIT = 200;
 
 // The badge of the APIs that are not REST.
-const PROTOCOL_TONES: Record<string, ApiProtocolBadge['tone']> = { EVENT: 'event', GRAPHQL: 'graphql' };
+const PROTOCOL_TONES: Record<string, ApiProtocolBadge['tone']> = { EVENT: 'event', GRAPHQL: 'graphql', GRPC: 'grpc' };
 
 const SOURCES = ['contract', 'gherkin', 'dictionary', 'memory', 'generators', 'ai'];
 
