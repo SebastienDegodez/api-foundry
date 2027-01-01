@@ -32,7 +32,7 @@ public sealed record AnsweredGraphQl
     /// </summary>
     internal Func<string, FieldAnswer?> To(IReadOnlySet<string> asked)
     {
-        var errors = Outcome.Errors.ToLookup(error => error.Root() is { } root && asked.Contains(root) ? root : string.Empty);
+        var errors = Outcome.Errors.ToLookup(error => error.Detail.Root() is { } root && asked.Contains(root) ? root : string.Empty);
         return name => Answer(Data.Fields.Member(name), [.. errors[name].Concat(errors[string.Empty]).Take(FieldErrors.Most)]);
     }
 

@@ -76,6 +76,18 @@ public sealed class GraphQlCasesTest
     }
 
     [Fact]
+    public async Task Two_codes_are_not_one_that_reads_as_both()
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content,
+        [
+            Observed("""{ claim(number: \"1\") { number } }""", """{"errors":[{"message":"m","extensions":{"code":"A B"}}]}"""),
+            Observed("""{ claim(number: \"2\") { number } }""", """{"errors":[{"message":"m","extensions":{"code":"A"}},{"message":"m","extensions":{"code":"B"}}]}"""),
+        ]);
+
+        Assert.Equal(2, cases.Stream().Count());
+    }
+
+    [Fact]
     public async Task At_most_twenty_errors_are_kept()
     {
         var errors = string.Join(',', Enumerable.Range(0, 21).Select(rank => $$"""{"message":"m{{rank}}"}"""));
@@ -99,6 +111,7 @@ public sealed class GraphQlCasesTest
     /// <summary>What the schema requires is owed by no one once the errors took its place; the arguments, and a value given beside the errors, still are judged.</summary>
     [Theory]
     [InlineData("{ openClaims }", """{"data":{"openClaims":null},"errors":[{"message":"m"}]}""", "")]
+    [InlineData("{ openClaims }", """{"data":{"openClaims":null}}""", "response.body.data.openClaims OutsideContract")]
     [InlineData("{ claim { number } }", """{"data":12,"errors":[{"message":"m"}]}""", "")]
     [InlineData("{ claim(number: 12) { number } }", """{"data":null,"errors":[{"message":"m"}]}""", "request.body.variables.number OutsideContract")]
     [InlineData("{ claim { number status } }", """{"data":{"claim":{"number":"1","status":"LOST"}},"errors":[{"message":"m"}]}""", "response.body.data.claim.status OutsideContract")]

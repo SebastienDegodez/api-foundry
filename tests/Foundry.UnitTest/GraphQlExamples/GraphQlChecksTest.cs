@@ -62,6 +62,7 @@ public sealed class GraphQlChecksTest
     [InlineData("data: {films: [{id: a, title: 12}]}, errors: [{message: no}]", "data.films[0].title")]
     [InlineData("data: {films: null, other: 1}, errors: [{message: no}]", "data.films, data.other")]
     [InlineData("data: {}, errors: [{message: no}]", "data.films")]
+    [InlineData("data: {other: null}, errors: [{message: no}]", "data.films, data.other")]
     [InlineData("data: {films: []}, errors: [{message: no}, {code: 1}]", "errors")]
     [InlineData("data: {films: []}, errors: [{message: 12}]", "errors")]
     [InlineData("data: {films: []}, errors: [no]", "errors")]

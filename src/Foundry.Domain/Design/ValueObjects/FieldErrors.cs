@@ -9,12 +9,12 @@ internal sealed record FieldErrors(ValueList<ObservedError> Errors, DataForm Dat
     internal const int Most = 20;
 
     /// <summary>The class of the answer: its codes, whatever their order and how many times each; the same for all those without a code.</summary>
-    internal FieldPartition Partition() => new("errors " + string.Join(' ', Errors.Select(error => error.Code()).OfType<string>().Distinct().Order(StringComparer.Ordinal).Select(JsonText.Quoted)));
+    internal FieldPartition Partition() => new("errors " + string.Join(' ', Errors.Select(error => error.Detail.Code?.Json).OfType<string>().Distinct().Order(StringComparer.Ordinal)));
 
     /// <summary>The example with these errors, each path under the names of the schema: what the mock gives back, whatever the aliases of the client.</summary>
     internal Example Told(Example example, SelectedField asked)
     {
-        var told = Errors.Select(error => new ToldError(error, asked.Named(error.Path()))).ToList();
+        var told = Errors.Select(error => new ToldError(error, asked.Named(error.Detail.Path))).ToList();
         var body = new ExampleValue(Before(example.Response().Payload!.Body!.Json) + "\"errors\":[" + string.Join(',', told.Select(error => error.Json())) + "]}");
         var answered = new Example(example.Key(), example.Label(),
             new ExampleExchange(example.Request(), example.Response() with { Payload = example.Response().Payload! with { Body = body } }), example.Values());
@@ -29,43 +29,51 @@ internal sealed record FieldErrors(ValueList<ObservedError> Errors, DataForm Dat
     };
 }
 
-/// <summary>An error of an observed answer: a JSON object, of which only the message, the path and the code are read.</summary>
-internal sealed record ObservedError(JsonMembers Members)
+/// <summary>An error of an observed answer, of which only this is read: its message, and what tells its place and its code.</summary>
+internal sealed record ObservedError(ExampleValue Message, ErrorDetail Detail)
+{
+    /// <summary>The errors of a JSON array, each an object with a text as message, what every client reads; what is none is left aside.</summary>
+    internal static IReadOnlyList<ObservedError> In(string? json) =>
+        [.. (json is null ? null : JsonText.Elements(new ExampleValue(json)) ?? [])?.Select(error => JsonMembers.Of(error.Json)).Select(Read).OfType<ObservedError>() ?? []];
+
+    private static ObservedError? Read(JsonMembers members) => members.Member("message") is ['"', ..] message
+        ? new ObservedError(new ExampleValue(message), ErrorDetail.Of(members))
+        : null;
+}
+
+/// <summary>Where an error comes from, by the names of the answer, and its code; neither when the server does not say it.</summary>
+internal sealed record ErrorDetail(ValueList<ExampleValue> Path, ExampleValue? Code)
 {
     /// <summary>A longer text is no code.</summary>
     internal const int LongestCode = 100;
 
-    /// <summary>The errors of a JSON array, what is no object left aside; none for anything else.</summary>
-    internal static IReadOnlyList<ObservedError> In(string? json) =>
-        [.. (json is null ? null : JsonText.Elements(new ExampleValue(json)) ?? [])?.Where(error => error.Json.StartsWith('{')).Select(error => new ObservedError(JsonMembers.Of(error.Json))) ?? []];
-
-    /// <summary>A message every client reads: empty when the server gives none.</summary>
-    internal ExampleValue Message() => Text(Members.Member("message")) ?? new ExampleValue("\"\"");
-
-    internal string? Code() => Text(JsonMembers.Of(Members.Member("extensions") ?? string.Empty).Member("code"))?.Text() is { Length: > 0 and <= LongestCode } code ? code : null;
-
-    internal IReadOnlyList<ExampleValue> Path() => JsonText.Elements(new ExampleValue(Members.Member("path") ?? FieldAnswer.Nothing)) ?? [];
+    internal static ErrorDetail Of(JsonMembers error) => new(
+        [.. JsonText.Elements(new ExampleValue(error.Member("path") ?? FieldAnswer.Nothing)) ?? []],
+        CodeOf(JsonMembers.Of(error.Member("extensions") ?? string.Empty).Member("code")));
 
     /// <summary>The name, in the answer, of the field of the root type it comes from.</summary>
-    internal string? Root() => Path() is [var first, ..] && first.IsText() ? first.Text() : null;
+    internal string? Root() => Path is [var first, ..] && first.IsText() ? first.Text() : null;
 
-    private static ExampleValue? Text(string? json) => json is ['"', ..] ? new ExampleValue(json) : null;
+    /// <summary>The same code whatever the escapes the server writes it with.</summary>
+    private static ExampleValue? CodeOf(string? json) => json is ['"', ..] && JsonStrings.Unquoted(json) is { Length: > 0 and <= LongestCode } code
+        ? new ExampleValue(JsonText.Quoted(code))
+        : null;
 }
 
 /// <summary>An error as the example keeps it, its path under the names of the schema.</summary>
 internal sealed record ToldError(ObservedError Observed, IReadOnlyList<ExampleValue> Path)
 {
-    internal string Json() => "{\"message\":" + Observed.Message().Json
+    internal string Json() => "{\"message\":" + Observed.Message.Json
         + (Path.Count == 0 ? string.Empty : ",\"path\":[" + string.Join(',', Path.Select(step => step.Json)) + "]")
-        + (Observed.Code() is { } code ? ",\"extensions\":{\"code\":" + JsonText.Quoted(code) + "}" : string.Empty) + "}";
+        + (Observed.Detail.Code is { } code ? ",\"extensions\":{\"code\":" + code.Json + "}" : string.Empty) + "}";
 
     /// <summary>The example with the texts kept of this error traced to the call, a masked message noted to complete.</summary>
     internal Example Traced(Example example, ValuePath place)
     {
         var message = place.Property("message");
-        var isMasked = MaskedText.Masks(Observed.Message());
-        var traced = example.TracedAs(message, Observed.Message(), isMasked ? ValueOrigin.Masked() : ValueOrigin.Observed());
+        var isMasked = MaskedText.Masks(Observed.Message);
+        var traced = example.TracedAs(message, Observed.Message, isMasked ? ValueOrigin.Masked() : ValueOrigin.Observed());
         var noted = isMasked ? traced.Noted(new ValueNote(message, ValueNote.MaskedValueToComplete)) : traced;
-        return Observed.Code() is { } code ? noted.TracedAs(place.Property("extensions").Property("code"), new ExampleValue(JsonText.Quoted(code)), ValueOrigin.Observed()) : noted;
+        return Observed.Detail.Code is { } code ? noted.TracedAs(place.Property("extensions").Property("code"), code, ValueOrigin.Observed()) : noted;
     }
 }
