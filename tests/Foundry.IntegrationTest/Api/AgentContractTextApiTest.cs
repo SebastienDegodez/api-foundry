@@ -30,6 +30,7 @@ public sealed class AgentContractTextApiTest : IDisposable
 
     [Theory]
     [InlineData("", """{"api":"cart-api","version":"1.0.0","from":1,"to":4,"total":4,"found":[],"text":"openapi: 3.0.3\ninfo: {title: cart-api, version: \u00271.0.0\u0027}\n#…\npaths: {}"}""")]
+    [InlineData("?containing=&from=", """{"api":"cart-api","version":"1.0.0","from":1,"to":4,"total":4,"found":[],"text":"openapi: 3.0.3\ninfo: {title: cart-api, version: \u00271.0.0\u0027}\n#…\npaths: {}"}""")]
     [InlineData("?containing=paths&from=4", """{"api":"cart-api","version":"1.0.0","from":4,"to":4,"total":4,"found":[4],"text":"paths: {}"}""")]
     public async Task An_agent_reads_the_part_it_asks(string asked, string expected)
     {
