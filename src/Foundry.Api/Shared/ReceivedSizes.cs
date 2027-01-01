@@ -203,7 +203,7 @@ internal sealed class ReceivedJson(ReceivedSizes sizes)
     }
 
     /// <summary>The field of the body the value is in.</summary>
-    private string Top => way.Count == 0 ? Whole : way[0].Field ?? Whole;
+    private string Top => way is [{ Field.Length: > 0 } first, ..] ? first.Field : Whole;
 
     /// <summary>Where the value is; only its field when the names on the way, which the caller chose, are too long to repeat.</summary>
     private string Place()

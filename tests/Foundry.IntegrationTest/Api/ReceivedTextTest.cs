@@ -25,7 +25,9 @@ public sealed class ReceivedTextTest(FoundryHost host) : IClassFixture<FoundryHo
         { Visibility, Unknown("{" + string.Join(',', Enumerable.Range(0, 1_001).Select(one => $"\"{one}\":1")) + "}"), "unknown", "ListTooLong" },
         { Visibility, Unknown($$"""{"{{Long[..201]}}":1}"""), "unknown", "TextTooLong" },
         { Visibility, $$"""{"{{Long[..201]}}":1}""", "body", "TextTooLong" },
-        { Visibility, $$"""{"{{Long[..150]}}":{"{{Long[..150]}}":"{{Long}}"} }""", Long[..150], "TextTooLong" },
+        { Visibility, $$"""{"{{Long[..150]}}":{"{{Long[..50]}}":"{{Long}}"} }""", Long[..150], "TextTooLong" },
+        { Visibility, $$"""{"{{Long[..150]}}":{"{{Long[..49]}}":"{{Long}}"} }""", $"{Long[..150]}.{Long[..49]}", "TextTooLong" },
+        { Visibility, $$"""{"":"{{Long}}"}""", "body", "TextTooLong" },
         { Visibility, $$"""[{"{{Long[..150]}}":{"{{Long[..150]}}":"{{Long}}"} }]""", "body", "TextTooLong" },
         { Trial, $$"""{"query":[{"name":"a","value":"b"},{"name":"a","value":"{{Long}}{{Long}}{{Long}}{{Long}}"}]}""", "query[1].value", "TextTooLong" },
     };
