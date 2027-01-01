@@ -55,11 +55,37 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
     internal IEnumerable<string> NeverFilledIn(object schema, string place) =>
         Below(Parts(schema), place).SelectMany(field => NeverFilledIn(field.Value, field.Key).Concat(IsNeverFilled(field.Value) ? [field.Key] : []));
 
+    /// <summary>The operations of the contract, by their method and their path.</summary>
+    internal IEnumerable<(string Method, string Path)> Operations() =>
+        Of(document["paths"]).SelectMany(path => Of(path.Value).Keys.Where(key => key is not "parameters").Select(method => (method.ToString()!.ToUpperInvariant(), path.Key.ToString()!)));
+
+    /// <summary>Each text and each list the operation receives, by its place: <c>path name</c>, <c>query api</c>, <c>json confirmed[]</c>, <c>form featurePaths</c>.</summary>
+    internal IEnumerable<ReceivedInput> ReceivedBy(string method, string path)
+    {
+        var operation = Operation(method, path);
+        var given = new[] { Of(Of(document["paths"])[path]), operation }.Where(one => one.ContainsKey("parameters")).SelectMany(one => (List<object>)one["parameters"]).Select(Referred);
+        var sent = operation.TryGetValue("requestBody", out var body) ? Of(Referred(body)["content"]).Select(one => (Way: WayOf(one.Key.ToString()!), Schema: Of(one.Value)["schema"])) : [];
+        return given.SelectMany(one => InputsIn(one["schema"], $"{one["in"]} {one["name"]}")).Concat(sent.SelectMany(one => InputsIn(one.Schema, one.Way).Select(input => input with { Place = input.Place.Replace(one.Way + ".", one.Way + " ", StringComparison.Ordinal) }))).DistinctBy(one => one.Place);
+    }
+
     internal bool TakesABody(string method, string path) => Operation(method, path).ContainsKey("requestBody");
 
     internal bool TakesTheHeader(string method, string path, string name) =>
         Operation(method, path).TryGetValue("parameters", out var parameters)
         && ((List<object>)parameters).Select(Referred).Any(one => one["in"].Equals("header") && one["name"].Equals(name));
+
+    private static string WayOf(string type) => type switch { "application/json" => "json", "multipart/form-data" => "form", _ => "file" };
+
+    private IEnumerable<ReceivedInput> InputsIn(object schema, string place)
+    {
+        var told = Parts(schema);
+        var received = ReceivedInput.Kinds.Where(kind => told.Any(part => part.ContainsKey("type") && TypesOf(part).Contains(kind)))
+            .Select(kind => new ReceivedInput(place, kind, told));
+        var fields = Below(told, place).Concat(told.Where(part => part.TryGetValue("additionalProperties", out var any) && any is Dictionary<object, object>).Select(part => KeyValuePair.Create(place + ".any", part["additionalProperties"])));
+        return received.Concat(fields.SelectMany(field => InputsIn(field.Value, field.Key)));
+    }
+
+    private static List<object> TypesOf(Dictionary<object, object> part) => part["type"] as List<object> ?? [part["type"]];
 
     private static IReadOnlyList<string> Ways(List<object> access) =>
         access.Count == 0 ? [NoSignIn] : [.. access.Select(way => Of(way).Count == 0 ? NoSignIn : string.Join(" and ", Of(way).Keys))];
@@ -96,3 +122,20 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
 
 /// <summary>A content of an operation: whether the host reads it or answers it, and its schema.</summary>
 internal sealed record ContractContent(string Use, object Schema);
+
+/// <summary>A text, a list or a map an operation receives, and what the contract says of its size.</summary>
+internal sealed record ReceivedInput(string Place, string Kind, IReadOnlyList<Dictionary<object, object>> Told)
+{
+    /// <summary>The types a caller makes as long as they want.</summary>
+    internal static string[] Kinds { get; } = ["string", "array"];
+
+    /// <summary>The most characters, or items.</summary>
+    internal int? Most => Told.Select(part => part.GetValueOrDefault(Kind == "array" ? "maxItems" : "maxLength")).FirstOrDefault(most => most is not null) is { } most
+        ? int.Parse(most.ToString()!, System.Globalization.CultureInfo.InvariantCulture)
+        : null;
+
+    /// <summary>Whether its values are all of a known size: a list of values, a date, an identifier, a digest; or a file, whose size is the one of the whole form.</summary>
+    internal bool IsOfAKnownSize => Kind == "string" && Told.Any(part => part.ContainsKey("enum") || part.ContainsKey("const")
+        || (part.TryGetValue("format", out var format) && format is "uuid" or "date" or "date-time" or "binary")
+        || (part.TryGetValue("pattern", out var pattern) && !pattern.ToString()!.Contains('+') && !pattern.ToString()!.Contains('*')));
+}
