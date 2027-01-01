@@ -107,10 +107,10 @@ test.describe('the methods of a gRPC service', () => {
     await capture(page, 'grpc-method-missing');
   });
 
-  test('La page des changements dit que les versions ne sont pas comparées', async ({ page }) => {
+  test('La page des changements compare les versions', async ({ page }) => {
     await openApi(page);
     await page.getByRole('tab', { name: 'Changes' }).click();
 
-    await expect(page.getByText('Foundry does not compare the versions of a gRPC service yet')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'v1 → v2' })).toBeVisible();
   });
 });

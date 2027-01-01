@@ -107,6 +107,10 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
     private sealed class NoVersions : IContractVersions
     {
+        public IReadOnlyList<string> GrpcServices(IReadOnlyList<PullRequestContract> files) => [];
+
+        public string? GrpcProposal(ProposedGrpcFiles proposed) => null;
+
         public ProposedVersionIdentity? Identify(string content) => null;
     }
 

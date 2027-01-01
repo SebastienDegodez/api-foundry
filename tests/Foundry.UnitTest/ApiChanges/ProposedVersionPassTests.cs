@@ -24,7 +24,7 @@ namespace Foundry.UnitTest.ApiChanges;
 /// version in force that cannot be read is compared unavailable; an operation is named by its <c>operationId</c>, in the
 /// contract in force for a removed one, else by its verb and path; the page of a proposed version is never « première
 /// version », nor the page of an API Microcks holds in two versions, and the page of an API the catalogue does not hold
-/// is empty; an Events API is never compared with an OpenAPI contract, and a GraphQL API is never compared, its forge never read.
+/// is empty; an Events API or a gRPC service is never compared with an OpenAPI contract, and a GraphQL API is never compared, its forge never read.
 /// </summary>
 public sealed class ProposedVersionPassTests
 {
@@ -386,7 +386,7 @@ public sealed class ProposedVersionPassTests
 
     /// <summary>Its page says that its versions are not compared, not that it is a first one; its forge is never read.</summary>
     [Fact]
-    public async Task A_gRPC_service_is_never_compared_and_its_page_says_so()
+    public async Task A_gRPC_service_is_never_compared_with_an_OpenAPI_contract()
     {
         sources.Import(
             new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass, Protocol = ImportedApiProtocol.Grpc },
@@ -395,9 +395,8 @@ public sealed class ProposedVersionPassTests
 
         await Pass(FirstPass);
 
-        Assert.Equal((0, 0), (sources.PullRequestListings, sources.ContractReads));
         var page = await PageOf(PaymentsApi);
-        Assert.Equal((true, false, 0), (page.Grpc, page.FirstVersion, page.Comparisons.Count));
+        Assert.Equal((true, 0), (page.Grpc, page.Comparisons.Count));
     }
 
     [Fact]

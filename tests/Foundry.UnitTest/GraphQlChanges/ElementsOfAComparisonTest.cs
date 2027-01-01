@@ -23,8 +23,8 @@ public sealed class ElementsOfAComparisonTest
     [InlineData("TYPE Film", "type", "Film")]
     public void The_key_of_an_element_tells_its_kind_and_its_name(string key, string kind, string name)
     {
-        Assert.Equal(new GraphQlElement(kind, name), GraphQlElement.Of(new OperationKey(key)));
-        var element = GraphQlElementViewModel.Of(new OperationName(new OperationKey(key), null))!;
+        Assert.Equal(new SchemaElement(kind, name), SchemaElement.OfGraphQl(new OperationKey(key)));
+        var element = SchemaElementViewModel.OfGraphQl(new OperationName(new OperationKey(key), null))!;
         Assert.Equal((kind, name, 0, 0), (element.Kind, element.Name, element.Calls.Count, element.OtherCalls));
     }
 
@@ -33,8 +33,8 @@ public sealed class ElementsOfAComparisonTest
     [InlineData("SEND film")]
     public void The_operation_of_another_API_is_no_element_of_a_schema(string key)
     {
-        Assert.Null(GraphQlElement.Of(new OperationKey(key)));
-        Assert.Null(GraphQlElementViewModel.Of(new OperationName(new OperationKey(key), new OperationId("films.list"))));
+        Assert.Null(SchemaElement.OfGraphQl(new OperationKey(key)));
+        Assert.Null(SchemaElementViewModel.OfGraphQl(new OperationName(new OperationKey(key), new OperationId("films.list"))));
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public sealed class ElementsOfAComparisonTest
     [InlineData(23, 20, 3)]
     public void The_first_twenty_operations_that_lead_to_a_type_are_named_and_the_others_counted(int operations, int named, int others)
     {
-        var type = GraphQlElementViewModel.Of(new OperationName(new OperationKey("TYPE Film"), new OperationId("Film") { Others = [.. Enumerable.Range(0, operations).Select(one => $"QUERY q{one}")] }))!;
+        var type = SchemaElementViewModel.OfGraphQl(new OperationName(new OperationKey("TYPE Film"), new OperationId("Film") { Others = [.. Enumerable.Range(0, operations).Select(one => $"QUERY q{one}")] }))!;
 
         Assert.Equal((named, others, "QUERY q0"), (type.Calls.Count, type.OtherCalls, type.Calls[0]));
     }

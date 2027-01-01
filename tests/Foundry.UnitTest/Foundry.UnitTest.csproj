@@ -191,6 +191,9 @@
     <!-- The schema of films-graph its pull requests change, and the same schema written otherwise. -->
     <None Include="../Resources/reference/graphql-changes/*"
           Link="GraphQlChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The files of RefundService its pull requests change, and the same file written otherwise. -->
+    <None Include="../Resources/reference/grpc-changes/*"
+          Link="GrpcChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- #624: the contracts of the POC, Foundry's proposals and the files merge-examples.py of the toolkit gives. -->
   <ItemGroup>

@@ -15,6 +15,9 @@ public sealed record ContractNames(string Title, IReadOnlyList<IdentifiedOperati
     /// <summary>Whether it is the schema of a GraphQL API.</summary>
     public bool OfGraphQl { get; init; }
 
+    /// <summary>Whether it is the contract of a gRPC service, its <c>.proto</c> files.</summary>
+    public bool OfGrpc { get; init; }
+
     /// <summary>The <c>info.version</c> of an Events contract, or the version of a GraphQL schema, told here too since its shape may be too large to be read.</summary>
     public string Version { get; init; } = string.Empty;
 }

@@ -21,23 +21,25 @@ public sealed class ContractIdentities(IContractShapes shapes) : IContractIdenti
             var shape = shapes.Shape(content);
             return Identified(shapes.Names(content), shape.Version.Text, ShapePrint.Of(shape));
         }
-        catch (ContractNotReadableException unread) when (unread.Reason is ContractNotReadableReason.TooLarge)
+        catch (ContractNotReadableException unread)
         {
-            return Beyond(content);
-        }
-        catch (ContractNotReadableException)
-        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
-        {
-            return null;
+            return Beyond(content, unread.Reason is ContractNotReadableReason.TooLarge);
         }
     }
 
-    /// <summary>An Events contract or a GraphQL schema too large to be compared: its name and the print of its text; none for another one.</summary>
-    private IdentifiedContract? Beyond(string content)
+    public IReadOnlyList<string> GrpcServices(IReadOnlyList<GrpcContractFile> files) => shapes.GrpcServices(files);
+
+    public string? GrpcProposal(GrpcContractChange change) => shapes.GrpcProposal(change);
+
+    /// <summary>
+    /// An Events contract or a GraphQL schema too large to be compared, or the contract of a gRPC service that cannot be read, which its text
+    /// names all the same: its name and the print of its text; none for another one.
+    /// </summary>
+    private IdentifiedContract? Beyond(string content, bool tooLarge)
     {
         try
         {
-            return shapes.Names(content) is { } names && (names.OfEvents || names.OfGraphQl) ? Identified(names, names.Version, ShapePrint.OfText(content)) : null;
+            return shapes.Names(content) is { } names && (names.OfGrpc || (tooLarge && (names.OfEvents || names.OfGraphQl))) ? Identified(names, names.Version, ShapePrint.OfText(content)) : null;
         }
         catch (ContractNotReadableException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
@@ -47,5 +49,5 @@ public sealed class ContractIdentities(IContractShapes shapes) : IContractIdenti
     }
 
     private static IdentifiedContract Identified(ContractNames names, string version, ShapePrint print) =>
-        new(names.Title, version, print.Digest, names.Operations) { OfEvents = names.OfEvents, OfGraphQl = names.OfGraphQl };
+        new(names.Title, version, print.Digest, names.Operations) { OfEvents = names.OfEvents, OfGraphQl = names.OfGraphQl, OfGrpc = names.OfGrpc };
 }

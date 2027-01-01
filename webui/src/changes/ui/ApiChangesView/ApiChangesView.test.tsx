@@ -275,4 +275,18 @@ describe('ApiChangesView', () => {
     expect(screen.getByRole('rowheader').textContent).toBe('orders/legacyl\'API envoie');
     expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['canal retiré', 'cassant', 'aucune équipe abonnée']);
   });
+
+  it('shows, of a gRPC service, what a change does to the exchanges and to the code under its words, and the service its next version is', () => {
+    const service = {
+      ...comparison,
+      proposedApi: 'La v2 est un autre service, acme.payments.v2.RefundService.',
+      leftAside: 'La même pull request touche aussi acme.payments.v1.RefundService.',
+      operations: [{ key: 'MESSAGE RefundRequest', operation: 'RefundRequest', path: null, direction: 'message · utilisé par CreateRefund', consumers: 'aucune équipe abonnée', seen: false, samples: null, impact: '',
+        rows: [{ key: '0', text: 'champ amount : le numéro change (2 → 5)', effects: 'les échanges cassent · le code du client ne change pas', verdict: 'breaking', label: 'cassant', guide: null, unpublished: null }] }]
+    };
+    render(<ApiChangesView viewModel={viewModel({ comparisons: [service], scope: 'Foundry compare les méthodes.', operationHead: 'Méthode ou message', impactHead: null })} />);
+    expect(screen.getByText('La v2 est un autre service, acme.payments.v2.RefundService.')).toBeDefined();
+    expect(screen.getByText('La même pull request touche aussi acme.payments.v1.RefundService.')).toBeDefined();
+    expect(within(screen.getByRole('cell', { name: /champ amount/ })).getByText('les échanges cassent · le code du client ne change pas')).toBeDefined();
+  });
 });

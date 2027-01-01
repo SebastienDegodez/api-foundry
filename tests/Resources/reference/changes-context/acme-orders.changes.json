@@ -39,7 +39,8 @@
                 "reviewedBy": "orders-team",
                 "reviewedAt": "2026-12-08T10:00:00+00:00",
                 "stale": false
-              }
+              },
+              "effects": null
             }
           ],
           "consumers": [
@@ -48,7 +49,8 @@
           "samples": null,
           "replayed": null,
           "channel": null,
-          "graphQl": null
+          "graphQl": null,
+          "grpc": null
         },
         {
           "operation": "createOrder",
@@ -71,14 +73,16 @@
                 "reviewedBy": null,
                 "reviewedAt": null,
                 "stale": false
-              }
+              },
+              "effects": null
             }
           ],
           "consumers": [],
           "samples": null,
           "replayed": null,
           "channel": null,
-          "graphQl": null
+          "graphQl": null,
+          "grpc": null
         },
         {
           "operation": "getOrderTracking",
@@ -91,21 +95,25 @@
               "value": "",
               "sign": "added",
               "verdict": "compatible",
-              "guide": null
+              "guide": null,
+              "effects": null
             }
           ],
           "consumers": [],
           "samples": null,
           "replayed": null,
           "channel": null,
-          "graphQl": null
+          "graphQl": null,
+          "grpc": null
         }
       ],
       "replay": null,
       "notCompared": {
         "places": [],
         "others": 0
-      }
+      },
+      "proposedApi": null,
+      "leftAside": null
     }
   ],
   "firstVersion": false,

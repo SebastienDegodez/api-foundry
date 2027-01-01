@@ -1,7 +1,7 @@
 namespace Foundry.Domain.Contract;
 
 /// <summary>
-/// The types two versions of a GraphQL schema both use alike. A type only one of them sends, or only one of them reads, tells nothing
+/// The types two versions of a GraphQL schema, or of a gRPC service, both use alike. A type only one of them sends, or only one of them reads, tells nothing
 /// of its own: what names it, an argument, a field or an operation removed or added, is the change its clients see.
 /// </summary>
 internal static class SharedTypes

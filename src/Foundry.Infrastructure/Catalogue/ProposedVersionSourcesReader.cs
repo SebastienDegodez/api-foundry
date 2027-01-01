@@ -64,6 +64,12 @@ internal sealed class ProposedVersionSourcesReader(
     public ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken) =>
         ValueTask.FromResult(versions.Identify(content));
 
+    public ValueTask<IReadOnlyList<string>> GrpcServicesAsync(IReadOnlyList<PullRequestContract> files, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(versions.GrpcServices(files));
+
+    public ValueTask<string?> GrpcProposalAsync(ProposedGrpcFiles proposed, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(versions.GrpcProposal(proposed));
+
     public ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         imported.InForceAsync(api, cancellationToken);
 

@@ -12430,7 +12430,7 @@ paths:
     get:
       operationId: "CatalogueResource_changes"
       summary: "List the changes of an API"
-      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not. For an Events API, each operation is one side of a channel, a change breaks by the direction of its message, and each comparison names what was not compared. For a GraphQL API, each operation is one of its schema or a type its operations use, a change breaks by whether the client sends or reads the value, and each comparison names the types the schema does not declare."
+      description: "The « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. The replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. The services seen calling each changed operation. The traffic samples the replay writes for each operation, counts only. Under each breaking change its migration guide, published or not. For an Events API, each operation is one side of a channel, a change breaks by the direction of its message, and each comparison names what was not compared. For a GraphQL API, each operation is one of its schema or a type its operations use, a change breaks by whether the client sends or reads the value, and each comparison names the types the schema does not declare. For a gRPC service, each operation is one of its methods or a message or an enumeration they use, compared by the rules of Protocol Buffers on updating a message; each change says apart what it does to the exchanges and to the code of a client, and each comparison names the types no file declares. The next version of a gRPC service is in another package, so it is another service: proposedApi names it, and the page of each of the two shows the comparison."
       parameters:
         - name: "name"
           description: "The name of the API"
@@ -12477,16 +12477,22 @@ paths:
                     description: "Whether it is a GraphQL API: its operations are those of its schema, and the types they use"
                   grpc:
                     type: "boolean"
-                    description: "Whether it is a gRPC service, whose versions Foundry does not compare yet: no comparison is not no change"
+                    description: "Whether it is a gRPC service: its operations are its methods, and the messages and the enumerations they use"
                   comparisons:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay", "notCompared"]
+                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay", "notCompared", "proposedApi", "leftAside"]
                       properties:
+                        proposedApi:
+                          type: ["string", "null"]
+                          description: "The name of the next version of a gRPC service, whose package bears the version, so that it is another service; null for any other comparison"
+                        leftAside:
+                          type: ["string", "null"]
+                          description: "The other gRPC service the same pull request touches, whose comparison is not shown: the next version it adds, or the version in force it changes too; null when it touches no other, and for any other API"
                         notCompared:
                           type: "object"
-                          description: "What Foundry did not compare in the contract of an Events API or in the schema of a GraphQL API, and cannot tell unchanged; empty when it compared everything, and for a REST API"
+                          description: "What Foundry did not compare in the contract of an Events API in the schema of a GraphQL API or in the files of a gRPC service, and cannot tell unchanged; empty when it compared everything, and for a REST API"
                           required: ["places", "others"]
                           properties:
                             places:
@@ -12503,11 +12509,11 @@ paths:
                                     type: "array"
                                     items:
                                       type: "string"
-                                    description: "The message, then payload or header, then the field, name by name; empty for the channel itself; the name of the type for a GraphQL API"
+                                    description: "The message, then payload or header, then the field, name by name; empty for the channel itself; the name of the type for a GraphQL API or a gRPC service"
                                   kind:
                                     type: "string"
                                     enum: ["format", "elsewhere", "unsaid", "undeclared"]
-                                    description: "Why it was not compared: written in a language Foundry does not compare, in a part the contract does not hold, on a channel whose direction it does not say, or a type the schema does not declare"
+                                    description: "Why it was not compared: written in a language Foundry does not compare, in a part the contract does not hold, on a channel whose direction it does not say, or a type the schema, or no file, declares"
                                   value:
                                     type: "string"
                                     description: "The language, or the reference; empty when there is none to name"
@@ -12589,7 +12595,7 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes", "consumers", "samples", "replayed", "channel", "graphQl"]
+                            required: ["operation", "key", "changes", "consumers", "samples", "replayed", "channel", "graphQl", "grpc"]
                             properties:
                               channel:
                                 $ref: "#/components/schemas/ChannelSide"
@@ -12615,6 +12621,28 @@ paths:
                                     type: "integer"
                                     format: "int32"
                                     description: "How many other operations lead to it"
+                              grpc:
+                                type: ["object", "null"]
+                                description: "What of a gRPC service it is; null for the operation of another API"
+                                required: ["kind", "name", "calls", "otherCalls"]
+                                properties:
+                                  kind:
+                                    type: "string"
+                                    enum: ["method", "message", "enum"]
+                                    description: "Whether it is a method of the service, a message or an enumeration"
+                                  name:
+                                    type: "string"
+                                    description: "Its name, with its package when it is not that of the service"
+                                  calls:
+                                    type: "array"
+                                    maxItems: 20
+                                    items:
+                                      type: "string"
+                                    description: "The first methods that lead to the message or the enumeration, by name; empty for a method"
+                                  otherCalls:
+                                    type: "integer"
+                                    format: "int32"
+                                    description: "How many other methods lead to it"
                               replayed:
                                 type: ["object", "null"]
                                 description: "What the last replay test found for the operation, counts only: the examples replayed and failing, the traffic samples replayed and refused, and the calls the refused ones represent. Null while it replayed nothing of the operation: « pas encore rejoué »."
@@ -12642,11 +12670,11 @@ paths:
                                     description: "How many calls the refused samples stand for"
                               operation:
                                 type: "string"
-                                description: "The operation, by its operationId, else by its verb and its path; for a channel, the name Microcks gives its operation in the version in force; for a type of a GraphQL API, its name"
+                                description: "The operation, by its operationId, else by its verb and its path; for a channel, the name Microcks gives its operation in the version in force; for a type of a GraphQL API, a method, a message or an enumeration of a gRPC service, its name"
                               key:
                                 type: "string"
-                                description: "The verb and the path of the operation; for a channel, SEND, RECEIVE or CHANNEL and its address; for a GraphQL API, QUERY, MUTATION, SUBSCRIPTION or TYPE and its name; for a gRPC service, the name of the method"
-                                pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
+                                description: "The verb and the path of the operation; for a channel, SEND, RECEIVE or CHANNEL and its address; for a GraphQL API, QUERY, MUTATION, SUBSCRIPTION or TYPE and its name; for a gRPC service, METHOD, MESSAGE or ENUM and its name"
+                                pattern: "^[A-Z]+ .+$"
                               consumers:
                                 type: "array"
                                 description: "The services seen calling the operation in the traffic of the version in force, names only."
@@ -12673,16 +12701,18 @@ paths:
                                 type: "array"
                                 items:
                                   type: "object"
-                                  required: ["part", "location", "kind", "value", "sign", "verdict", "guide"]
+                                  required: ["part", "location", "kind", "value", "sign", "verdict", "guide", "effects"]
                                   properties:
+                                    effects:
+                                      $ref: "#/components/schemas/ChangeEffects"
                                     part:
                                       type: "string"
-                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; input or output for what the client of a GraphQL API sends or reads; empty for the operation or the channel itself"
+                                      description: "Where the change is: in the request, or in the response of this status; sends or receives in a message of an Events API; input or output for what the client of a GraphQL API sends or reads; sent, received or both for what the client of a gRPC service sends, receives, or both; empty for the operation or the channel itself"
                                     location:
                                       type: "array"
                                       items:
                                         type: "string"
-                                      description: "The place of the change in that part, name by name; for an Events API, the message, then payload or header, then the field; for a GraphQL API, the fields of the type, () before the name of an argument, [] for the items of a list"
+                                      description: "The place of the change in that part, name by name; for an Events API, the message, then payload or header, then the field; for a GraphQL API, the fields of the type, () before the name of an argument, [] for the items of a list; for a gRPC service, the field of the message, or = then the value of the enumeration"
                                     kind:
                                       type: "string"
                                       description: "What changed, as the classifier of Foundry names it"
@@ -12751,6 +12781,8 @@ paths:
                     notCompared:
                       places: []
                       others: 0
+                    proposedApi: null
+                    leftAside: null
                     replay:
                       url: "https://github.com/acme/payments-contracts/pull/43"
                       openedAt: "2026-12-10T09:15:00Z"
@@ -12774,6 +12806,7 @@ paths:
                           refusedCalls: 1530
                         channel: null
                         graphQl: null
+                        grpc: null
                         changes:
                           - part: "request"
                             location: ["body", "reason"]
@@ -12788,6 +12821,7 @@ paths:
                               reviewedBy: null
                               reviewedAt: null
                               stale: false
+                            effects: null
                 firstVersion: false
                 importedAt: "2026-12-01T08:00:00Z"
                 verifiedAt: "2026-12-11T11:00:00Z"
@@ -13301,6 +13335,7 @@ paths:
                       sign: "added"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls:
                       example: "remboursement partiel"
                       before: "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    MerchantReference = \"CHK-20931\",\n});"
@@ -13375,6 +13410,7 @@ paths:
                       sign: "added"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls:
                       example: "remboursement partiel"
                       before: "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});"
@@ -13396,6 +13432,7 @@ paths:
                       sign: "removed"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls: null
                     state: "proposed"
                     explanation: null
@@ -13489,6 +13526,7 @@ paths:
                       sign: "added"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls:
                       example: "remboursement partiel"
                       before: "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});"
@@ -13510,6 +13548,7 @@ paths:
                       sign: "removed"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls: null
                     state: "proposed"
                     explanation: null
@@ -13590,6 +13629,7 @@ paths:
                       sign: "added"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls:
                       example: "remboursement partiel"
                       before: "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});"
@@ -13611,6 +13651,7 @@ paths:
                       sign: "removed"
                       verdict: "breaking"
                       guide: null
+                      effects: null
                     calls: null
                     state: "rejected"
                     explanation: null
@@ -16257,6 +16298,7 @@ paths:
                           sign: "added"
                           verdict: "breaking"
                           guide: null
+                          effects: null
                         guide:
                           reviewedOn: "2026-12-15"
                           explanation: "Send the reason of every refund: it tells a customer request from a duplicate payment."
@@ -27224,7 +27266,7 @@ components:
                     change:
                       type: "object"
                       description: "The change as diff.classifier v1 gives it: its part (request, or the status of a response), its location, its kind, its value, its sign and its verdict, always breaking."
-                      required: ["part", "location", "kind", "value", "sign", "verdict", "guide"]
+                      required: ["part", "location", "kind", "value", "sign", "verdict", "guide", "effects"]
                       properties:
                         part:
                           type: "string"
@@ -27251,6 +27293,8 @@ components:
                         guide:
                           type: "null"
                           description: "Always null here: the guide is told beside the change"
+                        effects:
+                          $ref: "#/components/schemas/ChangeEffects"
                     guide:
                       type: "object"
                       description: "The published guide: the day (UTC) the owner team reviewed it, its explanation and its calls in C#; null when the guide holds none, or none a partner may read."
@@ -28830,6 +28874,19 @@ components:
           items:
             $ref: "#/components/schemas/MigrationGuide"
           description: "The migration guides, those of the most recent comparison first"
+    ChangeEffects:
+      type: ["object", "null"]
+      description: "What the change of a gRPC service does to a client, two answers that differ: a field renamed keeps the exchanges and changes the code, a field renumbered breaks the exchanges, without any error, and changes nothing of the code. Null for a change of another API"
+      required: ["exchanges", "code"]
+      properties:
+        exchanges:
+          type: "string"
+          enum: ["kept", "binary", "uncertain", "broken"]
+          description: "What becomes of the exchanges of the code already generated: kept, kept in binary but not in JSON, a value that may be misread, or broken"
+        code:
+          type: "string"
+          enum: ["kept", "changed"]
+          description: "Whether the code of the client changes once generated again"
     MigrationGuide:
       type: "object"
       description: "The migration guide of a breaking change: the versions compared, the operation, the change as diff.classifier v1 gave it, the calls before and after in C# and the verified example they are drawn from (null when no verified example illustrates the change; after null for an operation removed), its state, and once reviewed who reviewed it and when (the explanation only once accepted)."
@@ -28854,7 +28911,7 @@ components:
           pattern: "^([A-Z]+ .+|[A-Za-z_][A-Za-z0-9_]*)$"
         change:
           type: "object"
-          required: ["part", "location", "kind", "value", "sign", "verdict", "guide"]
+          required: ["part", "location", "kind", "value", "sign", "verdict", "guide", "effects"]
           properties:
             part:
               type: "string"
@@ -28881,6 +28938,8 @@ components:
             guide:
               type: "null"
               description: "Always null here: the guide is told beside the change"
+            effects:
+              $ref: "#/components/schemas/ChangeEffects"
           description: "The change the guide is about"
         calls:
           type: ["object", "null"]

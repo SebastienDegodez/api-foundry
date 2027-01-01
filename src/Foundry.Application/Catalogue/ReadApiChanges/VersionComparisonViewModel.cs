@@ -19,7 +19,13 @@ public sealed record VersionComparisonViewModel(
     bool Unavailable,
     IReadOnlyList<OperationChangesViewModel> Operations)
 {
-    /// <summary>What was not compared, in an Events contract or a GraphQL schema.</summary>
+    /// <summary>The name of the API in the version proposed when it is another one: the next version of a gRPC service; none otherwise.</summary>
+    public string? ProposedApi { get; init; }
+
+    /// <summary>The other service the same pull request touches, whose comparison is not shown; none when it touches no other.</summary>
+    public string? LeftAside { get; init; }
+
+    /// <summary>What was not compared, in an Events contract, a GraphQL schema or the files of a gRPC service.</summary>
     public UncomparedPlacesViewModel NotCompared { get; init; } = UncomparedPlacesViewModel.None;
 
     /// <summary>The replay of the version proposed (FR-302); none while no replay pull request was opened for it.</summary>
@@ -91,15 +97,17 @@ public sealed record VersionComparisonViewModel(
             outcome.Findings.Operations.Unavailable,
             [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))])
         {
+            ProposedApi = outcome.Basis.Versions.ProposedAs?.Value,
+            LeftAside = outcome.Basis.Versions.LeftAside?.Value,
             NotCompared = UncomparedPlacesViewModel.Of(outcome.Findings.Operations.NotCompared),
         };
     }
 }
 
 /// <summary>
-/// What a comparison of an Events contract or of a GraphQL schema did not compare: each place as a change is placed, with its channel
+/// What a comparison of an Events contract, of a GraphQL schema or of a gRPC service did not compare: each place as a change is placed, with its channel
 /// and why (<c>format</c> with <c>Avro</c>, <c>elsewhere</c> with the reference the contract does not hold, <c>unsaid</c> for a channel
-/// without direction); of a schema, each type it names without declaring it (<c>undeclared</c>), once; and how many others are not named.
+/// without direction); of a schema or of a service, each type it names without declaring it (<c>undeclared</c>), once; and how many others are not named.
 /// </summary>
 public sealed record UncomparedPlacesViewModel(IReadOnlyList<UncomparedPlaceOfChangesViewModel> Places, int Others)
 {
@@ -115,8 +123,8 @@ public sealed record UncomparedPlacesViewModel(IReadOnlyList<UncomparedPlaceOfCh
     private static UncomparedPlaceOfChangesViewModel Viewed(UncomparedPlace place, IReadOnlyList<string> location) =>
         new(ChannelSideViewModel.Of(place.Operation), location, place.Site.Facet.Kind.Text, place.Site.Facet.Value.Text);
 
-    /// <summary>The name of the type of a GraphQL schema this place is; none for another API.</summary>
-    private static string? TypeOf(UncomparedPlace place) => GraphQlElement.Of(place.Operation)?.Name;
+    /// <summary>The name of the type of a GraphQL schema or of a gRPC service this place is; none for another API.</summary>
+    private static string? TypeOf(UncomparedPlace place) => SchemaElement.Of(place.Operation)?.Name;
 }
 
 /// <summary>One place that was not compared: its channel, its message and what of it, or its type, why, and the language or the reference that explains it.</summary>
@@ -130,20 +138,23 @@ public sealed record ChannelSideViewModel(string Address, string Direction)
 }
 
 /// <summary>
-/// What of a GraphQL schema changes: a <c>query</c>, a <c>mutation</c>, a <c>subscription</c> or a <c>type</c>, its name; for a type, the
-/// first operations that lead to it (<c>QUERY film</c>), and how many others.
+/// What of a GraphQL schema or of a gRPC service changes, and its name: a <c>query</c>, a <c>mutation</c>, a <c>subscription</c> or a
+/// <c>type</c>; a <c>method</c>, a <c>message</c> or an <c>enum</c>. For a type, the first operations that lead to it (<c>QUERY film</c>,
+/// <c>CreateRefund</c>), and how many others.
 /// </summary>
-public sealed record GraphQlElementViewModel(string Kind, string Name, IReadOnlyList<string> Calls, int OtherCalls)
+public sealed record SchemaElementViewModel(string Kind, string Name, IReadOnlyList<string> Calls, int OtherCalls)
 {
     /// <summary>How many operations are named: a person reads no more of them.</summary>
     private const int Most = 20;
 
-    /// <summary>The element of a schema this operation is; none for that of another API.</summary>
-    public static GraphQlElementViewModel? Of(OperationName operation)
-    {
-        var calls = operation.Identifier?.Others ?? [];
-        return GraphQlElement.Of(operation.Key) is { } element ? new(element.Kind, element.Name, [.. calls.Take(Most)], Math.Max(calls.Count - Most, 0)) : null;
-    }
+    /// <summary>The element of a GraphQL schema this operation is; none for that of another API.</summary>
+    public static SchemaElementViewModel? OfGraphQl(OperationName operation) => Of(SchemaElement.OfGraphQl(operation.Key), operation.Identifier?.Others ?? []);
+
+    /// <summary>The element of a gRPC service this operation is; none for that of another API.</summary>
+    public static SchemaElementViewModel? OfGrpc(OperationName operation) => Of(SchemaElement.OfGrpc(operation.Key), operation.Identifier?.Others ?? []);
+
+    private static SchemaElementViewModel? Of(SchemaElement? element, ValueList<string> calls) =>
+        element is null ? null : new(element.Kind, element.Name, [.. calls.Take(Most)], Math.Max(calls.Count - Most, 0));
 }
 
 /// <summary>The pull request that proposes a version: its repository, its number, its address and its head commit.</summary>
@@ -159,7 +170,10 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
     public ChannelSideViewModel? Channel { get; init; }
 
     /// <summary>What of the schema it is, of a GraphQL API; none for the operation of another API.</summary>
-    public GraphQlElementViewModel? GraphQl { get; init; }
+    public SchemaElementViewModel? GraphQl { get; init; }
+
+    /// <summary>What of a gRPC service it is; none for the operation of another API.</summary>
+    public SchemaElementViewModel? Grpc { get; init; }
 
     /// <summary>
     /// The services seen calling the operation in the traffic the last pass kept for the version in force, by name, names
@@ -182,13 +196,14 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
 
     /// <summary>The operation and its changes, each breaking one with the guide <paramref name="guideOf"/> gives it.</summary>
     public static OperationChangesViewModel Of(ChangedOperation operation, Func<NamedChange, ChangeGuideViewModel?> guideOf) =>
-        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => ApiChangeViewModel.Of(change) with
+        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => ApiChangeViewModel.Of(operation.Name, change) with
         {
             Guide = change.IsBreaking() ? guideOf(new NamedChange(operation.Name, change)) : null,
         })])
         {
             Channel = ChannelSideViewModel.Of(operation.Key()),
-            GraphQl = GraphQlElementViewModel.Of(operation.Name),
+            GraphQl = SchemaElementViewModel.OfGraphQl(operation.Name),
+            Grpc = SchemaElementViewModel.OfGrpc(operation.Name),
         };
 }
 
@@ -205,11 +220,21 @@ public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Locat
     /// </summary>
     public ChangeGuideViewModel? Guide { get; init; }
 
+    /// <summary>What the change does to the exchanges and to the code of a client of a gRPC service; none for another API.</summary>
+    public ChangeEffectsViewModel? Effects { get; init; }
+
     /// <summary>The change as <c>diff.classifier v1</c> gave it.</summary>
     public static ApiChangeViewModel Of(OperationChange change)
     {
         var ((place, facet), (sign, verdict)) = change;
         return new(place.Part.Text, place.Location, facet.Kind.Text, facet.Value.Text, sign.Text, verdict.Text);
+    }
+
+    /// <summary>The change of this operation, with what it does to a client when it is one of a gRPC service.</summary>
+    public static ApiChangeViewModel Of(OperationName operation, OperationChange change)
+    {
+        var told = Of(change);
+        return told with { Effects = ChangeEffectsViewModel.Of(operation.Key, told) };
     }
 }
 

@@ -18,7 +18,7 @@ internal static class ProposedGraphQlPass
         ProposedEventPass.Over(sources, Shapes(), new HeldEvents(() => null), clock, new HeldSchema(schema));
 
     /// <summary>The readers of the host.</summary>
-    internal static ContractShapesByKind Shapes() => new(new YamlContractShapes(), new EventContractShapes(), new GraphQlContractShapes());
+    internal static ContractShapesByKind Shapes() => new(new YamlContractShapes(), new EventContractShapes(), new GraphQlContractShapes(), new GrpcContractShapes());
 
     /// <summary>The comparisons of the version proposed by this schema, films-graph being in force with that one.</summary>
     internal static async Task<InternalCatalogue> ComparedAsync(string inForce, string proposed)

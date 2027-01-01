@@ -15,4 +15,10 @@ public interface IContractShapes
     ContractShape Shape(string content);
 
     ContractNames Names(string content);
+
+    /// <summary>The full names of the gRPC services these <c>.proto</c> files declare, whatever else they say; none from a reader of another kind of contract.</summary>
+    IReadOnlyList<string> GrpcServices(IReadOnlyList<GrpcContractFile> files) => [];
+
+    /// <summary>The contract of this gRPC service once these files are changed; none when they change nothing of it, or from a reader of another kind of contract.</summary>
+    string? GrpcProposal(GrpcContractChange change) => null;
 }

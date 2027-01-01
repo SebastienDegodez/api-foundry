@@ -3440,6 +3440,7 @@ operations:
                         reviewedBy: null
                         reviewedAt: null
                         stale: false
+                      effects: null
                   consumers: []
                   samples:
                     samples: 5
@@ -3448,9 +3449,12 @@ operations:
                   replayed: null
                   channel: null
                   graphQl: null
+                  grpc: null
               notCompared:
                 places: []
                 others: 0
+              proposedApi: null
+              leftAside: null
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43
                 openedAt: "2026-12-10T09:15:00Z"
@@ -3464,6 +3468,7 @@ operations:
           stale: false
           events: false
           graphQl: false
+          grpc: false
   # EP-003-S06 (FR-303): the notices to the consumers kept for payments-team, none on the parity host.
   GET /api/consumer-notices:
     none:

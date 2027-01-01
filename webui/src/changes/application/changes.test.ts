@@ -281,11 +281,6 @@ describe('changes', () => {
     expect(withoutComparison(french, changes)).toBe(text);
   });
 
-  it('says that the versions of a gRPC service are not compared, never that nothing is', () => {
-    const labels = { ...french, 'ui.changes.grpc.notCompared': 'pas encore comparées' };
-    expect(withoutComparison(labels, { comparisons: [], firstVersion: false, importedAt: null, grpc: true })).toBe('pas encore comparées');
-  });
-
   // EP-003-S09 AC-01: the guide published under its breaking change, its calls as accepted and its dated review.
   it('writes under a breaking change its guide published, the calls before and after and « relu par … le … »', () => {
     const [row] = comparisonBlocks(french, 'acme-payments', [ordersComparison()])[0]?.operations[0]?.rows ?? [];

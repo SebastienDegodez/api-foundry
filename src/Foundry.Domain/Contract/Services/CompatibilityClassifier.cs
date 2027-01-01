@@ -13,7 +13,8 @@ namespace Foundry.Domain.Contract;
 /// it sends as a response, once their messages bear the same names (<see cref="MessageNames"/>) and the direction of each channel is known in both (<see cref="ChannelSides"/>); what a contract writes in a
 /// way Foundry does not compare is reported as such, never as unchanged (<see cref="BlindSpots"/>). The operations and the types of a GraphQL
 /// schema are compared alike, each type once (<see cref="SharedTypes"/>), what a client sends as a request, what it reads as a response; the
-/// operations that lead to a type that changes are told with it (<see cref="SchemaLinks"/>). Pure and deterministic.
+/// operations that lead to a type that changes are told with it (<see cref="SchemaLinks"/>). Two versions of a gRPC service are first told
+/// in the same words (<see cref="GrpcAlignment"/>), since a field is its number there, then compared alike. Pure and deterministic.
 /// </summary>
 public static class CompatibilityClassifier
 {
@@ -22,14 +23,15 @@ public static class CompatibilityClassifier
 
     public static CompatibilityReport Classify(ContractShape current, ContractShape proposed)
     {
-        var names = MessageNames.Of(current.Facts, proposed.Facts);
-        var (before, after) = ChannelSides.Known(names.OfCurrent(current.Facts), names.OfProposed(proposed.Facts));
+        var (former, next) = GrpcAlignment.Of(current.Facts, proposed.Facts);
+        var names = MessageNames.Of(former, next);
+        var (before, after) = ChannelSides.Known(names.OfCurrent(former), names.OfProposed(next));
         var (used, proposedUse) = SharedTypes.Known(before, after);
         var changes = Classified(BlindSpots.Of(used, proposedUse));
-        return new CompatibilityReport(new ReachingChanges(changes, Reached(changes, SchemaLinks.Of(current.Facts, proposed.Facts))), current.Version);
+        return new CompatibilityReport(new ReachingChanges(changes, Reached(changes, SchemaLinks.Of(former, next))), current.Version);
     }
 
-    /// <summary>Each type of a GraphQL schema that changes, with the operations that lead to it in either version.</summary>
+    /// <summary>Each type of a GraphQL schema or of a gRPC service that changes, with the operations that lead to it in either version.</summary>
     private static ValueList<ReachedType> Reached(ClassifiedChanges changes, SchemaLinks links) =>
         [.. changes.Values.Select(classified => classified.Change.Fact.Place).Where(place => place.IsOfAType()).Select(place => place.Whole()).Distinct().Select(links.Reached)];
 

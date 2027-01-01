@@ -11,6 +11,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.UnitTest.ContractCompatibility;
 using Foundry.UnitTest.GraphQlChanges;
+using Foundry.UnitTest.GrpcChanges;
 using static Foundry.UnitTest.EventChanges.EventContracts;
 
 namespace Foundry.UnitTest.EventChanges;
@@ -109,7 +110,7 @@ public sealed class ProposedEventVersionTest
     [InlineData(false, false, false, null)]
     public async Task The_contract_in_force_is_the_OpenAPI_one_else_the_AsyncAPI_one_else_the_GraphQL_one(bool openApi, bool events, bool schema, string? expected)
     {
-        var contracts = new ImportedContractsOfEveryKind(new Held(openApi ? "openapi" : null), new HeldEvents(() => events ? "asyncapi" : null), new HeldSchema(() => schema ? "graphql" : null));
+        var contracts = new ImportedContractsOfEveryKind(new Held(openApi ? "openapi" : null), new HeldEvents(() => events ? "asyncapi" : null), new HeldSchema(() => schema ? "graphql" : null), new HeldServices());
 
         var read = async () => (await contracts.InForceAsync(Orders, Token)).Content;
 
@@ -128,9 +129,9 @@ public sealed class ProposedEventVersionTest
         HeldSchema none = new(() => null), silent = new(() => throw new MicrocksUnavailableException());
 
         await Assert.ThrowsAsync<CatalogueMicrocksUnavailableException>(async () =>
-            await new ImportedContractsOfEveryKind(new Held(null), new HeldEvents(() => throw new MicrocksUnavailableException()), none).InForceAsync(Orders, Token));
+            await new ImportedContractsOfEveryKind(new Held(null), new HeldEvents(() => throw new MicrocksUnavailableException()), none, new HeldServices()).InForceAsync(Orders, Token));
         await Assert.ThrowsAsync<CatalogueMicrocksUnavailableException>(async () =>
-            await new ImportedContractsOfEveryKind(new Held(null), new HeldEvents(() => null), silent).InForceAsync(Orders, Token));
+            await new ImportedContractsOfEveryKind(new Held(null), new HeldEvents(() => null), silent, new HeldServices()).InForceAsync(Orders, Token));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

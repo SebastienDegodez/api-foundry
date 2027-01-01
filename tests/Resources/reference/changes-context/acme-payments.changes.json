@@ -39,7 +39,8 @@
                 "reviewedBy": "payments-team",
                 "reviewedAt": "2026-12-11T10:00:00+00:00",
                 "stale": false
-              }
+              },
+              "effects": null
             },
             {
               "part": "request",
@@ -58,7 +59,8 @@
                 "reviewedBy": null,
                 "reviewedAt": null,
                 "stale": false
-              }
+              },
+              "effects": null
             },
             {
               "part": "request",
@@ -70,21 +72,25 @@
               "value": "",
               "sign": "added",
               "verdict": "compatible",
-              "guide": null
+              "guide": null,
+              "effects": null
             }
           ],
           "consumers": [],
           "samples": null,
           "replayed": null,
           "channel": null,
-          "graphQl": null
+          "graphQl": null,
+          "grpc": null
         }
       ],
       "replay": null,
       "notCompared": {
         "places": [],
         "others": 0
-      }
+      },
+      "proposedApi": null,
+      "leftAside": null
     }
   ],
   "firstVersion": false,

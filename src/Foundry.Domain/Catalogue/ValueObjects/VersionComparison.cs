@@ -21,10 +21,23 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     internal DateTimeOffset? MergedAt() => State().MergedAt;
 
     /// <summary>Whether this version of an API is one of the two this comparison compares (FR-305).</summary>
-    public bool Compares(ApiIdentity version) => version.Name == Api() && Versions().Includes(version.Version);
+    public bool Compares(ApiIdentity version) => version == Replayed() || version == new ApiIdentity(Api(), Versions().Current);
 
-    /// <summary>The version it proposes, of its API: the version a replay replays (FR-302).</summary>
-    public ApiIdentity Replayed() => new(Api(), Outcome.Basis.Versions.Proposed);
+    /// <summary>The version it proposes, under the name Microcks gives it, that of its API but for a gRPC service: the version a replay replays (FR-302).</summary>
+    public ApiIdentity Replayed() => new(Versions().ProposedAs ?? Api(), Versions().Proposed);
+
+    /// <summary>Whether it tells of this API: it is the one compared, or the name of the version proposed.</summary>
+    internal bool Tells(ApiName api) => Api() == api || Replayed().Name == api;
+
+    /// <summary>Whether it tells of one of these APIs.</summary>
+    internal bool TellsOfOne(IReadOnlySet<ApiName> names) => names.Contains(Api()) || names.Contains(Replayed().Name);
+
+    /// <summary>The same comparison, telling that its pull request touches this other service too; none when it touches no other.</summary>
+    public VersionComparison LeavingAside(ApiName? other) =>
+        this with { Outcome = Outcome with { Basis = Outcome.Basis with { Versions = Versions() with { LeftAside = other } } } };
+
+    /// <summary>The same comparison, which names none of these APIs as left aside.</summary>
+    internal VersionComparison Untold(IReadOnlySet<ApiName> names) => Versions().LeftAside is { } other && names.Contains(other) ? LeavingAside(null) : this;
 
     /// <summary>Whether it changes the contract without changing its version, as a GraphQL API often does.</summary>
     internal bool KeepsItsVersion() => Versions().Current == Versions().Proposed;

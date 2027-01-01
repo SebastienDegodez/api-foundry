@@ -4,6 +4,7 @@
 import { changeText, versionsText } from '../../shared/kernel/changes';
 import { directionText, notComparedLines } from '../../shared/kernel/eventChanges';
 import { elementText } from '../../shared/kernel/graphQlChanges';
+import { effectsText } from '../../shared/kernel/grpcChanges';
 import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, ReplayedImpact, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
@@ -25,7 +26,8 @@ export type GuideBlock = {
 };
 // guide: the guide published of a breaking change; unpublished: « guide de migration non publié » for a breaking change
 // whose guide is in review or rejected; both none for a compatible or risky change.
-export type ChangeRow = { key: string; text: string; verdict: string; label: string; guide: GuideBlock | null; unpublished: string | null };
+// effects: « les échanges cassent · le code du client ne change pas », under a change of a gRPC service.
+export type ChangeRow = { key: string; text: string; effects?: string | null; verdict: string; label: string; guide: GuideBlock | null; unpublished: string | null };
 // consumers: « loyalty-service · vu dans le trafic, checkout-team · déclarée le 2026-12-10 », the services seen calling the
 // operation in the traffic, « · abonnée » when their team is subscribed too, then the teams subscribed the traffic does not
 // show (FR-303, NFR-03); or « aucun consommateur vu dans le trafic »; seen is false then.
@@ -38,7 +40,7 @@ export type OperationBlock = {
   operation: string;
   path: string | null;
   // « l'API envoie », « l'API reçoit », of a channel; its operation is then its address. « requête », « type · utilisé par QUERY film »,
-  // of a GraphQL API; its operation is then its name.
+  // of a GraphQL API, « message · utilisé par CreateRefund », of a gRPC service; its operation is then its name.
   direction: string | null;
   rows: ChangeRow[];
   consumers: string;
@@ -67,6 +69,10 @@ export type ComparisonBlock = {
   stateText: string;
   address: string;
   compared: string;
+  // « La v2 est un autre service, acme.payments.v2.RefundService … », when the version proposed bears another name.
+  proposedApi?: string | null;
+  // « La même pull request touche aussi acme.payments.v2.RefundService … », when another comparison of it is not shown.
+  leftAside?: string | null;
   // Why no change is listed: the classification was unavailable, or nothing changes, the version apart when it does.
   note: string | null;
   // What was not compared, one line a place; never told as unchanged.
@@ -115,15 +121,16 @@ function consumersOf(labels: Labels, operation: OperationChanges, subscribers: O
 function operationBlock(labels: Labels, operation: OperationChanges, comparison: VersionComparison, subscriptions: ApiSubscriptions | null): OperationBlock {
   const consumers = consumersOf(labels, operation, subscriptions?.operations.find(subscribers => subscribers.key === operation.key));
   const channel = operation.channel ?? null;
-  const element = operation.graphQl ?? null;
+  const element = operation.graphQl ?? operation.grpc ?? null;
   return {
     key: operation.key,
     operation: channel?.address ?? element?.name ?? operation.operation,
     path: channel || element || operation.operation === operation.key ? null : operation.key,
-    direction: channel ? directionText(labels, channel) : element && elementText(labels, element),
+    direction: channel ? directionText(labels, channel) : element && elementText(labels, element, operation.grpc ? 'grpc' : 'graphql'),
     rows: operation.changes.map((change, rank) => ({
       key: `${rank}`,
       text: changeText(labels, change),
+      effects: change.effects ? effectsText(labels, change.effects) : null,
       verdict: change.verdict,
       label: labelOf(labels, `ui.changes.verdict.${change.verdict}`),
       guide: guideBlock(labels, change, comparison),
@@ -232,8 +239,8 @@ const resultShape = (labels: Labels) => [
 ].join('\n');
 
 // The one place that decides when the panel shows, and when it gives the command: a change of version that breaks something,
-// once merged. A version whose changes could not be classified lists none, so it has no panel; nor has an Events API or a
-// GraphQL one, for which Foundry generates no client: those it compares in part, and says so.
+// once merged. A version whose changes could not be classified lists none, so it has no panel; nor has an Events API, a
+// GraphQL one or a gRPC service, for which Foundry generates no client: those it compares in part, and says so.
 export function migrationBlock(labels: Labels, api: string, comparison: VersionComparison, inPart = false): MigrationBlock | null {
   if (inPart || !isBreaking(comparison)) {
     return null;
@@ -260,12 +267,15 @@ export function migrationBlock(labels: Labels, api: string, comparison: VersionC
 // those subscribed by declaration once their subscriptions are read.
 export function comparisonBlocks(labels: Labels, api: string, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null, inPart = false): ComparisonBlock[] {
   return comparisons.map(comparison => ({
-    key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}`,
+    // The page of a gRPC service may show two comparisons of one pull request: its own, and the one that brought it after its former version.
+    key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}${comparison.proposedApi ? ` ${comparison.proposedApi}` : ''}`,
     versions: versionsText(labels, comparison),
     merged: comparison.state === 'merged',
     stateText: stateText(labels, comparison),
     address: comparison.pullRequest.url,
     compared: labelOf(labels, 'ui.changes.compared', ...(dayAndTime(comparison.comparedAt) ?? ['', ''])),
+    proposedApi: comparison.proposedApi ? labelOf(labels, 'ui.changes.grpc.proposedApi', versionText(comparison.proposedVersion), comparison.proposedApi) : null,
+    leftAside: comparison.leftAside ? labelOf(labels, 'ui.changes.grpc.leftAside', comparison.leftAside) : null,
     note: noteOf(labels, comparison, inPart),
     notCompared: comparison.notCompared ? [...new Set(notComparedLines(labels, comparison.notCompared))] : [],
     operations: comparison.operations.map(operation => operationBlock(labels, operation, comparison, subscriptions)),
@@ -277,13 +287,18 @@ export function comparisonBlocks(labels: Labels, api: string, comparisons: Versi
 // The subscription of the caller's team (FR-303, NFR-03): each one it declared, « refunds.create · déclaré le 2026-12-10 »
 // or « toute l'API · déclaré le … », with its operation to withdraw it; and what it may subscribe to: the whole API (null),
 // then each operation the comparisons change, in their order, those already subscribed left out; in place of a type of a GraphQL API,
-// the operations that lead to it: nobody calls a type.
+// or of a message of a gRPC service, the operations that lead to it: nobody calls a type.
 // withdraw: the accessible name of its button, « Retirer l'abonnement — refunds.create · déclaré le 2026-12-10 ».
 export type SubscriptionLine = { key: string; operation: string | null; text: string; withdraw: string };
 export type SubscriptionChoice = { value: string; operation: string | null; label: string };
 export type SubscriptionBlock = { mine: SubscriptionLine[]; choices: SubscriptionChoice[] };
 
-const subscribable = ({ operation, graphQl }: OperationChanges) => graphQl?.kind === 'type' ? graphQl.calls : [operation];
+const CALLED = ['query', 'mutation', 'subscription', 'method'];
+
+const subscribable = ({ operation, graphQl, grpc }: OperationChanges) => {
+  const element = graphQl ?? grpc;
+  return element && !CALLED.includes(element.kind) ? element.calls : [operation];
+};
 
 export function subscriptionBlock(labels: Labels, subscriptions: ApiSubscriptions, comparisons: VersionComparison[]): SubscriptionBlock {
   const subjectOf = (operation: string | null) => operation ?? labelOf(labels, 'ui.changes.subscription.wholeApi');
@@ -308,14 +323,10 @@ export function verificationText(labels: Labels, changes: Pick<ApiChanges, 'veri
 }
 
 // What the page says without a comparison: « première version, rien à comparer · importée le 2026-12-01 à 08:00 » for the
-// only version of its name, else that no proposed version is being compared, or that Foundry does not
-// compare those of a gRPC service yet; nothing when it lists one.
-export function withoutComparison(labels: Labels, changes: Pick<ApiChanges, 'comparisons' | 'firstVersion' | 'importedAt' | 'grpc'>): string | null {
+// only version of its name, else that no proposed version is being compared; nothing when it lists one.
+export function withoutComparison(labels: Labels, changes: Pick<ApiChanges, 'comparisons' | 'firstVersion' | 'importedAt'>): string | null {
   if (changes.comparisons.length > 0) {
     return null;
-  }
-  if (changes.grpc) {
-    return labelOf(labels, 'ui.changes.grpc.notCompared');
   }
   if (!changes.firstVersion) {
     return labelOf(labels, 'ui.changes.none');

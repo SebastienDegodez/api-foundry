@@ -36,9 +36,9 @@ export type ApiChangesViewModel = {
   // When the page is read and lists no comparison: « première version, rien à comparer · importée le … », or none being
   // compared.
   empty: string | null;
-  // What Foundry compares of an Events API or of a GraphQL one, and whom it knows to use it; none for a REST API.
+  // What Foundry compares of an Events API, of a GraphQL one or of a gRPC service, and whom it knows to use it; none for a REST API.
   scope: string | null;
-  // The heads of the table of changes: « Canal », « Opération ou type », and no replayed impact for an Events API nor a GraphQL one.
+  // The heads of the table of changes: « Canal », « Opération ou type », « Méthode ou message », and a replayed impact for a REST API alone.
   operationHead: string;
   impactHead: string | null;
   // « vérifiée le … » and « ancienne » beyond the threshold (NFR-03); none before the page is read or the first pass.
@@ -62,11 +62,14 @@ export type ApiChangesViewModel = {
   back: () => void;
 };
 
-const OPERATION_HEADS = { rest: 'ui.changes.operation', event: 'ui.changes.event.channel', graphql: 'ui.changes.graphql.element' } as const;
+const OPERATION_HEADS = { rest: 'ui.changes.operation', event: 'ui.changes.event.channel', graphql: 'ui.changes.graphql.element', grpc: 'ui.changes.grpc.element' } as const;
 
 function protocolOf(changes: ApiChanges | null): keyof typeof OPERATION_HEADS {
   if (changes?.graphQl) {
     return 'graphql';
+  }
+  if (changes?.grpc) {
+    return 'grpc';
   }
   return changes?.events ? 'event' : 'rest';
 }

@@ -1,7 +1,7 @@
 // How the portal writes one change of the schema of a GraphQL API, the same on the « Changements » page, in the migration guides and
 // in the catalogue (Foundry.Application's GraphQlChangeWords writes the same in Markdown): the field or the argument, then what changes
 // of it, « champ rating retiré », « argument first de similar devient obligatoire ».
-import type { ApiChange, GraphQlElement } from './foundry';
+import type { ApiChange, SchemaElement } from './foundry';
 import { labelOf, type Labels } from './labels';
 import { groupedText } from './written';
 
@@ -46,9 +46,9 @@ export function schemaChangeText(labels: Labels, change: ApiChange): string {
   return worded(labels, words, whatText(labels, change), value);
 }
 
-// « requête », « type · utilisé par QUERY film, QUERY search, et 3 autres opérations ».
-export function elementText(labels: Labels, element: GraphQlElement): string {
-  const kind = worded(labels, `kind.${element.kind}`);
+// « requête », « type · utilisé par QUERY film, QUERY search, et 3 autres opérations »; « message · utilisé par CreateRefund » for a gRPC service.
+export function elementText(labels: Labels, element: SchemaElement, protocol: 'graphql' | 'grpc' = 'graphql'): string {
+  const kind = labelOf(labels, `ui.changes.${protocol}.kind.${element.kind}`);
   if (element.calls.length === 0) {
     return kind;
   }

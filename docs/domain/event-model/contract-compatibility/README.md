@@ -61,7 +61,7 @@ Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that
 
 A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or more than 250,000 facts whatever its length (`foundry.compatibility.max-facts`), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 3 MiB of code points, though the audit reads up to 8 MiB.
 
-Unavailable: when one of the texts is neither an OpenAPI 3.x nor an AsyncAPI document nor a GraphQL schema, or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
+Unavailable: when one of the texts is neither an OpenAPI 3.x nor an AsyncAPI document nor a GraphQL schema nor the files of a gRPC service, or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
 
 Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[].Verdict`.
 
@@ -110,6 +110,33 @@ A GraphQL schema is compared by the same algorithm, and often without a new vers
 - **Default values.** Compared whole, kept and shown up to 200 characters.
 - **One change, told once.** A type only one version sends, or reads, is told by the argument, the field or the operation that names it. The arguments of a field read are sent.
 - **What is not compared.** A type the schema names without declaring it is told `undeclared`. The page says the rest: the descriptions, the reason of a deprecation, the other directives, the rules of a scalar (`@specifiedBy`), the types no operation uses, the limits of the server.
+
+### Compare two versions of a gRPC service
+
+The `.proto` files are compared by the same algorithm, by the rules of Protocol Buffers on updating a message (protobuf.dev, « Updating A Message Type »). An operation is a method (`METHOD CreateRefund`), or a message or an enumeration it uses (`MESSAGE RefundRequest`, `ENUM Status`), read once: `sent` when clients only send it, `received` when they only receive it, `both` when they do both. What clients both send and receive is judged each way and keeps the worst verdict: a `required` field added to it is breaking, as in a request. On the wire a field is its number: one that keeps it under a new name is the same field, renamed; a type standing where another one stood, each version alone knowing its name, is the same type, renamed.
+
+| Fact | Verdict | Exchanges, binary | Code of a client |
+| --- | --- | --- | --- |
+| Method removed, its request or its response a stream or no longer one, exchanged for another message | breaking | break | changes |
+| Number changed | breaking | break, without any error | does not change |
+| Reserved number used again | breaking | break | does not change |
+| Type changed for one the former code does not read | breaking | break | changes |
+| Type changed for a compatible one: `int32`, `int64`, `uint32`, `uint64`, `bool`; `sint32`, `sint64`; `fixed32`, `sfixed32`; `fixed64`, `sfixed64`; `string`, `bytes`; `bytes`, a message; an enumeration, an integer; one value, several, unless they are numbers | risky for clients | a value may be misread | changes |
+| Field, value, message or enumeration renamed | risky for clients | go on in binary, break in JSON | changes |
+| Field removed | risky for clients | go on in binary | changes |
+| Number removed without being reserved, or no longer reserved | risky for clients | a value may be misread if it is used again | does not change |
+| Field added | compatible, breaking when `required` in what the client sends | go on | does not change |
+| Field moved into or out of a `oneof` that holds other fields of the former version | breaking | break | changes |
+| Field moved into or out of a `oneof` where it is alone among them; `optional` added or removed | risky for clients | go on in binary | changes |
+| Value of an enumeration removed | breaking | break | changes |
+| Value of an enumeration added | risky for clients when received, even if sent too; compatible when only sent | may be misread | does not change |
+| `deprecated` | compatible | go on | does not change |
+
+- **Two answers.** The verdict stays one; beside it, `effects` says what becomes of the exchanges (`kept`, `binary`, `uncertain`, `broken`) and of the code (`kept`, `changed`).
+- **Same thing, no change.** The order, the comments, the layout, the options, a type written with or without its package and the package version itself change neither the shape nor its print.
+- **A `map` and a `repeated` field.** They are told as breaking, one for the other, although a map is written as a repeated message.
+- **What is not compared.** A type no file declares is told `undeclared`. The page says the rest: the comments, the other options (`json_name`, validation, HTTP), the default values of proto2, the extensions, the reserved names, the messages no method uses, the errors, the metadata, the deadlines.
+- **Not classified.** Files written badly, in an edition or with a `group`, over 3 MiB, 100 levels or 20,000 types, or files changed among which an import or the service may be several: `unavailable`, never half compared.
 - **Bounds.** A schema beyond 3 MiB, the bounds of the other shapes, or too woven to tell which operations lead to its types is `unavailable`, never half compared.
 
 ## Identify a contract version
@@ -157,5 +184,6 @@ Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull reques
 | Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
 | Compare two versions of an Events API | #1135 AC-01 (what breaks, by the direction of the message; what is not compared), AC-04 (the contract written again in AsyncAPI 3 changes nothing, a message renamed is told) |
 | Compare two versions of a GraphQL API | #1149 AC-01 (what breaks, by whether the client sends or reads the value; what is not compared), AC-03 (a schema written in another order changes nothing) |
+| Compare two versions of a gRPC service | #1154 AC-01 (a number, a name, a type, a stream; the exchanges and the code told apart) |
 | Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
 | Identify a contract version | #554 AC-04 (a new head with an unchanged print is not compared again), AC-01 (the API named by `info.title`, its operations named by their `operationId`) |

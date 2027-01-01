@@ -293,6 +293,12 @@ describe('useApiChangesViewModel', () => {
     expect([hook.result.current.operationHead, hook.result.current.impactHead, hook.result.current.scope]).toEqual(['ui.changes.graphql.element', null, 'ui.changes.graphql.scope']);
   });
 
+  it('heads the table by its methods and its messages for a gRPC service, says what Foundry compares, and shows no replayed impact', async () => {
+    const hook = setup({ apiChanges: async () => ({ ...page, events: false, graphQl: false, grpc: true }) });
+    await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(1));
+    expect([hook.result.current.operationHead, hook.result.current.impactHead, hook.result.current.scope]).toEqual(['ui.changes.grpc.element', null, 'ui.changes.grpc.scope']);
+  });
+
   it('keeps the operations and the replayed impact of a REST API, and says nothing of channels', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(1));

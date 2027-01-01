@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.GraphQlChanges;
 public sealed class GraphQlChangesContextTest
 {
     private static readonly DateTimeOffset Compared = new(2026, 12, 9, 8, 0, 0, TimeSpan.Zero);
-    private static readonly GraphQlElementViewModel Film = new("type", "Film", ["QUERY film", "QUERY search"], 0);
+    private static readonly SchemaElementViewModel Film = new("type", "Film", ["QUERY film", "QUERY search"], 0);
 
     [Fact]
     public void A_type_is_written_with_the_operations_that_use_it_and_its_changes()
@@ -47,7 +47,7 @@ public sealed class GraphQlChangesContextTest
     [InlineData("subscription", "abonnement")]
     public void An_operation_is_written_by_its_kind_and_its_name_alone(string kind, string title)
     {
-        var written = Written(Page(new GraphQlElementViewModel(kind, "film", [], 0), Change("", "", "operation", "removed", "breaking")));
+        var written = Written(Page(new SchemaElementViewModel(kind, "film", [], 0), Change("", "", "operation", "removed", "breaking")));
 
         Assert.Contains($"### {title}\n\nTexte du contrat :\n\n```text\nfilm\n```\n", written, StringComparison.Ordinal);
         Assert.Contains("\nChangement : opération retirée\n", written, StringComparison.Ordinal);
@@ -137,7 +137,7 @@ public sealed class GraphQlChangesContextTest
     private static ApiChangeViewModel Change(string part, string location, string kind, string sign, string verdict, string value = "") =>
         new(part, location.Split(' ', StringSplitOptions.RemoveEmptyEntries), kind, value, sign, verdict);
 
-    private static ApiChangesViewModel Page(GraphQlElementViewModel element, params ApiChangeViewModel[] changes) =>
+    private static ApiChangesViewModel Page(SchemaElementViewModel element, params ApiChangeViewModel[] changes) =>
         new([Comparison([.. changes.Take(1).Select(_ => new OperationChangesViewModel(element.Name, "TYPE Film", changes) { GraphQl = element })])]) { GraphQl = true };
 
     private static VersionComparisonViewModel Comparison(IReadOnlyList<OperationChangesViewModel> operations) =>

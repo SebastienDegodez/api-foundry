@@ -571,7 +571,10 @@ export type RecentDivergence = { api: string; operation: string; rule: string; p
 // nothing to compare, and when Microcks imported it.
 // guide: under a breaking change of the « Changements » page, its migration guide published or not (FR-304); none for a
 // compatible or risky change, and none in a guide itself.
-export type ApiChange = { part: string; location: string[]; kind: string; value: string; sign: string; verdict: string; guide?: ChangeGuide | null };
+export type ApiChange = { part: string; location: string[]; kind: string; value: string; sign: string; verdict: string; guide?: ChangeGuide | null; effects?: ChangeEffects | null };
+// What a change of a gRPC service does to a client, twice over: to the exchanges of the code already generated (« kept », « binary », kept but
+// in JSON, « uncertain », a value may be misread, « broken ») and to that code once generated again (« kept », « changed »).
+export type ChangeEffects = { exchanges: string; code: string };
 // The guide of a breaking change as the owner team published it: its explanation and calls as accepted, who reviewed it and
 // when, stale beyond the threshold of the instance (NFR-03); or not published (in review or rejected), nothing else.
 export type ChangeGuide = {
@@ -594,12 +597,13 @@ export type ReplayedImpact = { examples: number; failedExamples: number; samples
 export type ChannelSide = { address: string; direction: string };
 // What was not compared of an Events contract, and why: a content in a language Foundry does not read (« format », « Avro »), a
 // part the contract does not hold (« elsewhere », its reference), a channel without direction (« unsaid »); of a GraphQL schema, a
-// type it names without declaring it (« undeclared »).
+// type it names without declaring it (« undeclared »), as those a gRPC service uses.
 export type UncomparedPlace = { channel: ChannelSide | null; location: string[]; kind: string; value: string };
 export type UncomparedPlaces = { places: UncomparedPlace[]; others: number };
 // What of a GraphQL schema changes: a « query », a « mutation », a « subscription » or a « type », its name; for a type, the first
-// operations that lead to it (« QUERY film »), and how many others.
-export type GraphQlElement = { kind: string; name: string; calls: string[]; otherCalls: number };
+// operations that lead to it (« QUERY film »), and how many others. Of a gRPC service, a « method », a « message » or an « enum », with the
+// first methods that lead to it.
+export type SchemaElement = { kind: string; name: string; calls: string[]; otherCalls: number };
 export type OperationChanges = {
   operation: string;
   key: string;
@@ -610,7 +614,9 @@ export type OperationChanges = {
   // The side of the channel the operation is, of an Events API.
   channel?: ChannelSide | null;
   // What of the schema it is, of a GraphQL API.
-  graphQl?: GraphQlElement | null;
+  graphQl?: SchemaElement | null;
+  // What of the service it is, of a gRPC one.
+  grpc?: SchemaElement | null;
 };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
@@ -627,6 +633,10 @@ export type VersionComparison = {
   replay: VersionReplay | null;
   // The first places that were not compared, and how many others.
   notCompared?: UncomparedPlaces;
+  // The name of the version proposed, of a gRPC service: its package bears the version, so that it is another service.
+  proposedApi?: string | null;
+  // The other gRPC service the same pull request touches, whose comparison is not shown.
+  leftAside?: string | null;
 };
 // testedAt: when the last replay test the team's CI launched in Microcks was launched; null while none was read.
 export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null; testedAt?: string | null };
@@ -641,7 +651,7 @@ export type ApiChanges = {
   events?: boolean;
   // Whether it is a GraphQL API, whose operations are those of its schema and the types they use.
   graphQl?: boolean;
-  // Whether it is a gRPC service, whose versions Foundry does not compare yet.
+  // Whether it is a gRPC service, whose operations are its methods and the messages they use.
   grpc?: boolean;
 };
 // GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull

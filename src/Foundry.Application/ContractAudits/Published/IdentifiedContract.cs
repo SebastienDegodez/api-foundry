@@ -11,6 +11,9 @@ public sealed record IdentifiedContract(string Name, string Version, string Prin
 
     /// <summary>Whether it is the schema of a GraphQL API.</summary>
     public bool OfGraphQl { get; init; }
+
+    /// <summary>Whether it is the contract of a gRPC service, its <c>.proto</c> files.</summary>
+    public bool OfGrpc { get; init; }
 }
 
 /// <summary>
