@@ -18,7 +18,7 @@ internal static class ApiAssignmentEndpoints
 {
     public static RouteGroupBuilder MapApiAssignments(this RouteGroupBuilder api)
     {
-        var assignments = api.MapGroup("/admin/api-assignments");
+        var assignments = api.MapAdministration().MapGroup("/api-assignments");
         assignments.MapGet("", async (ListApiAssignmentsUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListApiAssignmentsQuery(), cancellationToken));
         assignments.MapPut("", async (ApiAssignmentBody? body, HttpContext context, AssignApiUseCase assign, ListApiAssignmentsUseCase list, IHostApplicationLifetime lifetime) =>

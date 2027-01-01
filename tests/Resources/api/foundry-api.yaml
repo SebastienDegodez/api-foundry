@@ -19468,6 +19468,7 @@ paths:
           multipart/form-data:
             schema:
               type: "object"
+              required: ["repository", "branch", "path"]
               properties:
                 forge:
                   type: "string"
@@ -23937,7 +23938,7 @@ paths:
                 gitHubAppInstallation: null
                 manageable: true
         "400":
-          description: "RepositoryLocationInvalid: it is not the name of a repository. DeliveryChannelNotSupported: Foundry delivers by pull requests or in a zip. ContractFilePatternInvalid: the pattern of the contract files is longer than 200 characters, has more than 8 wildcards or more than 16 alternatives, or cannot be read. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
+          description: "RepositoryLocationInvalid: it is not the name of a repository. DeliveryChannelNotSupported: Foundry delivers by pull requests or in a zip. MicrocksAddressInvalid: the address of Microcks is missing, or is not one Foundry can read. ContractFilePatternInvalid: the pattern of the contract files is longer than 200 characters, has more than 8 wildcards or more than 16 alternatives, or cannot be read. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
             application/problem+json:
               schema:
@@ -26569,7 +26570,7 @@ components:
       type: "http"
       scheme: "bearer"
       bearerFormat: "JWT"
-      description: "An access token of the OpenID Connect provider of the company, or of a partner company, issued for Foundry. Its groups are the team spaces of the person. An instance without a provider refuses every call that needs one. What a person alone does on the web page (the operations that tell WebSignInRequired) takes it only on an instance without that page, from a client the instance names as one of persons: everywhere else, use browserSession."
+      description: "An access token of the OpenID Connect provider of the company, or of a partner company, issued for Foundry. Its groups are the team spaces of the person. An instance without a provider refuses every call that needs one. What a person alone does on the web page (the operations that tell WebSignInRequired) takes it only on an instance that keeps no session of the page on its server, from a client the instance names as one of persons: everywhere else, use browserSession."
     browserSession:
       type: "apiKey"
       in: "cookie"

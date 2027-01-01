@@ -19,7 +19,7 @@ internal static class ApiDeletionEndpoints
 {
     public static RouteGroupBuilder MapApiDeletions(this RouteGroupBuilder api)
     {
-        var deleted = api.MapGroup("/admin/deleted-apis");
+        var deleted = api.MapAdministration().MapGroup("/deleted-apis");
         deleted.MapGet("", async (ListDeletedApisUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(new ListDeletedApisQuery(), cancellationToken));
         deleted.MapPost("", async (ApiDeletionBody? body, HttpContext context, DeleteApiUseCase delete, ListDeletedApisUseCase list, IHostApplicationLifetime lifetime) =>
         {

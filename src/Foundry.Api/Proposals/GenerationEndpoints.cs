@@ -52,7 +52,8 @@ internal static class GenerationEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var forge = StringValues.IsNullOrEmpty(form["forge"]) ? "github" : form["forge"].ToString();
-            var location = ContractLocation.Of(Forge.Named(forge), Field(form, "repository")!, Field(form, "branch")!, Field(form, "path")!);
+            var location = ContractLocation.Of(Forge.Named(forge), MalformedRequestException.Required(Field(form, "repository"), "repository"),
+                MalformedRequestException.Required(Field(form, "branch"), "branch"), MalformedRequestException.Required(Field(form, "path"), "path"));
             await fill.HandleAsync(
                 new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.Repository(location), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
