@@ -16,7 +16,7 @@ public abstract class SecurityRule : IAuditRule
         stance = new Stance(category, level);
     }
 
-    /// <summary><c>security.authentication v1</c>, in the family security.</summary>
+    /// <summary><c>security.authentication v2</c>, in the family security.</summary>
     public RuleDescriptor Descriptor => descriptor;
 
     public RuleLevel Level => stance.Level;

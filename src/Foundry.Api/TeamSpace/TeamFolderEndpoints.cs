@@ -20,6 +20,9 @@ internal static class TeamFolderEndpoints
 {
     private const string GitHub = "github";
 
+    /// <summary>The whole text of a dictionary: as long as a file of the team folder Foundry reads.</summary>
+    private static readonly LongText LongestDictionary = new("text", 1024 * 1024);
+
     public static RouteGroupBuilder MapTeamFolder(this RouteGroupBuilder api)
     {
         var folder = api.MapGroup("/team-folder");
@@ -29,9 +32,9 @@ internal static class TeamFolderEndpoints
             settings.HandleAsync(new RetrieveSpaceSettingsQuery(caller.Of(context)), cancellation));
 
         folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), cancellation));
+            Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), cancellation)).WithMetadata(LongestDictionary);
         folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
-            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey();
+            Open(new(open, retrieve, context.RequestAborted), TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping)).TakesAnIdempotencyKey().WithMetadata(LongestDictionary);
         folder.MapPost("/confidence-threshold/preview", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), Threshold(input), cancellation));
         folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, RetrieveOpenedTeamFolderPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>

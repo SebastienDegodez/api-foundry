@@ -31,14 +31,14 @@ export function needRows(label: Label) {
 
 // What Foundry builds for each protocol the catalogue lists (E1.11, FR-101), named as Microcks types its services: chip
 // colour, contract, from contract, from traffic, whether it chains the operations into a workflow. Foundry reads
-// OpenAPI 3.x contracts, and, for their examples alone, AsyncAPI ones and the .proto file of a gRPC service,
-// whose messages the traces never hold, and GraphQL schemas.
+// OpenAPI 3.x contracts, and, for their examples alone, AsyncAPI ones and the .proto file of a gRPC service, whose messages
+// the traces never hold, and GraphQL schemas, whose calls the traces hold as they do for REST.
 type Capacity = [string, string?];
 type Protocol = { tone: string; contract: string; fromContract: Capacity; fromTraffic: Capacity; workflow: boolean };
 
 const PROTOCOLS: Record<string, Protocol> = {
   REST: { tone: 'rest', contract: 'OpenAPI 3.x', fromContract: ['yes'], fromTraffic: ['yes', 'restBodies'], workflow: true },
-  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['yes', 'graphql'], fromTraffic: ['no', 'graphqlTraffic'], workflow: false },
+  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['yes', 'graphql'], fromTraffic: ['yes', 'restBodies'], workflow: false },
   EVENT: { tone: 'event', contract: 'AsyncAPI 2 / 3', fromContract: ['yes', 'messages'], fromTraffic: ['no', 'notInTraces'], workflow: false },
   GRPC: { tone: 'grpc', contract: 'grpcProto', fromContract: ['yes', 'grpc'], fromTraffic: ['no', 'notInTraces'], workflow: false }
 };

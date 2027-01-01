@@ -6,13 +6,15 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record ObservedCase
 {
-    internal ObservedCase(Example first, CaseTally tally)
+    private readonly FirstCall first;
+
+    internal ObservedCase(FirstCall first, CaseTally tally)
     {
-        First = first;
+        this.first = first;
         Tally = tally;
     }
 
-    public Example First { get; }
+    public Example First => first.Example;
 
     internal CaseTally Tally { get; }
 
@@ -21,12 +23,12 @@ public sealed record ObservedCase
     /// Microcks expression (E2.14), every value traced: copied from the call (<c>traffic</c>), masked and left to complete
     /// (<c>traffic masked</c>), or as resolved or rewritten (E2.3, E2.15).
     /// </summary>
-    public Example Candidate() => Tally.Variations.Observed(Tally.Variations.Stabilized(First));
+    public Example Candidate() => first.Told(Tally.Variations.Observed(Tally.Variations.Stabilized(First)));
 
     /// <summary>How many calls it stands for.</summary>
     public CallCount Calls() => Tally.Calls;
 
-    internal ObservedCase Counted(FieldReadings readings) => new(First, Tally.Counted(readings));
+    internal ObservedCase Counted(FieldReadings readings) => new(first, Tally.Counted(readings));
 
     public bool HoldsMaskedValue() => Tally.Variations.HoldsMaskedValue();
 
@@ -37,5 +39,5 @@ public sealed record ObservedCase
     public bool ShowsValueInClear() => ClearValues.ShownIn(First);
 
     /// <summary>The same class whose masked body values take the value the resolution gives them, or are noted to complete (E2.15).</summary>
-    internal ObservedCase Unmasked(ValueResolution? resolution) => new(Tally.Variations.Unmasked(First, resolution), Tally);
+    internal ObservedCase Unmasked(ValueResolution? resolution) => new(first with { Example = Tally.Variations.Unmasked(First, resolution) }, Tally);
 }

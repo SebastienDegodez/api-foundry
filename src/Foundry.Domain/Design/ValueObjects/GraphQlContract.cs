@@ -36,6 +36,9 @@ public sealed record GraphQlContract(ApiIdentity Api, GraphQlCalls Calls) : IExa
 
     public ExampleDesign Design(Func<ContractOperation, ExampleDesign> techniques) => Calls.Design(techniques);
 
+    /// <summary>The classes of the calls observed in traffic, one candidate each with the calls it stands for (E2.3, E2.16).</summary>
+    public ObservedCases CasesFor(IEnumerable<ObservedGraphQl> observed) => Calls.CasesFor(observed);
+
     /// <summary>None: Microcks chooses by the arguments itself, or gives the first example.</summary>
     public DispatchPlan Dispatchers(ExampleSet examples, ApiMetadataFolder folder) => new([], folder);
 }

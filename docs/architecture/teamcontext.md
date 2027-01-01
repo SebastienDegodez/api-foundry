@@ -119,6 +119,7 @@ The memory of a team space (E4.2, PRD H1, [team memory](../domain/event-model/te
 | `ExamplesModeNotSupported` | `ExamplesMode` | the value read | names the supported modes, `required-only` and `complete` |
 | `RepositoryNotReached` | `BoundRepositories` (shared kernel refusal) | the repository | HTTP 404, as for a repository that does not exist. « repository {0} not found among those this team space may use » |
 | `TeamSpaceConfiguredInRepository` | `SetupState` | none | HTTP 409. « this team space already has a .foundry/config.yaml, written by hand or unreadable (empty, not YAML, not a mapping): its first launch is over; fix that file in its repository » |
+| `TeamFolderNotWritable` | `FileSystemTeamSetups`, `FileSystemTeamSubscriptions` | none | HTTP 503. « the .foundry folder of your team space cannot be written: an operator must let Foundry write there, then try again » |
 | `DeliveryChannelNotSupported` | `DeliveryChannel` | the value read | HTTP 400. names the supported deliveries, `pull-requests` and `zip` |
 | `MicrocksAddressInvalid` | `MicrocksLink`, `ServiceAccount` | the value read | HTTP 400. « Microcks needs an http or https URL and a service account » |
 | `ContractFilePatternInvalid` | `ContractFilePattern` (shared kernel) | the value read | HTTP 400. « {0} is not a pattern of contract files, such as **/openapi.{yaml,json} » |

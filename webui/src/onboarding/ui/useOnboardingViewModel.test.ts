@@ -109,7 +109,7 @@ describe('useOnboardingViewModel', () => {
     act(() => hook.result.current.finish());
     await waitFor(() => expect(hook.onFinished).toHaveBeenCalledWith(recorded({ firstLaunch: false })));
     expect(setUpTeamSpace).toHaveBeenCalledWith({ forge: 'github', repository: 'payments/order-api', contractFiles: '**/openapi.{yaml,json}',
-      delivery: 'pull-requests', microcks: { url: 'https://microcks.preprod.local', serviceAccount: 'foundry-reader' } });
+      delivery: 'pull-requests', microcks: { address: 'https://microcks.preprod.local', serviceAccount: 'foundry-reader' } });
     expect(hook.onRefusal).toHaveBeenLastCalledWith(null);
   });
 

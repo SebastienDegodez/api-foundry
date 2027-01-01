@@ -27,17 +27,15 @@ internal static class ContractEndpoints
     {
         // The form is read in the handler (no form binding, hence no antiforgery); another body is answered 415.
         api.MapPost("/contracts", async (HttpRequest request, InspectContractUseCase inspect, CancellationToken cancellation) =>
-                request.HasFormContentType
-                    ? Results.Ok(ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)), cancellation)))
-                    : Results.StatusCode(StatusCodes.Status415UnsupportedMediaType))
+                ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)), cancellation)))
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         api.MapGet("/contracts/sources", async (Paging paging, HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
             paging.Of(await sources.ListAsync(caller.Of(context), context.RequestAborted), answer => answer.Apis, (answer, rows) => answer with { Apis = [.. rows] }));
-        api.MapGet("/microcks/apis", async (bool? events, bool? graphql, bool? grpc, PagingIfAsked paging, HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
+        api.MapGet("/microcks/apis", async (string? events, string? graphql, string? grpc, PagingIfAsked paging, HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
         {
             var teamSpace = caller.Of(context);
-            var kinds = ImportedApiKinds.Rest | (events == true ? ImportedApiKinds.Events : ImportedApiKinds.None) | (graphql == true ? ImportedApiKinds.GraphQl : ImportedApiKinds.None)
-                | (grpc == true ? ImportedApiKinds.Grpc : ImportedApiKinds.None);
+            var kinds = ImportedApiKinds.Rest | (MalformedRequestException.Flag(events, "events") ? ImportedApiKinds.Events : ImportedApiKinds.None) | (MalformedRequestException.Flag(graphql, "graphql") ? ImportedApiKinds.GraphQl : ImportedApiKinds.None)
+                | (MalformedRequestException.Flag(grpc, "grpc") ? ImportedApiKinds.Grpc : ImportedApiKinds.None);
             return paging.Cut([.. (await list.ListAsync(kinds, context.RequestAborted)).Apis.Select(owned => ImportedApiView.Of(owned, teamSpace))]);
         });
         // The domain refuses an absent repository, branch or path with the text "null".

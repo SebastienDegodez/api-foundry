@@ -2,7 +2,8 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// The classes of the observed calls of one contract, in the order they first appear (E2.16): at most
-/// <see cref="ObservedCalls.CandidateLimit"/>, each with its candidate numbered <c>traffic-N</c> per operation and the calls
+/// <see cref="ObservedCalls.CandidateLimit"/>, each with its candidate numbered <c>traffic-N</c> per operation (a query
+/// and a mutation of the same name share theirs, as they share their place in the file) and the calls
 /// it stands for.
 /// </summary>
 public sealed class ObservedCases
@@ -26,7 +27,7 @@ public sealed class ObservedCases
     /// <c>traffic-N</c> after the classes its operation already has, unless the contract already has the most classes it
     /// keeps: the call is then counted as left out. The class follows the values the call gave its fields (E2.14).
     /// </summary>
-    internal void Count(CaseReading reading, Func<ExampleName, Example> candidate)
+    internal void Count(CaseReading reading, Func<ExampleName, FirstCall> candidate)
     {
         var key = reading.Key;
         if (cases.TryGetValue(key, out var found))
@@ -50,7 +51,7 @@ public sealed class ObservedCases
 
     private ExampleName NextName(CaseKey key)
     {
-        var number = cases.Keys.LongCount(kept => kept.Operation.Equals(key.Operation)) + 1;
+        var number = cases.Keys.LongCount(kept => kept.Operation.InExamplesFile() == key.Operation.InExamplesFile()) + 1;
         return new ExampleName(Technique.Traffic.Text + "-" + number.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 

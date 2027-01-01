@@ -148,7 +148,7 @@ public sealed class AuditCommandTests : IDisposable
 
         Assert.True(run.ExitCode == 2, run.Described);
         Assert.StartsWith("Open API 1, ruleset payments-team v3\n", run.Output, StringComparison.Ordinal);
-        Assert.Contains("error security.authentication v1 GET /status:5: Authentication missing (API2:2023)", run.Output, StringComparison.Ordinal);
+        Assert.Contains("error security.authentication v2 GET /status:5: Authentication missing (API2:2023)", run.Output, StringComparison.Ordinal);
         var results = JsonDocument.Parse(File.ReadAllText(sarif)).RootElement.GetProperty("runs")[0].GetProperty("results").EnumerateArray().ToList();
         Assert.Equal(run.Output.Split('\n').Count(line => line.StartsWith("error ", StringComparison.Ordinal) || line.StartsWith("warning ", StringComparison.Ordinal)), results.Count);
         Assert.Contains(results, result => result.GetProperty("ruleId").GetString() == "security.authentication" && result.GetProperty("properties").GetProperty("owaspCategory").GetString() == "API2:2023");

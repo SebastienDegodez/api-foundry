@@ -207,6 +207,23 @@ public sealed class ConsumerSubscriptionsApiTest
         Assert.Equal(before, await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken));
     }
 
+    // A folder Foundry may only read is no failure of the server: the refusal says what to repair and when to ask again
+    [Fact]
+    public async Task A_subscription_in_a_team_folder_that_cannot_be_written_is_refused()
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        host.Block("checkout-team");
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, Subscriptions, "checkout-team");
+        request.Content = JsonContent.Create(new { operation = "refunds.create" });
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        await response.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "TeamFolderNotWritable");
+        Assert.NotNull(response.Headers.RetryAfter);
+    }
+
     // A4.2: nobody subscribes to an API no team owns, and the refusal leaves the subscriptions as they were
     [Theory]
     [InlineData("POST")]
@@ -256,6 +273,15 @@ public sealed class ConsumerSubscriptionsApiTest
         private readonly DirectoryInfo teamSpaces = Directory.CreateTempSubdirectory("foundry-consumer-subscriptions-teams-");
 
         public string SubscriptionsFile(string team) => Path.Combine(teamSpaces.FullName, team, ".foundry", "subscriptions.yaml");
+
+        /// <summary>A file where the <c>.foundry</c> folder of the team should be: nothing is written there.</summary>
+        public void Block(string team)
+        {
+            var folder = Path.Combine(teamSpaces.FullName, team, ".foundry");
+            Directory.CreateDirectory(folder);
+            Directory.Delete(folder, recursive: true);
+            File.WriteAllText(folder, string.Empty);
+        }
 
         public void Subscribe(string team, string entries) => Write(SubscriptionsFile(team), "subscriptions:\n" + entries);
 

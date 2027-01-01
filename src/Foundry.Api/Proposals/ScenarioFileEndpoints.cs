@@ -18,11 +18,7 @@ internal static class ScenarioFileEndpoints
     {
         proposals.MapPost("/scenarios/check", async (HttpContext context, CallerTeamSpace caller, RetrieveOwnedImportedContractUseCase imported, CheckScenarioFileUseCase check) =>
         {
-            if (await MultipartUpload.FormOf(context.Request) is not { } form)
-            {
-                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-            }
-
+            var form = await MultipartUpload.FormOf(context.Request);
             var feature = await ScenarioUploads.DocumentAsync(form.Files.GetFile("feature"), form.Field("featurePath"), context.RequestAborted);
             var teamSpace = caller.Of(context);
             var contract = await ScenarioContracts.ToReadAsync(form, imported, context.RequestAborted);

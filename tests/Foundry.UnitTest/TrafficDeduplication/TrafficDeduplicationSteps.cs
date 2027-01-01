@@ -44,9 +44,9 @@ public sealed class TrafficDeduplicationSteps
     public TrafficDeduplicationSteps()
     {
         var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
-        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates, Contributor.OfTheTeam);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates, new NoGraphQlTraffic(), Contributor.OfTheTeam);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates,
+            new TrafficCandidateSources(trafficCandidates, new NoGraphQlTraffic()),
             new DisplayNameApiExamplesWriter(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())),
             new SeededDrawSource(), Contributor.OfTheTeam);

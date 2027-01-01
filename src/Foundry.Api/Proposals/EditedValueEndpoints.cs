@@ -11,7 +11,7 @@ namespace Foundry.Api.Proposals;
 /// The example editor of the Review screen asks, at each keystroke, what the schema of the contract says of the value typed
 /// (E5.5): <c>POST /api/proposals/{id}/items/validation</c> with the item's <c>operation</c> and <c>itemName</c>, the
 /// <c>path</c> of the value and the <c>value</c> typed so far, empty when the person emptied the field. Changes nothing. A
-/// body without its item or its path is a bad request (400, no body).
+/// body without its item or its path is a <see cref="MalformedRequestException"/> that names them.
 /// </summary>
 internal static class EditedValueEndpoints
 {
@@ -19,20 +19,22 @@ internal static class EditedValueEndpoints
     {
         api.MapPost("/proposals/{id}/items/validation", async (string id, EditedValueInput? edited, HttpContext context, CallerTeamSpace caller, ValidateEditedValueUseCase validate,
             CancellationToken cancellation) =>
-            edited is { Operation: { } operation, ItemName: { } itemName, Path: { } path } && Given(operation) && Given(itemName) && Given(path)
-                ? Results.Ok(ConformanceView.Of(
-                    await validate.HandleAsync(new ValidateEditedValueQuery(new ProposalId(id), caller.Of(context),
-                        new ReviewItemKey(new OperationKey(operation), new ItemName(itemName)), new ValueEdit(path, edited.Value!)), cancellation),
-                    RequestLanguage.Of(context.Request)))
-                : Results.BadRequest());
+        {
+            MalformedRequestException.RequireGiven(("operation", edited?.Operation), ("itemName", edited?.ItemName), ("path", edited?.Path));
+            var item = new ReviewItemKey(new OperationKey(edited!.Operation!), new ItemName(edited.ItemName!));
+            var query = new ValidateEditedValueQuery(new ProposalId(id), caller.Of(context), item, new ValueEdit(edited.Path!, edited.Value!));
+            return ConformanceView.Of(await validate.HandleAsync(query, cancellation), RequestLanguage.Of(context.Request));
+        }).WithMetadata(new LongText("value", EditedValueInput.Longest));
         return api;
     }
-
-    private static bool Given(string text) => !string.IsNullOrWhiteSpace(text);
 }
 
 /// <summary>The value a person is typing as JSON (E5.5): the item, by its operation and name, the path of the value and the value typed so far.</summary>
-internal sealed record EditedValueInput(string? Operation, string? ItemName, string? Path, string? Value);
+internal sealed record EditedValueInput(string? Operation, string? ItemName, string? Path, string? Value)
+{
+    /// <summary>The most characters of a value: those of the longest body a person tries (<see cref="Foundry.Domain.Catalogue.TrialChanges"/>).</summary>
+    public const int Longest = 256 * 1024;
+}
 
 /// <summary>
 /// What the contract says of an edited value, as JSON (E5.5): whether it conforms and each broken constraint with its reason

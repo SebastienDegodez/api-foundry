@@ -34,7 +34,10 @@ internal sealed class InMemoryContracts :
         ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>([.. ImportedApis(), .. schemas.Keys.Select(GraphQlApi)]);
+
+    public ValueTask<ContractDocument?> ExampleContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(schemas.GetValueOrDefault(api) ?? ContractOf(api));
 
     /// <summary>The repository of the APIs whose importer no scenario names, bound to the teams of these scenarios.</summary>
     private static readonly RepositoryName TeamRepository = new(Forge.GitHub, "scenarios/contracts");
@@ -47,9 +50,20 @@ internal sealed class InMemoryContracts :
     private readonly Dictionary<TeamSpaceId, TeamSetup> setups = [];
     private readonly Dictionary<TeamSpaceId, List<RepositoryScope>> bindings = [];
     private readonly Dictionary<ApiIdentity, RepositoryName> importers = [];
+    private readonly OrderedDictionary<ApiIdentity, ContractDocument?> schemas = [];
+    private readonly Dictionary<ApiIdentity, IReadOnlyList<string>> labels = [];
+    private readonly Dictionary<ApiName, TeamSpaceId> assigned = [];
     private bool microcksDown;
 
     public void ImportApi(ApiIdentity api, ContractDocument document) => imported[api] = document;
+
+    /// <summary>The API is a GraphQL one: the REST readings never list it.</summary>
+    public void ImportGraphQl(ApiIdentity api, ContractDocument? schema) => schemas[api] = schema;
+
+    public void Label(ApiIdentity api, string label) => labels[api] = [label];
+
+    /// <summary>An administrator gave this API to that team, whatever its repository tells.</summary>
+    public void Assign(ApiName api, TeamSpaceId teamSpaceId) => assigned[api] = teamSpaceId;
 
     /// <summary>The document is committed at that location of its repository.</summary>
     public void Commit(ContractLocation location, ContractDocument document) => files[location] = document;
@@ -69,8 +83,10 @@ internal sealed class InMemoryContracts :
     /// <summary>The API's main artifact is imported into Microcks from this repository.</summary>
     public void ImportFrom(ApiIdentity api, RepositoryName repository) => importers[api] = repository;
 
-    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    private ImportedApi GraphQlApi(ApiIdentity api) =>
+        new(api, [importers.GetValueOrDefault(api, TeamRepository)], labels.GetValueOrDefault(api, [])) { Protocol = ImportedApiProtocol.GraphQl };
 
+    /// <summary>Its REST APIs: the double serves no Events API.</summary>
     public IReadOnlyList<ImportedApi> ImportedApis() => microcksDown
         ? throw new MicrocksUnavailableException()
         : [.. imported.Keys.Select(api => new ImportedApi(api, [importers.GetValueOrDefault(api, TeamRepository)], []))];
@@ -104,5 +120,5 @@ internal sealed class InMemoryContracts :
         (await RepositoriesOfAsync(teamSpaceId, cancellationToken)).Covers(repository);
 
     public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult<RepositoryOwners>(
-        new([.. TeamBindings, .. bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))]));
+        new RepositoryOwners([.. TeamBindings, .. bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))]).Assigning(new AssignedApis(assigned)));
 }

@@ -23,6 +23,14 @@ public sealed class FoundryContractPaceTest(FoundryHost host) : IClassFixture<Fo
     }
 
     [Fact]
+    public void The_operations_open_to_anyone_that_answer_themselves_tell_a_client_that_asks_too_often_to_wait()
+    {
+        var silent = Served().Where(one => one.Method == "GET" && one.Route.Metadata.GetMetadata<IAllowAnonymous>() is not null && Contract.AnswerOf(one.Method, one.Path, "429") is null).Select(Name);
+
+        Assert.Empty(silent);
+    }
+
+    [Fact]
     public void Each_operation_that_may_ask_to_wait_says_how_long()
     {
         var silent = Served().SelectMany(one => Waits

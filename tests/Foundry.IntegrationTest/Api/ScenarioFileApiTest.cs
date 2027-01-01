@@ -136,9 +136,9 @@ public sealed class ScenarioFileApiTest(FoundryHost host) : IClassFixture<Foundr
     [Fact]
     public async Task A_check_needs_a_multipart_form()
     {
-        var (status, _) = await Post(new FormUrlEncodedContent([new("name", "Order API")]));
+        var (status, refusal) = await Post(new FormUrlEncodedContent([new("name", "Order API")]));
 
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, status);
+        Assert.Equal((HttpStatusCode.UnsupportedMediaType, "UnsupportedMediaType"), (status, Proposals.Refusal(refusal)));
     }
 
     /// <summary>Four times the longest feature file, in bytes: the most a check reads.</summary>

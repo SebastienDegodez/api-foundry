@@ -20,7 +20,7 @@ internal sealed class TrafficDeduplication
     {
         var fields = contract.Operation(match.Operation)?.ObservedFields(call.Status()) ?? ObservedFields.None();
         var reading = fields.Read(match.Operation, call.ResponseShape(), call.Values(match));
-        cases.Count(reading, name => call.Candidate(match, name, reading.Outside()));
+        cases.Count(reading, name => new FirstCall(call.Candidate(match, name, reading.Outside()), null));
     }
 
     internal ObservedCases Cases() => cases;
