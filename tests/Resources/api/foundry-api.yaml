@@ -10867,6 +10867,7 @@ paths:
           required: true
           schema:
             type: "string"
+            maxLength: 2000
         - name: "from"
           description: "The line to start at, counted from 1; the last one when the contract is shorter"
           in: "query"
@@ -10879,6 +10880,7 @@ paths:
           in: "query"
           schema:
             type: "string"
+            maxLength: 2000
           example: "refundReason"
       security:
         - identityToken: []
