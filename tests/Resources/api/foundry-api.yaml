@@ -23673,6 +23673,7 @@ paths:
                     incomplete: 0
                     leftOut: 0
                     sameArguments: 0
+                    unread: []
                   - apiName: "Acme Reference Data API"
                     apiVersion: "1.2.0"
                     source: "git"
@@ -23684,6 +23685,7 @@ paths:
                     incomplete: 1
                     leftOut: 3
                     sameArguments: 0
+                    unread: []
                 unreached: []
                 page: {number: 1, size: 30, total: 2}
         "400":
@@ -33637,7 +33639,7 @@ components:
     ApiCandidates:
       type: "object"
       description: "How many examples the traffic of an API could give."
-      required: ["apiName", "apiVersion", "source", "owners", "common", "changeable", "candidates", "operations", "incomplete", "leftOut", "sameArguments"]
+      required: ["apiName", "apiVersion", "source", "owners", "common", "changeable", "candidates", "operations", "incomplete", "leftOut", "sameArguments", "unread"]
       properties:
         apiName:
           type: "string"
@@ -33678,6 +33680,23 @@ components:
         sameArguments:
           type: "integer"
           description: "How many calls of a GraphQL API give no example, another one having their arguments: the only one the mock would give"
+        unread:
+          type: "array"
+          description: "How many calls of a GraphQL API give no example, by reason, the most frequent first"
+          items:
+            $ref: "#/components/schemas/UnreadCallsOfReason"
+    UnreadCallsOfReason:
+      type: "object"
+      description: "How many calls were not read for one reason."
+      required: ["reason", "calls"]
+      properties:
+        reason:
+          type: "string"
+          description: "Why: the service sent no body, the query is not in the call or cannot be read, the schema does not allow it, or the answer says too little"
+          enum: ["no-request-body", "query-not-sent", "batch", "no-response-body", "unreadable-query", "subscription", "outside-schema", "unknown-type", "too-large"]
+        calls:
+          type: "integer"
+          description: "How many calls"
     ConsolidatedContract:
       type: "object"
       description: "A contract written from the traffic of a flow."

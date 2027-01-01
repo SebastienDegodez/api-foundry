@@ -1469,6 +1469,8 @@ export type CandidateApi = {
   incomplete: number;
   leftOut: number;
   sameArguments: number;
+  // The calls of a GraphQL API that give no example, by reason, the most frequent first.
+  unread: { reason: string; calls: number }[];
 };
 export type TrafficCandidates = { apis: CandidateApi[]; unreached: string[] };
 

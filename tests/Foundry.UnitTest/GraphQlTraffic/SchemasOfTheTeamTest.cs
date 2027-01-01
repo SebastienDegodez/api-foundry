@@ -45,6 +45,6 @@ public sealed class SchemasOfTheTeamTest
 
         public ValueTask<GraphQlContract?> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => new((GraphQlContract?)null);
 
-        public AskedGraphQl? Asked(SentGraphQl sent) => null;
+        public CallReading<AskedGraphQl> Asked(SentGraphQl sent) => UnreadReason.UnreadableQuery;
     }
 }

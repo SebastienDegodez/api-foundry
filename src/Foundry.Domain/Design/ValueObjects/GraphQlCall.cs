@@ -50,17 +50,27 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
     /// <summary>The type of its answer, its lists left aside.</summary>
     internal string Answered(AnswerTypes types) => types.OfField(Query.Called.Root(), Query.Called.Name())!;
 
+    /// <summary>Whether the schema allows what a client asked of it, whatever was answered.</summary>
+    internal bool Allows(SelectedField asked, AnswerTypes types) => Query.Called.Declares(asked.Field.Called.Arguments) && asked.Fits(Answered(types), types);
+
+    /// <summary>How many places of its answer a client asked for.</summary>
+    internal int Places(SelectedField asked, AnswerTypes types) => AskedPlaces.Of(Answered(types), asked.Within, types).Count();
+
     /// <summary>
-    /// Counts what a client asked and was answered in its case (E2.3, E2.16): the arguments read as the body of a request, the answer
-    /// as the body of its response, under the names of the schema. Nothing for a call that does not fit the schema.
+    /// What a client asked and was answered, as a call to count in its case (E2.3, E2.16): the arguments read as the body of a request, the
+    /// answer as the body of its response, under the names of the schema.
     /// </summary>
-    internal void Observe(SelectedField asked, AnswerTypes types, FieldAnswer answered, GraphQlCases cases)
+    internal CallReading<CountedCall> Read(SelectedField asked, AnswerTypes types, FieldAnswer answered)
     {
         var type = Answered(types);
-        if (!Query.Called.Declares(asked.Field.Called.Arguments) || AnswerReader.IsTooLarge(asked.Within, answered.Value)
-            || new AnswerReader(types).Read(type, asked.Within, answered.Value) is not { } answer)
+        if (AnswerReader.IsTooLarge(asked.Within, answered.Value))
         {
-            return;
+            return UnreadReason.TooLarge;
+        }
+
+        if (new AnswerReader(types).Read(type, asked.Within, answered.Value) is not { } answer)
+        {
+            return UnreadReason.UnknownType;
         }
 
         var sent = Query with { Asked = Query.Asked with { Selection = new SelectionWriter(types).Written(type, asked.Within, answered.Value) } };
@@ -71,10 +81,10 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
             .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(body.Json))));
         var places = AskedPlaces.Of(type, asked.Within, types);
         ValueTraces noted = Noted(reading, answer, places.Lacking(type, types), answered);
-        cases.Count(new CountedCall(
+        return new CountedCall(
             new AskedReading(reading, Told(reading, answer, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places).Answered(answered.Outcome.Errors)),
             new ToldCall(ComparedArguments.Of(Key, arguments), name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
-                new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), noted), new SentCall(sent, example => answered.Outcome.Errors?.Told(example, asked) ?? example)))));
+                new ExampleExchange(new ExampleRequest(new ExampleParameters(None), arguments), new ExampleResponse(Success, new Payload(Json, body))), noted), new SentCall(sent, example => answered.Outcome.Errors?.Told(example, asked) ?? example))));
     }
 
     /// <summary>What the call tells of its case: the arguments, and the fields it asked.</summary>

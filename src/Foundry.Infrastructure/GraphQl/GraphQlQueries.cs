@@ -22,12 +22,15 @@ internal sealed class GraphQlQueries
     private const int OfSelection = 1_000;
     private const int OfValue = 10;
 
+    private static readonly AskedSelection Nothing = new([], []);
+
     private static readonly ParserOptions Options = new() { Ignore = IgnoreOptions.All };
 
     private readonly ILookup<string, GraphQLFragmentDefinition> fragments;
     private readonly ILookup<string, GraphQLValue?> defaults;
     private readonly SentValues values;
     private int left = Unfolded;
+    private UnreadReason? unread;
 
     private GraphQlQueries(GraphQLDocument document, GraphQLOperationDefinition operation, SentValues values)
     {
@@ -36,33 +39,38 @@ internal sealed class GraphQlQueries
         this.values = values;
     }
 
-    internal static AskedGraphQl? Asked(SentGraphQl sent)
+    internal static AskedGraphQl? Asked(SentGraphQl sent) => Read(sent).Read;
+
+    /// <summary>What a query asks, or why it is not read.</summary>
+    internal static CallReading<AskedGraphQl> Read(SentGraphQl sent)
     {
         if (sent.Query.Length > Longest)
         {
-            return null;
+            return UnreadReason.TooLarge;
         }
 
         try
         {
             var document = Parser.Parse(sent.Query, Options);
-            return document.Definitions.OfType<GraphQLOperationDefinition>().Where(operation => sent.Values.Operation is not { } name || operation.Name?.StringValue == name).ToList()
-                is [{ Operation: not OperationType.Subscription } chosen]
-                ? new GraphQlQueries(document, chosen, sent.Values).Asked(chosen)
-                : null;
+            return document.Definitions.OfType<GraphQLOperationDefinition>().Where(operation => sent.Values.Operation is not { } name || operation.Name?.StringValue == name).ToList() switch
+            {
+                [{ Operation: OperationType.Subscription }] => UnreadReason.Subscription,
+                [var chosen] => new GraphQlQueries(document, chosen, sent.Values).Read(chosen),
+                _ => UnreadReason.UnreadableQuery,
+            };
         }
         catch (GraphQLParserException)
         {
-            return null;
+            return UnreadReason.UnreadableQuery;
         }
     }
 
     private bool Exceeded => left < 0;
 
-    private AskedGraphQl? Asked(GraphQLOperationDefinition operation)
+    private CallReading<AskedGraphQl> Read(GraphQLOperationDefinition operation)
     {
         var selection = Selection(operation.SelectionSet);
-        return Exceeded ? null : new AskedGraphQl(operation.Operation.ToString(), selection);
+        return Exceeded ? unread ?? UnreadReason.TooLarge : new AskedGraphQl(operation.Operation.ToString(), selection);
     }
 
     private AskedSelection Selection(GraphQLSelectionSet? set)
@@ -74,7 +82,7 @@ internal sealed class GraphQlQueries
             switch (selected)
             {
                 case GraphQLField field:
-                    fields.Add(Field(field));
+                    fields.AddRange(Field(field));
                     break;
                 case GraphQLInlineFragment fragment:
                     some.Add(new AskedFragment(fragment.TypeCondition?.Type.Name.StringValue, Selection(fragment.SelectionSet)));
@@ -88,20 +96,26 @@ internal sealed class GraphQlQueries
         return new AskedSelection([.. fields], [.. some]);
     }
 
-    private SelectedField Field(GraphQLField field)
+    /// <summary>None for an object whose every field a directive leaves out: nothing is asked of it.</summary>
+    private IEnumerable<SelectedField> Field(GraphQLField field)
     {
         var name = field.Name.StringValue;
         var arguments = (field.Arguments?.Items ?? []).Select(argument => (Name: argument.Name.StringValue, Value: Json(argument.Value))).Where(argument => argument.Value is not null);
-        return new SelectedField(
+        var within = Selection(field.SelectionSet);
+        return field.SelectionSet is not null && within == Nothing ? [] : [new SelectedField(
             new AnsweredField(field.Alias?.Name.StringValue ?? name, new CalledField(name, [.. arguments.Select(argument => new AskedArgument(argument.Name, new ExampleValue(argument.Value!)))])),
-            Selection(field.SelectionSet));
+            within)];
     }
 
     /// <summary>The fragment of that name; the query is not read when it has none.</summary>
     private AskedFragment Named(string name)
     {
         var definition = fragments[name].FirstOrDefault();
-        left = definition is null ? -1 : left;
+        if (definition is null)
+        {
+            (left, unread) = (-1, UnreadReason.UnreadableQuery);
+        }
+
         return new AskedFragment(definition?.TypeCondition.Type.Name.StringValue, Selection(definition?.SelectionSet));
     }
 

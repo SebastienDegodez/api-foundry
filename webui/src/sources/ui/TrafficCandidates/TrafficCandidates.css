@@ -16,6 +16,27 @@
     color: var(--muted);
     font-size: 0.9em;
   }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .unread {
+    flex-basis: 100%;
+    font-size: 0.9em;
+  }
+  .unread h5,
+  .unread p {
+    margin: 0.2em 0;
+    font-size: inherit;
+  }
+  .unread ul {
+    margin: 0;
+    padding-left: 1.3em;
+  }
   .filter:where(:scope) {
     display: block;
     margin: 0.3em 0 0.5em;
