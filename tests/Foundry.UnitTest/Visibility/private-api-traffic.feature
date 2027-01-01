@@ -213,3 +213,14 @@ Feature: Le trafic importé ne révèle pas une API privée
       | type    |
       | REST    |
       | GraphQL |
+
+  # Le comptage lit ses contrats à part, pour se passer de Microcks : il laisse de côté les mêmes API que les écrans.
+  @AC-01 @edge-case
+  Scenario: S21_Foundry compte les appels d'un contrat au nom d'une API privée comme ceux d'un nom que personne n'a pris
+    Given personne n'est connecté
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par affectation d'un administrateur
+    And le dépôt de orders-team porte les contrats de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    And un fichier HAR importé dans orders-team appelle « GET /scores »
+    When Foundry compte le trafic
+    Then orders-team lit 1 appel de « GET /scores » pour « Unknown API »
+    And orders-team lit 1 appel de « GET /scores » pour « Fraud Scoring API »
