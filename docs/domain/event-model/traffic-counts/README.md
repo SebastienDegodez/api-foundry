@@ -8,9 +8,11 @@ Contexts: [Test design](../design.md) (the counting, the sum, the reading), [Tra
 timeline
   title Traffic counts
   section Command
+    KeepMicrocksReading : one replica at a time, with the catalogue projection
     CountObservedTraffic : every replica, every 10 minutes and at a clean stop
     SumTrafficCounts : one replica at a time, with the catalogue projection
   section State
+    Last reading of Microcks : its APIs and their contracts
     ReplicaTrafficCounts : the counts of one replica since its start, by hour
     SummedTrafficCounts : the counts of every replica, summed per team space
   section Query
@@ -37,9 +39,25 @@ Rules:
 - For each API, the counts go to the hour the call was received in: the calls of each operation, the calls each declared body field appears in (request and response bodies), the calls of each divergence, named by its part, location, field and rule, so its class breaking or not, and the calls of each caller the reception named (`CountedCaller`: the operation and the name of the service, its client span's or its `Foundry-Caller` header's, [Traffic reception](../traffic-reception/README.md)). A call of no named caller is counted with its operation only, never under a name guessed from a host or an address. The bounds and the name filters of the comparison apply: a name read as a value is never kept.
 - A count is classified by the contract read when it is counted: a later contract never reclassifies it; a new version of an API starts its own counts.
 - The counts of an hour wholly past the team's retention leave the document at its next count.
-- An exchange nobody can compare (a contract Foundry cannot read, a repository that did not answer) is not counted; the other team spaces still are.
-- While a configured Microcks leaves its contracts or its labels unanswered, each pass still counts the calls it can bind. The others wait for the first pass Microcks answers, which counts them once for each API, in the hour they were received: the calls of a flow bound to no API, and those of a HAR file, for the APIs not read yet. They wait in the traffic the replica keeps in memory: those that left it meanwhile (retention, bound of the traffic kept, stop of the replica) are not counted. A call counted for an API is counted for good, even when the labels read later would bind its flow to another. Without a Microcks configured, no call waits.
-- A brutal stop loses at most the last 10 minutes of counts, and the calls that wait for Microcks; a clean stop loses none but the calls that wait for Microcks.
+- An exchange nobody can compare (a contract Foundry cannot read, a source that did not answer) is not counted; the other team spaces still are.
+- While Microcks does not answer, the calls are bound and compared with what Foundry read in it last: its APIs, what tells their owner, their labels and the contracts of the REST ones, as [Keep what Microcks holds](#keep-what-microcks-holds) leaves them. So a call is counted in the pass that follows it, after a restart too. Who owns an API and which APIs are deleted are read now, not then. The calls of an API Microcks holds but never gave to Foundry are not counted. The screens still say that Microcks does not answer: only the counting reads in its place.
+- A brutal stop loses at most the last 10 minutes of counts; a clean stop loses none.
+
+## Keep what Microcks holds
+
+Context: Test design. Trigger: `KeepMicrocksReading`, run first by the pass of the catalogue projection, one replica at a time, at start then every 10 minutes.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `KeepMicrocksReading` | none |
+| Reads | Microcks | every API it serves, and the contract of each REST one | |
+| State change | Last reading | the APIs, and one contract for each | `Api`, `Version`, `Protocol`, `Repositories`, `UnlinkedRepositories`, `Labels`, `ImportedAt`; the contract as Microcks gives it |
+
+Rules:
+
+- A Microcks that does not answer leaves the last reading as it is. A contract it does not give leaves the one read before, and the others are still read.
+- The contract of an API Microcks no longer holds goes. What did not change is not written again.
+- It is kept with the state of the instance, for every replica, never in memory: in `.microcks/` of the directory the replicas share, or in the table `microcks_last_reading` of the database.
 
 ## Sum the counts of every replica
 

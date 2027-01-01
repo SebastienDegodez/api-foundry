@@ -563,7 +563,7 @@ public static class CatalogueModule
             provider.GetRequiredService<IDesignGrpc>(), provider.GetRequiredService<IContractGrpc>());
 
     /// <summary>
-    /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
+    /// The pass of the projection the host runs: what Microcks holds kept first, for the traffic counted while it does not answer (FR-102), then the examples read in Microcks (FR-104, EP-001-S12), so that the
     /// examples the catalogue keeps carry the last tests of this same pass (EP-001-S13), then the catalogue, the delivered
     /// examples and the operations of each API it listed (FR-103), then the « public » view of the catalogue from the internal view kept, even when this pass failed (A5.2), then the traffic counts of every replica summed (FR-102,
     /// FR-103), then the guides and the agent cards the teams wrote beside their contracts read in their repositories, all under the projection lock: one replica at a time, a pass that finds it held is skipped, and in
@@ -589,6 +589,7 @@ public static class CatalogueModule
         var published = provider.GetRequiredService<ProjectPublicCatalogueUseCase>();
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
+        var reading = provider.GetRequiredService<KeepMicrocksReadingUseCase>();
         var guides = provider.GetRequiredService<KeepApiGuidesUseCase>();
         var cards = provider.GetRequiredService<KeepAgentCardsUseCase>();
         // The calls are counted whatever failed for the operations of one API.
@@ -597,6 +598,7 @@ public static class CatalogueModule
             async (pass, stopping) => await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping));
         var steps = StepsOf(
         [
+            async (pass, stopping) => await reading.HandleAsync(new KeepMicrocksReadingCommand(pass), stopping),
             async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
             ThenWhateverIsUncompared(
                 (pass, stopping) => project.HandleAsync(new ProjectCatalogueCommand(pass), stopping),

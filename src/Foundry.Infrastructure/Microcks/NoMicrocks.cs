@@ -17,7 +17,7 @@ internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesG
         ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException { Configured = false });
+        ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
 
     public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<ContractDocument?>(new MicrocksUnavailableException());

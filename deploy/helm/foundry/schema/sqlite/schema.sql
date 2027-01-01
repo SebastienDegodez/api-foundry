@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 47
+  version INTEGER NOT NULL DEFAULT 48
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -595,4 +595,12 @@ CREATE TABLE contract_evolutions (
   team_space TEXT NOT NULL,
   document TEXT NOT NULL,
   PRIMARY KEY (api, id)
+);
+
+-- What Foundry read last in Microcks, so that the traffic is counted while it does not answer (FR-102): one row for the list of its APIs
+-- (`apis`: what tells their owner and their labels) and one per contract, named by a print of its API, the JSON documents the file mode
+-- writes. Replaced by the next reading; the contract of an API Microcks no longer holds is deleted.
+CREATE TABLE microcks_last_reading (
+  id TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
 );

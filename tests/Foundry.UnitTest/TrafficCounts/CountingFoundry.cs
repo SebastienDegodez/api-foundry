@@ -21,7 +21,7 @@ namespace Foundry.UnitTest.TrafficCounts;
 /// Foundry as the composition root wires the traffic counts, on the clock of the scenarios: one replica started at a time,
 /// which keeps the traffic it receives in memory and, every <see cref="Pass"/> since its start, counts it
 /// (<see cref="CountObservedTrafficUseCase"/>) then forgets what expired (<see cref="ForgetExpiredTrafficUseCase"/>); the
-/// projector, which sums the counts at the start of the replica and at each pass (<see cref="SumTrafficCountsUseCase"/>);
+/// projector, which keeps what Microcks holds (<see cref="KeepMicrocksReadingUseCase"/>) and sums the counts at the start of the replica and at each pass (<see cref="SumTrafficCountsUseCase"/>);
 /// and the team space, which reads them (<see cref="ReadTrafficCountsUseCase"/>). A clean stop counts one last time; the
 /// replica that starts after it has a memory of its own, empty, and a name of its own; only the shared volume outlives it.
 /// Microcks and the bindings are the in-memory <see cref="CorrectionSources"/>, the contracts those the in-memory contract
@@ -40,28 +40,34 @@ internal sealed class CountingFoundry
     private DateTimeOffset nextPass;
     private Silence? silence;
 
-    private readonly IMicrocksContractsGateway labels;
+    private readonly IMicrocksContractsGateway microcks;
+    private readonly IMicrocksLastReadingGateway lastReading = new MicrocksLastReading(new InMemoryMicrocksDocuments());
+    private readonly ITeamContractSources countedContracts;
+    private readonly IMicrocksContractsGateway countedLabels;
 
     /// <summary>Foundry reading the in-memory Microcks, or composed with none.</summary>
     public CountingFoundry(bool withMicrocks = true)
     {
-        IMicrocksContractsGateway microcks = withMicrocks ? sources : new NoMicrocks();
-        labels = withMicrocks ? new MicrocksLabels(this) : microcks;
-        teamContracts = new TeamContractSourcesReader(
-            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
-            microcks,
-            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
-            sources,
-            sources,
-            sources);
+        microcks = withMicrocks ? sources : new NoMicrocks();
+        teamContracts = ContractsOf(microcks);
+        countedContracts = ContractsOf(new MicrocksOrLastReading(microcks, lastReading));
+        countedLabels = new MicrocksOrLastReading(withMicrocks ? new MicrocksLabels(this) : microcks, lastReading);
     }
+
+    private TeamContractSourcesReader ContractsOf(IMicrocksContractsGateway read) => new(
+        new OwnedApis(read, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+        read,
+        new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+        sources,
+        sources,
+        sources);
 
     /// <summary>The field divergence sources the counts read, over the exchanges of one replica.</summary>
     internal ITrafficDesignSources Divergences(IObservedExchanges observed) =>
         new TrafficDesignSourceReader(
-            teamContracts,
+            countedContracts,
             contractReader,
-            labels,
+            countedLabels,
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observed,
             new NoPathDecisions());
@@ -149,7 +155,6 @@ internal sealed class CountingFoundry
             Clock.Now = nextPass;
             ApplySilence();
             await Started.CountThenForget();
-            sources.AnswerAgain();
             await Project();
             nextPass += Pass;
         }
@@ -162,7 +167,6 @@ internal sealed class CountingFoundry
         await AdvanceTo(at);
         ApplySilence();
         await Started.Count();
-        sources.AnswerAgain();
         await Start(at);
     }
 
@@ -184,7 +188,15 @@ internal sealed class CountingFoundry
         }
     }
 
-    private Task Project() => new SumTrafficCountsUseCase(Volume, new TeamTrafficRetention(new TeamSpaceTrafficSettings(Settings)), Volume, Clock).HandleAsync(new SumTrafficCountsCommand(PassId.New()), TestContext.Current.CancellationToken);
+    private async Task Project()
+    {
+        ApplySilence();
+        await new KeepMicrocksReadingUseCase(microcks, lastReading).HandleAsync(new KeepMicrocksReadingCommand(PassId.New()), TestContext.Current.CancellationToken);
+        sources.AnswerAgain();
+        await Sum();
+    }
+
+    private Task Sum() => new SumTrafficCountsUseCase(Volume, new TeamTrafficRetention(new TeamSpaceTrafficSettings(Settings)), Volume, Clock).HandleAsync(new SumTrafficCountsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     /// <summary>The reads of Microcks a counting pass makes.</summary>
     internal enum MicrocksReads

@@ -24,8 +24,7 @@ public sealed class HourlyCounts
     /// <summary>The hours still kept when the oldest reception kept is that one.</summary>
     internal HourlyCounts KeptSince(DateTimeOffset oldestKept) => new(hours.Where(hour => hour.Key.KeptSince(oldestKept)).ToDictionary());
 
-    /// <summary>Whether nothing is counted.</summary>
-    public bool IsEmpty() => hours.Count == 0;
+    internal bool Any() => hours.Count != 0;
 
     /// <summary>That sum by API and the counts of each API, its hours added up.</summary>
     internal CountsByApi AddTo(CountsByApi sum) => hours.Aggregate(sum, (total, hour) => hour.Key.AddTo(total, hour.Value));
