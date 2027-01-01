@@ -102,6 +102,9 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     internal void Holds(string api, string version, string repository) =>
         imported[api] = new ImportedApi(ApiIdentity.Of(api, version), [new RepositoryName(Forge.GitHub, repository)], []) { ImportedAt = Clock.Now };
 
+    internal void HoldsRest(string api, string version, string repository, ContractDocument contract) =>
+        HoldsOf(ImportedApiProtocol.Rest, api, version, repository, contract);
+
     internal void HoldsEvents(string api, string version, string repository, ContractDocument contract) =>
         HoldsOf(ImportedApiProtocol.Events, api, version, repository, contract);
 
@@ -137,7 +140,8 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
 
     ValueTask<IReadOnlyList<ImportedApi>> IMicrocksContractsGateway.ServedApisAsync(CancellationToken cancellationToken) => new([.. imported.Values]);
 
-    ValueTask<ContractDocument?> IMicrocksContractsGateway.ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => new(new ContractDocument("openapi.yaml", $$"""
+    ValueTask<ContractDocument?> IMicrocksContractsGateway.ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        new(contracts.GetValueOrDefault(api) ?? new ContractDocument("openapi.yaml", $$"""
         openapi: 3.0.3
         info: { title: {{api.Name.Value}}, version: {{api.Version.Value}} }
         paths:
