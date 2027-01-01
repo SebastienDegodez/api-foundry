@@ -67,6 +67,22 @@ export type ProposedContractEntry = {
 
 export type ProposedContracts = { contracts: ProposedContractEntry[] };
 
+// GET /api/contract-evolutions: the changes agents propose of the contracts of the team's APIs, the most recent first (FR-204).
+export type ContractEvolution = {
+  id: string;
+  api: string;
+  version: string;
+  proposedAt: string;
+  teamSpace: string;
+  person: string;
+  agent: string;
+  reason: string;
+  // Each passage, from this line of the contract on, with the lines around it.
+  changes: { line: number; lines: CorrectionLine[] }[];
+};
+
+export type ContractEvolutions = { evolutions: ContractEvolution[] };
+
 export type ProposedField = { place: string; path: string; required: boolean; types: string[] };
 
 export type ProposedOperation = { method: string; path: string; calls: number; fields: ProposedField[] };

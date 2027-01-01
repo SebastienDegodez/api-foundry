@@ -366,6 +366,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     consumerNotices: async () => ({ notices: [] }),
     deliveredExamples: async () => ({ entries: [] }),
     proposedContracts: async () => ({ contracts: [] }),
+    contractEvolutions: async () => ({ evolutions: [] }),
     proposedContract: async id => ({ ...aProposedContract(), id }),
     acceptProposedContract: async id => ({ ...aProposedContract(), id, state: 'accepted', decidedBy: 'ines', decidedAt: '2026-12-11T14:20:00Z' }),
     rejectProposedContract: async id => ({ ...aProposedContract(), id, state: 'rejected', decidedBy: 'ines', decidedAt: '2026-12-11T14:25:00Z' }),

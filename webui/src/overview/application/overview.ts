@@ -3,6 +3,7 @@
 import type {
   ConsumerNotice,
   ContractChange,
+  ContractEvolution,
   DecisionEntry,
   DeliveredExample,
   DeliveredExamples,
@@ -225,6 +226,8 @@ export type OverviewData = {
   reading: MicrocksReading;
   // The proposed contracts of the team space (FR-107); null when the resource did not answer.
   proposed: ProposedContractEntry[] | null;
+  // The changes agents propose of the contracts of the team's APIs (FR-204); null when the resource did not answer.
+  evolutions: ContractEvolution[] | null;
   open: OpenProposals | null;
   // The notices to the consumers of the team space (FR-303); null when the resource did not answer.
   notices: ConsumerNotice[] | null;
@@ -233,12 +236,13 @@ export type OverviewData = {
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, partners, changes, delivered, proposed, open, notices] = await Promise.all([
+  const [decisions, partners, changes, delivered, proposed, evolutions, open, notices] = await Promise.all([
     api.decisions().catch(() => null),
     api.partnerDecisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.deliveredExamples().catch(() => null),
     api.proposedContracts().catch(() => null),
+    api.contractEvolutions().catch(() => null),
     api.openProposals().catch(() => null),
     api.consumerNotices().catch(() => null)
   ]);
@@ -251,6 +255,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     delivered: delivered?.entries ?? [],
     reading: microcksReading(delivered),
     proposed: proposed?.contracts ?? null,
+    evolutions: evolutions?.evolutions ?? null,
     open,
     notices: notices?.notices ?? null
   };

@@ -272,6 +272,11 @@ describe('the Review resources of the HTTP adapter', () => {
     expect([read.url, read.method]).toEqual(['http://foundry/api/proposed-contracts/a%20b%2Fc', undefined]);
   });
 
+  it('lists the changes of contracts agents propose to the team space with a GET', async () => {
+    const sent = await asked(api => api.contractEvolutions());
+    expect([sent.url, sent.method]).toEqual(['http://foundry/api/contract-evolutions', undefined]);
+  });
+
   it('accepts a proposed contract with a bodiless POST, and rejects one with its reason, if any, as JSON', async () => {
     const accepted = await asked(api => api.acceptProposedContract('c1'));
     expect(accepted).toMatchObject({ url: 'http://foundry/api/proposed-contracts/c1/accept', method: 'POST', json: undefined });

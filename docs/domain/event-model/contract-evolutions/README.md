@@ -78,7 +78,8 @@ Refusals: `NotAnInternalUser`, `NotATeamSpaceMember`, `ReaderMayNotChange`, `Age
 
 ## Read what is proposed for its APIs
 
-Trigger: a member of the owner team, a reader included, asks `GET /api/contract-evolutions`.
+Trigger: a member of the owner team, a reader included, opens the [Overview](../overview/README.md), which asks `GET /api/contract-evolutions`: its zone
+« Changes agents propose » says who asks for what and why, and unfolds the exact lines.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -90,6 +91,7 @@ Rules:
 
 - **The owner team alone.** The team space that proposes does not read it here, and no agent reads this list.
 - **In its place.** Each change shows the three lines before and after it, and the number of its first line. In a contract written on one very long line, the passage stands alone.
+- **As it is.** A character that shows nothing, or that turns the direction of reading, is written as its code: the change reads as it would be made.
 - **The API decides.** An API that changes hands takes its proposals to its new team.
 
 ## Traceability
