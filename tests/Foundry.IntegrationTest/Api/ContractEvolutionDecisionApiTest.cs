@@ -156,6 +156,19 @@ public sealed class ContractEvolutionDecisionApiTest : IDisposable
     }
 
     [Fact]
+    public async Task A_forge_that_does_not_answer_decides_nothing()
+    {
+        var id = await ProposedAsync();
+        Host.ForgeSilent = true;
+
+        var (status, refusal, _) = await AsInesAsync(HttpMethod.Post, $"{Listing}/{id}/accept");
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ForgeUnavailable", "[\"GitHub\"]"), (status, Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
+        var (_, listed, _) = await AsInesAsync(HttpMethod.Get, Listing);
+        Assert.Equal("inReview", Single(listed).GetProperty("state").GetString());
+    }
+
+    [Fact]
     public async Task What_a_team_sent_is_read_page_by_page()
     {
         await ProposedAsync();

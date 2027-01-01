@@ -4,6 +4,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -113,7 +114,7 @@ public sealed class ContractEvolutionReviewSteps
     public void AnotherApi() => TheFileChanged("acme-payments", "acme-refunds");
 
     [Given(@"^GitHub ne répond pas$")]
-    public void NoForge() => repository.Unreached = [PublishedContractSources.Git];
+    public void NoForge() => repository.Silent = true;
 
     [Given(@"^le fichier du dépôt n'est plus du YAML$")]
     public void NotYaml() => TheFileChanged("paths: {}", "paths: \"oubli");
@@ -340,7 +341,7 @@ public sealed class ContractEvolutionReviewSteps
     private async Task DecideAsync(string action, EvolutionId id, TeamSpaceId space, SignedInUser user, string reason = "")
     {
         var reviewer = new Reviewer("Inès");
-        var contracts = new RepositoryEvolvedContracts(ownership, repository, Identities());
+        var contracts = new RepositoryEvolvedContracts(ownership, repository, repository, Identities());
         refusal = await Record.ExceptionAsync(() => action == "accepte"
             ? new AcceptContractEvolutionUseCase(contracts, kept, Sources(user), new MessagesContractEvolutionWording(), forge,
                 new ContractChangeJournal(journal, clock, TraceDoubles.SilentContractChangeLog(), events)).HandleAsync(new AcceptContractEvolutionCommand(space, id, reviewer), Token)
@@ -359,7 +360,7 @@ public sealed class ContractEvolutionReviewSteps
     private static ContractShapesByKind Shapes() => ContractShapesByKind.From(new ConfigurationBuilder().Build());
 
     /// <summary>The repository of payments-team, and the catalogue, which holds what it held when the agent read it.</summary>
-    private sealed class Repository : IDesignTeamContracts, IWrittenContracts
+    private sealed class Repository : IDesignTeamContracts, ITeamSpaceContracts, IWrittenContracts
     {
         public static readonly RepositoryName Name = new(Forge.GitHub, "payments/apis");
         private string? read;
@@ -368,13 +369,16 @@ public sealed class ContractEvolutionReviewSteps
 
         public string Source { get; set; } = PublishedContractSources.Git;
 
-        public IReadOnlyList<string> Unreached { get; set; } = [];
+        public bool Silent { get; set; }
 
         public bool Declared { get; set; } = true;
 
         public ValueTask<PublishedTeamContracts> TeamContractsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new PublishedTeamContracts([.. Files.Select(file => new PublishedTeamContract(Source, file.Path, file.Text, ApiOwner.Of([teamSpaceId])))],
-                Unreached, Declared ? Name : null, AssignedApis.None));
+            ValueTask.FromResult(new PublishedTeamContracts(Silent ? [] : [.. Files.Select(file => new PublishedTeamContract(Source, file.Path, file.Text, ApiOwner.Of([teamSpaceId])))],
+                Silent ? [PublishedContractSources.Git] : [PublishedContractSources.Microcks], Declared && !Silent ? Name : null, AssignedApis.None));
+
+        public ValueTask<DeclaredContractFiles?> DeclaredFilesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<DeclaredContractFiles?>(new DeclaredContractFiles(Name, new ContractFilePattern("**/*.yaml")));
 
         public ValueTask<PublishedRepositoryContract?> ContractAtAsync(TeamSpaceId teamSpaceId, string artifact, CancellationToken cancellationToken) => throw new NotSupportedException();
 

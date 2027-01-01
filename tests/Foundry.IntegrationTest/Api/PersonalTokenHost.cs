@@ -7,8 +7,10 @@ using System.Text.Json;
 using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -50,6 +52,9 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
 
     /// <summary>What « apis/payments.yaml » holds in the repository paiements declares; no space declares a repository when it is none.</summary>
     public string? RepositoryContract { get; set; }
+
+    /// <summary>When set, the forge of that repository does not answer.</summary>
+    public bool ForgeSilent { get; set; }
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>(storage)
     {
@@ -161,6 +166,7 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
                 services.AddSingleton<IRepositoryContractsGateway>(repository);
                 services.AddSingleton<IRepositoryContractFilesGateway>(repository);
                 services.AddSingleton<ITeamRepositoriesGateway>(repository);
+                services.AddSingleton<ITeamSpaceContracts>(repository);
             }
         });
     }
@@ -180,7 +186,7 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
     }
 
     /// <summary>The repository acme/apis of paiements, which holds one contract.</summary>
-    private sealed class Repository(PersonalTokenHost host) : IRepositoryContractsGateway, IRepositoryContractFilesGateway, ITeamRepositoriesGateway
+    private sealed class Repository(PersonalTokenHost host) : IRepositoryContractsGateway, IRepositoryContractFilesGateway, ITeamRepositoriesGateway, ITeamSpaceContracts
     {
         private static readonly RepositoryName Apis = new(Foundry.Domain.SharedKernel.Forge.GitHub, "acme/apis");
 
@@ -188,7 +194,10 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
             ValueTask.FromResult(location.Path.Value == "apis/payments.yaml" ? new ContractDocument("payments.yaml", host.RepositoryContract!) : null);
 
         public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<RepositoryFiles?>(new RepositoryFiles(["apis/payments.yaml"], false));
+            ValueTask.FromResult(host.ForgeSilent ? throw new RepositoryUnavailableException(branch.Repository.Forge) : (RepositoryFiles?)new RepositoryFiles(["apis/payments.yaml"], false));
+
+        public ValueTask<DeclaredContractFiles?> DeclaredFilesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(teamSpaceId.Value == "paiements" ? new DeclaredContractFiles(Apis, new ContractFilePattern("apis/*.yaml")) : null);
 
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(teamSpaceId.Value == "paiements" ? new AllowedRepositories([Apis]) : AllowedRepositories.None());

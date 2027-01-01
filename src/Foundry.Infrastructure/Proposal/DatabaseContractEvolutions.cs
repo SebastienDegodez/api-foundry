@@ -14,6 +14,11 @@ internal sealed class DatabaseContractEvolutions(IStateDatabase database, Action
 
     private const string Select = "SELECT document FROM contract_evolutions WHERE api = @api";
 
+    private const string SelectOfTeam = "SELECT document FROM contract_evolutions WHERE team_space = @team";
+
+    // The decision replaces the very document it was made on.
+    private const string Update = "UPDATE contract_evolutions SET document = @document WHERE api = @api AND id = @id AND document = @former";
+
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
     public async Task AddAsync(ContractEvolution evolution, CancellationToken cancellationToken)
@@ -33,13 +38,31 @@ internal sealed class DatabaseContractEvolutions(IStateDatabase database, Action
         foreach (var api in apis)
         {
             var documents = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@api", api.Value)).ConfigureAwait(false);
-            evolutions.AddRange(documents.Select(document => StoredContractEvolution.Read(document, skipped)).OfType<ContractEvolution>());
+            evolutions.AddRange(Read(documents));
         }
 
         return evolutions;
     }
 
-    public Task<IReadOnlyList<ContractEvolution>> ProposedByAsync(TeamSpaceId space, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public async Task<IReadOnlyList<ContractEvolution>> ProposedByAsync(TeamSpaceId space, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(space);
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        return [.. Read(await StateCommands.TextsAsync(connection, null, SelectOfTeam, cancellationToken, ("@team", space.Value)).ConfigureAwait(false))];
+    }
 
-    public Task SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public async Task SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(evolution);
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var kept = await StateCommands.ExecuteAsync(connection, null, Update, cancellationToken, ("@document", StoredContractEvolution.TextOf(evolution)),
+            ("@api", evolution.File().Subject.Api.Name.Value), ("@id", evolution.Id.Value), ("@former", StoredContractEvolution.FormerOf(evolution))).ConfigureAwait(false);
+        if (kept == 0)
+        {
+            throw new ProposalChangedMeanwhileException();
+        }
+    }
+
+    private IEnumerable<ContractEvolution> Read(IEnumerable<string> documents) =>
+        documents.Select(document => StoredContractEvolution.Read(document, skipped)).OfType<ContractEvolution>();
 }

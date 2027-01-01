@@ -12,7 +12,22 @@ namespace Foundry.Infrastructure.Messages;
 /// </summary>
 internal sealed class MessagesContractEvolutionWording : IContractEvolutionWording
 {
-    public string Title(Language language, EvolutionSubject subject) => string.Empty;
+    public string Title(Language language, EvolutionSubject subject) =>
+        MessageBundle.For(language).Text("pr.evolution.title", subject.Api.Name.Value);
 
-    public string Body(Language language, EvolutionFile evolution, Reviewer accepted, ProposedCompatibility compatibility) => string.Empty;
+    public string Body(Language language, EvolutionFile evolution, Reviewer accepted, ProposedCompatibility compatibility)
+    {
+        var messages = MessageBundle.For(language);
+        var ((space, agent), _) = evolution.Filed;
+        return string.Join('\n',
+            messages.Text("pr.evolution.intro", Code(evolution.Subject.Api.DisplayName()), Code(agent.Person), Code(space.Value), Code(agent.Client)),
+            string.Empty,
+            Code(evolution.Subject.Rationale.Reason),
+            string.Empty,
+            MessagesContractUpdateWording.Compatibility(messages, compatibility),
+            string.Empty,
+            messages.Text("pr.evolution.outro", Code(accepted.Name)));
+    }
+
+    private static string Code(string text) => MessagesContractUpdateWording.Code(text);
 }

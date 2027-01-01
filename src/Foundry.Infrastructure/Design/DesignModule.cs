@@ -339,6 +339,13 @@ public static class DesignModule
             provider.GetRequiredService<IContractTrafficUpdates>(), provider.GetRequiredService<IContractChangeSources>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IContractChangeJournal>()));
+        // FR-204: the evolution of a contract an agent proposed, accepted by the team that owns the API.
+        services.TryAddSingleton<IContractEvolutionWording, MessagesContractEvolutionWording>();
+        services.TryAddSingleton<IContractsOfTeamSpace>(provider => new RepositoryEvolvedContracts(provider.GetRequiredService<IApisOfTeamSpace>(),
+            provider.GetRequiredService<IDesignTeamContracts>(), provider.GetRequiredService<ITeamSpaceContracts>(), provider.GetRequiredService<IContractIdentities>()));
+        services.TryAddScoped(provider => new AcceptContractEvolutionUseCase(
+            provider.GetRequiredService<IContractsOfTeamSpace>(), provider.GetRequiredService<IContractEvolutionRepository>(), provider.GetRequiredService<IContractChangeSources>(),
+            provider.GetRequiredService<IContractEvolutionWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<IContractChangeJournal>()));
     }
 
     /// <summary>The contract (E2.4) and the workflows (E3.1, §14 H9) built from traffic, previewed with the checks of E1.10.</summary>

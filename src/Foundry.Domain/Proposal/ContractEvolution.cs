@@ -29,7 +29,17 @@ public sealed class ContractEvolution(EvolutionId id, EvolutionReview review)
     public void Reject(DecidingTeam by, DecisionReason reason) => Decide(new(by, new(null, reason)));
 
     /// <summary>Refuses, with <see cref="EvolutionAlreadyDecidedException"/>, one that is no longer in review.</summary>
-    public void RequireInReview() => _ = State;
+    public void RequireInReview()
+    {
+        if (State != EvolutionState.InReview)
+        {
+            throw new EvolutionAlreadyDecidedException(review.File.Subject.Api.Name);
+        }
+    }
 
-    private void Decide(EvolutionDecision decision) => review = decision is null ? review : review with { File = review.File };
+    private void Decide(EvolutionDecision decision)
+    {
+        RequireInReview();
+        review = review with { Decision = decision };
+    }
 }
