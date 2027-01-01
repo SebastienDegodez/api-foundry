@@ -39,7 +39,7 @@ describe('« Connecter un agent »', () => {
     const { leaveTo, connectAgent, agentSignIn } = mount();
     fireEvent.change(await screen.findByRole('combobox', { name: 'Espace' }), { target: { value: 'payments-team' } });
     expect(screen.getByText(/^claude-code demande à travailler/)).toBeTruthy();
-    expect([box('Lire les API').checked, box('Proposer des exemples').checked]).toEqual([true, false]);
+    expect([box('Lire les API').checked, box('Proposer des exemples et des changements de contrat').checked]).toEqual([true, false]);
     fireEvent.click(button('Connecter avec 1 droit'));
     await waitFor(() => expect(leaveTo).toHaveBeenCalledExactlyOnceWith(PROVIDER));
     expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'payments-team', mayPropose: false });
@@ -51,7 +51,7 @@ describe('« Connecter un agent »', () => {
     fireEvent.change(await screen.findByRole('combobox', { name: 'Espace' }), { target: { value: 'payments-team' } });
     fireEvent.click(box('Lire les API'));
     expect(button('Connecter sans droit').disabled).toBe(true);
-    fireEvent.click(box('Proposer des exemples'));
+    fireEvent.click(box('Proposer des exemples et des changements de contrat'));
     expect([box('Lire les API').checked, box('Lire les API').disabled]).toEqual([true, true]);
     fireEvent.click(button('Connecter avec 2 droits'));
     await waitFor(() => expect(connectAgent).toHaveBeenCalledExactlyOnceWith({ client: 'claude-code', space: 'payments-team', mayPropose: true }));
@@ -60,7 +60,7 @@ describe('« Connecter un agent »', () => {
   it('AC-03: does not let an agent propose where the person only reads', async () => {
     mount();
     expect(await screen.findByRole('combobox', { name: 'Espace' })).toHaveProperty('value', 'loyalty');
-    expect(box('Proposer des exemples').disabled).toBe(true);
+    expect(box('Proposer des exemples et des changements de contrat').disabled).toBe(true);
     expect(screen.getByText('Vous lisez cet espace, sans le modifier : votre agent non plus.')).toBeTruthy();
   });
 
@@ -93,7 +93,7 @@ describe('« Connecter un agent »', () => {
     it('counts three rights, and gives the roles for the days chosen', async () => {
       const { connectAgent } = mount();
       await choose('payments-team');
-      fireEvent.click(box('Proposer des exemples'));
+      fireEvent.click(box('Proposer des exemples et des changements de contrat'));
       fireEvent.click(radio('Gérer les rôles de l\'espace'));
       expect(screen.queryByRole('combobox', { name: 'API' })).toBeNull();
       fireEvent.change(screen.getByRole('combobox', { name: 'Pendant' }), { target: { value: '30' } });
