@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Forges;
+using Foundry.Infrastructure.Http;
 using Foundry.Toolkit.JsonTrees;
 
 namespace Foundry.Infrastructure.AzureDevOps;
@@ -39,14 +40,21 @@ internal sealed class AzureDevOpsApi
     public Task<AzureDevOpsAnswer> GetAsync(string path, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Get, path, null, cancellation);
 
+    /// <summary>The list of the files of a repository, which Azure DevOps gives in one answer.</summary>
+    public Task<AzureDevOpsAnswer> GetListingAsync(string path, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Get, path, null, cancellation, OutsideAnswer.LongestListing);
+
     public Task<AzureDevOpsAnswer> PostAsync(string path, JsonNode body, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Post, path, body, cancellation);
 
     public Task<AzureDevOpsAnswer> PatchAsync(string path, JsonNode body, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Patch, path, body, cancellation);
 
-    /// <summary>The very bytes of a file, whole.</summary>
-    public Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, CancellationToken cancellation) => GetBytesAsync(path, long.MaxValue, cancellation);
+    /// <summary>The very bytes of a file, whole; one longer than <see cref="OutsideAnswer.Longest"/> is no answer.</summary>
+    public async Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, CancellationToken cancellation) =>
+        await GetBytesAsync(path, OutsideAnswer.Longest + 1, cancellation).ConfigureAwait(false) is { Bytes.Length: <= OutsideAnswer.Longest } read
+            ? read
+            : throw new AzureDevOpsUnreachableException("the file is longer than Foundry reads");
 
     /// <summary>The very bytes of a file (<c>Accept: application/octet-stream</c>), its first <paramref name="most"/> when it is longer, with an answer that tells how the read went and has no body.</summary>
     public async Task<(AzureDevOpsAnswer Answer, byte[] Bytes)> GetBytesAsync(string path, long most, CancellationToken cancellation)
@@ -63,12 +71,12 @@ internal sealed class AzureDevOpsApi
         }
     }
 
-    private async Task<AzureDevOpsAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellation)
+    private async Task<AzureDevOpsAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellation, int longest = OutsideAnswer.Longest)
     {
         using var request = Request(method, path, body, "application/json");
         try
         {
-            var (status, text, _) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
+            var (status, text, _) = await http.SendAsync(request, cancellation, longest).ConfigureAwait(false);
             return new AzureDevOpsAnswer(status, Body(text));
         }
         catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) && !cancellation.IsCancellationRequested)
