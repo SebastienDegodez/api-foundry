@@ -173,6 +173,19 @@ public sealed class ContractScoreApiTest : IDisposable
         Assert.Equal("understand", other.GetProperty("score").GetProperty("agents").GetProperty("families")[0].GetProperty("family").GetString());
     }
 
+    [Fact]
+    public async Task The_contract_a_client_is_generated_from_is_unavailable_while_Microcks_holds_none_readable()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        await PassAsync(replica);
+        contract = "- a list";
+
+        var (status, refusal) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/client-contract", "checkout");
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "CatalogueContractUnavailable"), (status, refusal.GetProperty("reason").GetString()));
+    }
+
     // #1007: the document an agent reads of a contract nobody imported, in the shape of the one of the catalogue
     [Fact]
     public async Task An_agent_scores_a_contract_it_corrected_and_nothing_of_it_is_kept()

@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 
@@ -20,7 +21,8 @@ internal static class TeamMemoryEndpoints
         api.MapPost("/team-memory/discard", async (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, DiscardLearnedValueUseCase discard, RetrieveTeamMemoryUseCase memory, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
-            await discard.HandleAsync(new DiscardLearnedValueCommand(teamSpace, input?.Field!, input?.Value!, Author(context)), lifetime.ApplicationStopping);
+            MalformedRequestException.RequireGiven(("field", input?.Field), ("value", input?.Value));
+            await discard.HandleAsync(new DiscardLearnedValueCommand(teamSpace, input!.Field!, input.Value!, Author(context)), lifetime.ApplicationStopping);
             return await memory.HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), context.RequestAborted);
         });
         api.MapGet("/dictionary-proposals", async (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, CancellationToken cancellation) =>
@@ -28,7 +30,8 @@ internal static class TeamMemoryEndpoints
         api.MapPost("/dictionary-proposals/discard", async (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
-            var proposed = await proposals.ProposedAsync(teamSpace, input?.Field, input?.Value, context.RequestAborted);
+            MalformedRequestException.RequireGiven(("field", input?.Field), ("value", input?.Value));
+            var proposed = await proposals.ProposedAsync(teamSpace, input!.Field, input.Value, context.RequestAborted);
             await discard.HandleAsync(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)), lifetime.ApplicationStopping);
             return await proposals.ListAsync(teamSpace, context.RequestAborted);
         });

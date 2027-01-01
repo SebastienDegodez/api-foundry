@@ -88,7 +88,8 @@ internal static class TeamFolderEndpoints
     private static async Task<DictionaryAddition> Addition(
         ListDictionaryProposalsUseCase proposals, TeamFolderCaller who, MemoryInput? input, CancellationToken cancellation)
     {
-        var proposed = await proposals.ProposedAsync(who.TeamSpace, input?.Field, input?.Value, cancellation);
+        MalformedRequestException.RequireGiven(("field", input?.Field), ("value", input?.Value));
+        var proposed = await proposals.ProposedAsync(who.TeamSpace, input!.Field, input.Value, cancellation);
         return new DictionaryAddition(proposed.Dictionary, proposed.Value);
     }
 
@@ -104,7 +105,7 @@ internal static class TeamFolderEndpoints
     private static async Task<Results<Created<TeamFolderPullRequestView>, Ok<TeamFolderChangeView>>> Open(TeamFolderOpening opening, TeamFolderCaller who, TeamFolderEdit edit,
         string? forge, string? repository, string? baseBranch)
     {
-        // The domain refuses an absent repository or branch with the text "null".
+        MalformedRequestException.RequireGiven(("repository", repository), ("base", baseBranch));
         var change = new TeamFolderChangeId(edit, RepositoryBranch.Of(Forge.Named(forge ?? GitHub), repository!, baseBranch!));
         var aborted = opening.Context.RequestAborted;
         if (DryRun.IsAsked(opening.Context))

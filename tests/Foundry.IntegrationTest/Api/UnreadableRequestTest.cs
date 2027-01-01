@@ -112,6 +112,75 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
         Assert.Contains($"\"reason\":\"{reason}\"", answer, StringComparison.Ordinal);
     }
 
+    // Two values for one field: a check may read one, and the change the other.
+    [Theory]
+    [InlineData("PUT", Visibility, """{"visibility":"internal","visibility":"public"}""", "visibility")]
+    [InlineData("PUT", Visibility, """{"visibility":"internal","Visibility":"public"}""", "Visibility")]
+    [InlineData("POST", "/api/portal/apis/acme-payments/operations/one/examples/one/try", """{"query":[{"name":"a","name":"b"}]}""", "query[0].name")]
+    public async Task A_field_given_twice_is_refused(string method, string route, string body, string field)
+    {
+        using var answer = await SendAsync(method, route, new StringContent(body, Encoding.UTF8, "application/json"));
+
+        await answer.AssertMalformedAsync(field);
+    }
+
+    [Theory]
+    [InlineData("/api/proposals", "regenerateAi", "maybe")]
+    [InlineData("/api/proposals", "regenerateAi", "true,true")]
+    [InlineData("/api/proposals/microcks", "regenerateAi", "maybe")]
+    [InlineData("/api/proposals/repository", "regenerateAi", "maybe")]
+    [InlineData("/api/workflows/traffic", "traceFallback", "maybe")]
+    [InlineData("/api/workflows/traffic/file", "traceFallback", "maybe")]
+    public async Task A_choice_of_a_form_that_is_neither_true_nor_false_is_refused(string route, string choice, string asked)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths: {}\n"), "contract", "one.yaml" },
+            { new StringContent(asked), choice },
+            { new StringContent("payments"), "name" },
+            { new StringContent("1.0"), "version" },
+            { new StringContent("github"), "forge" },
+            { new StringContent("payments/order-api"), "repository" },
+            { new StringContent("main"), "branch" },
+            { new StringContent("openapi/order-api.yaml"), "path" },
+            { new StringContent("one"), "workflow" },
+            { new StringContent("one"), "previewed" },
+        };
+
+        using var answer = await SendAsync("POST", route, form);
+
+        await answer.AssertMalformedAsync(choice);
+    }
+
+    [Theory]
+    [InlineData("repository")]
+    [InlineData("branch")]
+    [InlineData("path")]
+    public async Task A_generation_from_a_repository_names_the_part_of_the_location_left_out(string missing)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, value) in new[] { ("repository", "payments/order-api"), ("branch", "main"), ("path", "openapi.yaml") }.Where(part => part.Item1 != missing))
+        {
+            form.Add(new StringContent(value), name);
+        }
+
+        using var answer = await SendAsync("POST", "/api/proposals/repository", form);
+
+        await answer.AssertMalformedAsync(missing);
+    }
+
+    [Fact]
+    public async Task An_answer_does_not_tell_what_serves_it()
+    {
+        await using var listening = new InProduction();
+        listening.UseKestrel();
+        using var client = listening.CreateClient();
+
+        using var answer = await client.GetAsync(new Uri("/api/my-team-spaces", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Empty(answer.Headers.Server);
+    }
+
     [Fact]
     public async Task An_edited_value_without_its_item_names_what_is_missing()
     {

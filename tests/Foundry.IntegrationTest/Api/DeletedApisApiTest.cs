@@ -128,8 +128,9 @@ public sealed partial class DeletedApisApiTest : IDisposable
         await replica.DeleteAsync();
         var restored = await replica.RestoreAsync(person);
         var listed = await replica.AsAsync(person, HttpMethod.Get, DeletionsReplica.Route);
+        var unnamed = await replica.AsAsync(person, HttpMethod.Post, DeletionsReplica.Route, new { });
 
-        Assert.All([deleted, restored, listed], answer => Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (answer.Status, Proposals.Refusal(answer.Body))));
+        Assert.All([deleted, restored, listed, unnamed], answer => Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (answer.Status, Proposals.Refusal(answer.Body))));
         Assert.Contains(Api, kept);
         Assert.DoesNotContain(Api, await replica.ShownAsync());
     }

@@ -37,11 +37,13 @@ internal static class ContractEndpoints
             var kinds = ImportedApiKinds.Rest | (MalformedRequestException.Flag(events, "events") ? ImportedApiKinds.Events : ImportedApiKinds.None) | (MalformedRequestException.Flag(graphql, "graphql") ? ImportedApiKinds.GraphQl : ImportedApiKinds.None);
             return paging.Cut([.. (await list.ListAsync(kinds, context.RequestAborted)).Apis.Select(owned => ImportedApiView.Of(owned, teamSpace))]);
         });
-        // The domain refuses an absent repository, branch or path with the text "null".
         api.MapGet("/repositories/contract", async (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,
             [AsParameters] RepositoryContractUseCases use) =>
-            ContractView.Of(await use.Inspect.HandleAsync(new InspectContractQuery(await use.Retrieve.HandleAsync(new RetrieveRepositoryContractQuery(caller.Of(context),
-                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)), context.RequestAborted)), context.RequestAborted)));
+        {
+            MalformedRequestException.RequireGiven(("repository", repository), ("branch", branch), ("path", path));
+            return ContractView.Of(await use.Inspect.HandleAsync(new InspectContractQuery(await use.Retrieve.HandleAsync(new RetrieveRepositoryContractQuery(caller.Of(context),
+                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)), context.RequestAborted)), context.RequestAborted));
+        });
         api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveOwnedImportedContractUseCase retrieve, InspectContractUseCase inspect,
             CancellationToken cancellation) =>
             ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await retrieve.RetrieveAsync(ApiIdentity.Of(name, version), cancellation)), cancellation)));

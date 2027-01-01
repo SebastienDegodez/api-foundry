@@ -4922,7 +4922,7 @@ paths:
         "415":
           $ref: "#/components/responses/OtherContentType"
         "429":
-          description: "TooManyJoinRequests. TooManyRequests: this caller asked more than 600 changes in a minute; RateLimit and RateLimit-Policy come with this reason alone"
+          description: "TooManyJoinRequests. TooManyRequests: this caller asked more than 600 changes in a minute; RateLimit and RateLimit-Policy count these changes"
           headers:
             "Retry-After":
               $ref: "#/components/headers/RetryAfter"
@@ -8236,9 +8236,9 @@ paths:
       description: "The corrected contract of an audit, with its differences, why each is made, whether it stays compatible, and what was checked. Nothing is written. Its digest is what opening the pull request asks for."
       parameters:
         - name: "contract"
+          required: true
           description: "The key of the contract, as the list of the audits gives it"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -8411,7 +8411,7 @@ paths:
                 digest: "$response.body#/digest"
               description: "Open the pull request of the correction just read, and of no other"
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -8443,16 +8443,16 @@ paths:
       description: "Opens, in the name of the caller, the pull request the preview showed, onto the repository the contract was read from. Refused without the digest of that preview, when the correction changed since, and for a contract read from Microcks."
       parameters:
         - name: "contract"
+          required: true
           description: "The key of the contract, as the list of the audits gives it"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "digest"
+          required: true
           description: "The digest the preview gave, which refuses what changed since"
           in: "query"
-          required: false
           schema:
             type: "string"
             pattern: "^[0-9a-f]{64}$"
@@ -8558,9 +8558,9 @@ paths:
       description: "Each finding of the latest audit of one contract: the rule, how serious it is, and the operations or the components where it was found, with their lines."
       parameters:
         - name: "contract"
+          required: true
           description: "The key of the contract, as the list of the audits gives it"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -8801,9 +8801,9 @@ paths:
       description: "The findings of the latest audit of one contract as a SARIF file, which a pipeline can publish. Always in English."
       parameters:
         - name: "contract"
+          required: true
           description: "The key of the contract, as the list of the audits gives it"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -8925,7 +8925,7 @@ paths:
                               - fullyQualifiedName: "POST /orders"
                                 kind: "function"
         "400":
-          $ref: "#/components/responses/NoTeamSpace"
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -9030,7 +9030,7 @@ paths:
     post:
       operationId: "ContractResource_load"
       summary: "Read a contract file"
-      description: "What a REST contract sent as a file describes: its API, its version and its operations. Nothing is kept. At most 10 MB; a contract that is not REST is refused."
+      description: "What a contract sent as a file describes: its API, its version and its operations. Nothing is kept. At most 10 MB; OpenAPI, AsyncAPI and GraphQL are read, a gRPC contract is refused."
       requestBody:
         content:
           multipart/form-data:
@@ -9111,7 +9111,7 @@ paths:
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          description: "The contract cannot serve, and the reason says why: it is not a contract (ContractNotReadable), not of a kind Foundry supports (ContractNotSupported), without operation (ContractWithoutOperation), with an operation declared twice (DuplicateOperation), or a GraphQL schema that names no API (GraphQlSchemaUnnamed) or is too large (GraphQlSchemaTooLarge)"
+          description: "The contract cannot serve, and the reason says why: its text cannot be read (ContractNotReadable), it is not a contract of a kind Foundry supports (ContractNotSupported), without operation (ContractWithoutOperation), with an operation declared twice (DuplicateOperation), or a GraphQL schema that names no API (GraphQlSchemaUnnamed) or is too large (GraphQlSchemaTooLarge)"
           content:
             application/problem+json:
               schema:
@@ -10462,6 +10462,16 @@ paths:
               example: {title: "Conflict", status: 409, detail: "the contract of acme-payments is only proposed from its traffic: no client is generated before it is verified", reason: "ContractOnlyProposed", parameters: ["acme-payments"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "CatalogueContractUnavailable: Microcks holds no readable contract of the API, or does not answer"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Service Unavailable", status: 503, detail: "the contract in force cannot be read in Microcks now", reason: "CatalogueContractUnavailable", parameters: []}
       tags:
         - "client-generation"
   /api/portal/apis/{name}/channels:
@@ -15556,19 +15566,7 @@ paths:
                     places: []
                 page: {number: 1, size: 30, total: 2}
         "400":
-          description: "MalformedRequest. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
-          content:
-            application/problem+json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Problem"
-                  - type: "object"
-                    properties:
-                      reason:
-                        enum: ["MalformedRequest", TeamSpaceNotChosen, "TextTooLong", "ListTooLong"]
-                        type: "string"
-                        description: "Why the call is refused"
-              example: {title: "Bad Request", status: 400, detail: "the request gives no valid value for size", reason: "MalformedRequest", parameters: ["size"]}
+          $ref: "#/components/responses/UnreadableOrNoTeamSpace"
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
@@ -19147,9 +19145,9 @@ paths:
                     enum: ["nominal", "declared-error", "constraint-negative", "boundary-values", "equivalence-partitions", "state-transitions"]
                   description: "The techniques to use, by their names; nominal and declared-error when none is given"
                 regenerateAi:
-                  type: "string"
-                  maxLength: 2000
-                  description: "Whether the values an AI proposed before are asked again, false when it is left out"
+                  type: "boolean"
+                  default: false
+                  description: "Whether the values an AI proposed before are asked again, false when it is left out or empty"
             example:
               contract: |
                 openapi: 3.1.0
@@ -19240,7 +19238,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -19286,9 +19284,9 @@ paths:
                     enum: ["nominal", "declared-error", "constraint-negative", "boundary-values", "equivalence-partitions", "state-transitions"]
                   description: "The techniques to use, by their names; nominal and declared-error when none is given"
                 regenerateAi:
-                  type: "string"
-                  maxLength: 2000
-                  description: "Whether the values an AI proposed before are asked again, false when it is left out"
+                  type: "boolean"
+                  default: false
+                  description: "Whether the values an AI proposed before are asked again, false when it is left out or empty"
             example:
               name: "Acme Payments API"
               version: "1.0.0"
@@ -19388,7 +19386,7 @@ paths:
     delete:
       operationId: "MicrocksProposalResource_discard"
       summary: "Take back a proposal asked from an API of Microcks"
-      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      description: "Removes the proposal from the team space, however it was asked for: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
       parameters:
         - name: "id"
           description: "The identifier of the proposal, as its creation answered it"
@@ -19470,6 +19468,7 @@ paths:
           multipart/form-data:
             schema:
               type: "object"
+              required: ["repository", "branch", "path"]
               properties:
                 forge:
                   type: "string"
@@ -19496,9 +19495,9 @@ paths:
                     enum: ["nominal", "declared-error", "constraint-negative", "boundary-values", "equivalence-partitions", "state-transitions"]
                   description: "The techniques to use, by their names; nominal and declared-error when none is given"
                 regenerateAi:
-                  type: "string"
-                  maxLength: 2000
-                  description: "Whether the values an AI proposed before are asked again, false when it is left out"
+                  type: "boolean"
+                  default: false
+                  description: "Whether the values an AI proposed before are asked again, false when it is left out or empty"
             example:
               forge: "github"
               repository: "acme-payments/payments-api"
@@ -19575,7 +19574,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           $ref: "#/components/responses/RepositoryContractNotFound"
         "408":
@@ -19600,7 +19599,7 @@ paths:
     delete:
       operationId: "RepositoryProposalResource_discard"
       summary: "Take back a proposal asked from a contract of a repository"
-      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      description: "Removes the proposal from the team space, however it was asked for: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
       parameters:
         - name: "id"
           description: "The identifier of the proposal, as its creation answered it"
@@ -19793,7 +19792,12 @@ paths:
         "415":
           $ref: "#/components/responses/OtherContentType"
         "422":
-          $ref: "#/components/responses/ContentRefused"
+          description: "The contract cannot serve, and the reason says why: it cannot be read (ContractNotReadable), is not of a kind Foundry supports here (ContractNotSupported), has no operation (ContractWithoutOperation), declares one twice (DuplicateOperation), or is a GraphQL schema that does not name its API (GraphQlSchemaUnnamed) or is longer than Foundry reads (GraphQlSchemaTooLarge). The settings of the team space have no seed (SeedMissing), an examples mode Foundry does not know (ExamplesModeNotSupported), or a dictionary that cannot be read (DictionaryNotReadable). IdempotencyKeyReused: this Idempotency-Key already served for another request"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Unprocessable Entity", status: 422, detail: "the contract declares no operation", reason: "ContractWithoutOperation", parameters: []}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -19806,7 +19810,7 @@ paths:
     delete:
       operationId: "ScenarioProposalResource_discard"
       summary: "Take back a proposal asked from scenarios"
-      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      description: "Removes the proposal from the team space, however it was asked for: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
       parameters:
         - name: "id"
           description: "The identifier of the proposal, as its creation answered it"
@@ -20131,7 +20135,7 @@ paths:
     delete:
       operationId: "ProposalResource_discard"
       summary: "Take back a proposal"
-      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      description: "Removes the proposal from the team space, however it was asked for: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
       parameters:
         - name: "id"
           description: "The identifier of the proposal, as its creation answered it"
@@ -21276,7 +21280,7 @@ paths:
         "403":
           $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
-          $ref: "#/components/responses/ForgeRepositoryNotFound"
+          $ref: "#/components/responses/ProposalOrRepositoryNotFound"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -22388,23 +22392,23 @@ paths:
             type: "string"
             enum: ["github", "azure-devops"]
         - name: "repository"
+          required: true
           description: "The repository, owner/name on GitHub, organization/project/name on Azure DevOps"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "branch"
+          required: true
           description: "The branch the contract is on"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "path"
+          required: true
           description: "The path of the contract in the repository"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -22723,7 +22727,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheRepository"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
@@ -22951,7 +22955,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheRepository"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
@@ -23156,7 +23160,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheRepository"
         "404":
           description: "ObservedValueNotFound: the traffic does not propose this value. ForgeRepositoryNotFound: the team space does not reach this repository, or the forge does not"
           content:
@@ -23364,7 +23368,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheRepository"
         "404":
           $ref: "#/components/responses/ForgeRepositoryNotFound"
         "408":
@@ -23620,7 +23624,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson. RepositoryOwnedByAnotherTeam: only the team the repository belongs to changes it"
           content:
             application/problem+json:
               schema:
@@ -23629,7 +23633,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember", RepositoryOwnedByAnotherTeam, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you do not manage the settings of payments-qa-team: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you", reason: "ContextManagementMissing", parameters: ["payments-qa-team"]}
@@ -23934,7 +23938,7 @@ paths:
                 gitHubAppInstallation: null
                 manageable: true
         "400":
-          description: "RepositoryLocationInvalid: it is not the name of a repository. DeliveryChannelNotSupported: Foundry delivers by pull requests or in a zip. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
+          description: "RepositoryLocationInvalid: it is not the name of a repository. DeliveryChannelNotSupported: Foundry delivers by pull requests or in a zip. MicrocksAddressInvalid: the address of Microcks is missing, or is not one Foundry can read. ContractFilePatternInvalid: the pattern of the contract files is longer than 200 characters, has more than 8 wildcards or more than 16 alternatives, or cannot be read. MalformedRequest: what is asked is missing or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
             application/problem+json:
               schema:
@@ -24001,16 +24005,16 @@ paths:
             type: "string"
             enum: ["github", "azure-devops"]
         - name: "repository"
+          required: true
           description: "The repository, owner/name on GitHub, organization/project/name on Azure DevOps"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "files"
+          required: true
           description: "The pattern of the paths to look at, such as apis/**/*.yaml"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 200
@@ -24030,7 +24034,7 @@ paths:
                 paths: ["api/order-api.yaml", "api/shop-api.yaml"]
                 truncated: false
         "400":
-          description: "RepositoryLocationInvalid, MalformedRequest. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
+          description: "RepositoryLocationInvalid, MalformedRequest. ContractFilePatternInvalid: the pattern of the contract files is longer than 200 characters, has more than 8 wildcards or more than 16 alternatives, or cannot be read. TeamSpaceNotChosen: the caller belongs to several team spaces, or to none, and the header Foundry-Team-Space names none. TextTooLong, ListTooLong: a text or a list is longer than Foundry reads, and the parameters give its name and its limit"
           content:
             application/problem+json:
               schema:
@@ -24286,7 +24290,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "404":
           description: "TrafficCandidatesNotFound: the traffic gave no candidate for this API"
           content:
@@ -24314,7 +24318,7 @@ paths:
     delete:
       operationId: "TrafficCandidateResource_discard"
       summary: "Take back a proposal asked from the traffic"
-      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      description: "Removes the proposal from the team space, however it was asked for: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
       parameters:
         - name: "id"
           description: "The identifier of the proposal, as its creation answered it"
@@ -24359,9 +24363,9 @@ paths:
       description: "The contract Foundry deduces from a flow without one, with its checks. When it has an operation and its checks pass, it is kept as a contract proposed to the team space. Its digest is what the download asks for."
       parameters:
         - name: "flow"
+          required: true
           description: "The name of the flow of traffic"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -24455,16 +24459,16 @@ paths:
       description: "The file of the contract the preview showed, in YAML, whatever traffic arrived since. Refused when no preview of this flow proposed a contract with the digest given."
       parameters:
         - name: "flow"
+          required: true
           description: "The name of the flow of traffic"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "previewed"
+          required: true
           description: "The digest the preview gave, which refuses what changed since"
           in: "query"
-          required: false
           schema:
             type: "string"
             pattern: "^[0-9a-f]{64}$"
@@ -24751,16 +24755,16 @@ paths:
       description: "The contract of an API changed so that it allows what its traffic shows, line by line. Nothing is written. Its digest is what opening the pull request asks for."
       parameters:
         - name: "api"
+          required: true
           description: "The name of the API"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "version"
+          required: true
           description: "The version of the API"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -24837,23 +24841,23 @@ paths:
       description: "Opens, in the name of the caller, the pull request the preview showed. Refused when the update changed since that preview."
       parameters:
         - name: "api"
+          required: true
           description: "The name of the API"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "version"
+          required: true
           description: "The version of the API"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "digest"
+          required: true
           description: "The digest the preview gave, which refuses what changed since"
           in: "query"
-          required: false
           schema:
             type: "string"
             pattern: "^[0-9a-f]{64}$"
@@ -25088,23 +25092,23 @@ paths:
       description: "The Microcks test that would tell whether the implementation of an operation follows its contract. Foundry proposes it and never runs it."
       parameters:
         - name: "api"
+          required: true
           description: "The name of the API"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "version"
+          required: true
           description: "The version of the API"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
         - name: "operation"
+          required: true
           description: "The operation, by its operationId or by its verb and its path"
           in: "query"
-          required: false
           schema:
             type: "string"
             maxLength: 2000
@@ -25345,7 +25349,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Unprocessable Entity", status: 422, detail: "the HAR file carries a credential: mask the header authorization in your browser's export (Export HAR, sanitized), then import it again; nothing of it was kept", reason: "HarCarriesCredentials", parameters: ["the header authorization"]}
         "429":
-          description: "HarImportsBusy: Foundry reads other files at this moment. TooManyTokenCalls: this personal token calls too often. TooManyRequests: this caller asked more than 600 changes in a minute; RateLimit and RateLimit-Policy come with this reason alone"
+          description: "HarImportsBusy: Foundry reads other files at this moment. TooManyTokenCalls: this personal token calls too often. TooManyRequests: this caller asked more than 600 changes in a minute; RateLimit and RateLimit-Policy count these changes"
           headers:
             Retry-After:
               $ref: "#/components/headers/RetryAfter"
@@ -25796,7 +25800,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -25829,7 +25833,7 @@ paths:
     delete:
       operationId: "ArazzoExamplesResource_discard"
       summary: "Take back a proposal asked for an Arazzo workflow"
-      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      description: "Removes the proposal from the team space, however it was asked for: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
       parameters:
         - name: "id"
           description: "The identifier of the proposal, as its creation answered it"
@@ -26020,13 +26024,15 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "413":
           $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContractCannotServe"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -26131,7 +26137,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -26145,6 +26151,8 @@ paths:
           $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContractCannotServe"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -26236,7 +26244,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "409":
@@ -26250,6 +26258,8 @@ paths:
           $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContractCannotServe"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -26276,9 +26286,9 @@ paths:
                   maxLength: 2000
                   description: "The header that ties the calls of a journey together, x-correlation-id when it is left out"
                 traceFallback:
-                  type: "string"
-                  maxLength: 2000
-                  description: "Whether the identifier of the trace ties the calls that lack this header, true unless it is false"
+                  type: "boolean"
+                  default: true
+                  description: "Whether the identifier of the trace ties the calls that lack this header, true when it is left out or empty"
             example:
               contract: |
                 openapi: 3.1.0
@@ -26378,13 +26388,15 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
         "413":
           $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContractCannotServe"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -26411,9 +26423,9 @@ paths:
                   maxLength: 2000
                   description: "The header that ties the calls of a journey together, x-correlation-id when it is left out"
                 traceFallback:
-                  type: "string"
-                  maxLength: 2000
-                  description: "Whether the identifier of the trace ties the calls that lack this header, true unless it is false"
+                  type: "boolean"
+                  default: true
+                  description: "Whether the identifier of the trace ties the calls that lack this header, true when it is left out or empty"
                 workflow:
                   type: "string"
                   maxLength: 2000
@@ -26465,13 +26477,22 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          $ref: "#/components/responses/NotAllowed"
+          $ref: "#/components/responses/NotAllowedOnTheApi"
         "408":
           $ref: "#/components/responses/BodyTooSlow"
+        "409":
+          description: "ScenarioWorkflowOutdated: the workflow changed since the preview"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the workflow traffic-create-payment changed since you previewed it: nothing is downloaded, preview it again", reason: "ScenarioWorkflowOutdated", parameters: ["traffic-create-payment"]}
         "413":
           $ref: "#/components/responses/BodyTooLarge"
         "415":
           $ref: "#/components/responses/OtherContentType"
+        "422":
+          $ref: "#/components/responses/ContractCannotServe"
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -26487,6 +26508,7 @@ components:
       schema:
         type: "integer"
         minimum: 1
+        maximum: 2147483647
         default: 1
       example: 2
     PageSize:
@@ -26548,7 +26570,7 @@ components:
       type: "http"
       scheme: "bearer"
       bearerFormat: "JWT"
-      description: "An access token of the OpenID Connect provider of the company, or of a partner company, issued for Foundry. Its groups are the team spaces of the person. An instance without a provider refuses every call that needs one."
+      description: "An access token of the OpenID Connect provider of the company, or of a partner company, issued for Foundry. Its groups are the team spaces of the person. An instance without a provider refuses every call that needs one. What a person alone does on the web page (the operations that tell WebSignInRequired) takes it only on an instance that keeps no session of the page on its server, from a client the instance names as one of persons: everywhere else, use browserSession."
     browserSession:
       type: "apiKey"
       in: "cookie"
@@ -26585,6 +26607,13 @@ components:
           example: {title: "Unauthorized", status: 401, detail: "Token refused: Foundry does not know it, or you have no role left in its team space. Create one in « My tokens »", reason: "PersonalTokenRefused", parameters: []}
     NotAllowed:
       description: "The caller may not do it, and the reason says why. NotATeamSpaceMember: they are not of the team space. NotAnInternalUser: they are of a partner company. ReaderMayNotChange, or the right that is missing, by its name: an administrator of the space gives it. ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A personal token: PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister. A connected agent: AgentMayNotPropose and AgentMayNotAdminister when its person did not tick it, AgentNotAccepted for what no agent does, AgentSpaceClosed once its person left the space, AgentNotRecognised when the call does not name it. The refusal may have no content for a person of a partner company"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
+    NotAllowedOnTheRepository:
+      description: "The caller may not do it, and the reason says why. RepositoryOwnedByAnotherTeam: only the team the repository belongs to changes it. NotATeamSpaceMember: they are not of the team space. NotAnInternalUser: they are of a partner company. ReaderMayNotChange, or the right that is missing, by its name: an administrator of the space gives it. ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A personal token: PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister. A connected agent: AgentMayNotPropose and AgentMayNotAdminister when its person did not tick it, AgentNotAccepted for what no agent does, AgentSpaceClosed once its person left the space, AgentNotRecognised when the call does not name it. The refusal may have no content for a person of a partner company"
       content:
         application/problem+json:
           schema:
@@ -26716,6 +26745,13 @@ components:
           example: {title: "Not Found", status: 404, detail: "this divergence does not show in the traffic of your team space's APIs", reason: "DivergenceNotFound", parameters: []}
     ForgeRepositoryNotFound:
       description: "ForgeRepositoryNotFound: Foundry does not reach this branch of this repository, or the team space may not use it. Otherwise, what the address or the body names does not exist, and the reason says what"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Not Found", status: 404, detail: "Foundry does not reach the branch main of orders/order-api", reason: "ForgeRepositoryNotFound", parameters: ["orders/order-api", "main"]}
+    ProposalOrRepositoryNotFound:
+      description: "ProposalNotFound: the team space has no such proposal. ForgeRepositoryNotFound: Foundry does not reach this branch of this repository, or the team space may not use it. Otherwise, what the address or the body names does not exist, and the reason says what"
       content:
         application/problem+json:
           schema:
@@ -26915,7 +26951,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Forbidden", status: 403, detail: "you are a reader of paiements: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["paiements"]}
     GenerationRefused:
-      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl). IdempotencyKeyReused: this Idempotency-Key already served for another request"
+      description: "What was sent cannot be used, and the reason says why. The contract cannot be read (ContractNotReadable), is not of a kind Foundry supports (ContractNotSupported), has no operation (ContractWithoutOperation) or declares one twice (DuplicateOperation), or is a GraphQL schema that does not name its API (GraphQlSchemaUnnamed) or is longer than Foundry reads (GraphQlSchemaTooLarge). The technique does not exist (TechniqueNotSupported), or not for a GraphQL API (TechniqueNotForGraphQl) nor for events (TechniqueNotForEvents). The settings of the team space have no seed (SeedMissing), an examples mode Foundry does not know (ExamplesModeNotSupported), or a dictionary that cannot be read (DictionaryNotReadable). IdempotencyKeyReused: this Idempotency-Key already served for another request"
       content:
         application/problem+json:
           schema:
@@ -26964,7 +27000,7 @@ components:
             $ref: "#/components/schemas/Problem"
           example: {title: "Conflict", status: 409, detail: "The first request with this Idempotency-Key has no answer yet: ask again in a moment, or look at what exists before you give a new key", reason: "FirstCallRunning", parameters: []}
     NotAllowedOnTheApi:
-      description: "ApiWithoutOwner: no team owns the API, so nobody reads its detail nor decides about it. The caller may not do it, and the reason says why. NotATeamSpaceMember: they are not of the team space. NotAnInternalUser: they are of a partner company. ReaderMayNotChange, or the right that is missing, by its name: an administrator of the space gives it. ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A personal token: PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister. A connected agent: AgentMayNotPropose and AgentMayNotAdminister when its person did not tick it, AgentNotAccepted for what no agent does, AgentSpaceClosed once its person left the space, AgentNotRecognised when the call does not name it. The refusal may have no content for a person of a partner company"
+      description: "ApiWithoutOwner: no team owns the API, so nobody reads its detail nor decides about it. ApiOwnedByAnotherTeam, RepositoryOwnedByAnotherTeam: only the team it belongs to changes it. ApiOwnerUnknown: Foundry cannot tell for now which team owns it. The caller may not do it, and the reason says why. NotATeamSpaceMember: they are not of the team space. NotAnInternalUser: they are of a partner company. ReaderMayNotChange, or the right that is missing, by its name: an administrator of the space gives it. ReviewNeedsAPerson: an agent does not decide on a proposal nor opens a pull request. A personal token: PersonalTokenNotAccepted, PersonalTokensClosed, TokenMayNotGenerate, TokenMayNotPropose, TokenMayNotAdminister. A connected agent: AgentMayNotPropose and AgentMayNotAdminister when its person did not tick it, AgentNotAccepted for what no agent does, AgentSpaceClosed once its person left the space, AgentNotRecognised when the call does not name it. The refusal may have no content for a person of a partner company"
       content:
         application/problem+json:
           schema:
@@ -27070,6 +27106,13 @@ components:
                     type: string
                     description: "Why the call is refused"
           example: {title: "Bad Request", status: 400, detail: "name holds 2000 characters at most", reason: "TextTooLong", parameters: ["name", "2000"]}
+    ContractCannotServe:
+      description: "The contract cannot serve, and the reason says why: it cannot be read (ContractNotReadable), is not of a kind Foundry supports here (ContractNotSupported), has no operation (ContractWithoutOperation), declares one twice (DuplicateOperation), or is a GraphQL schema that does not name its API (GraphQlSchemaUnnamed) or is longer than Foundry reads (GraphQlSchemaTooLarge)"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example: {title: "Unprocessable Entity", status: 422, detail: "the contract declares no operation", reason: "ContractWithoutOperation", parameters: []}
   schemas:
     Paged:
       type: "object"

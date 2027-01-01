@@ -40,7 +40,7 @@ internal static class TrafficWorkflowEndpoints
     }
 
     private static CorrelationView Correlation(IFormCollection form) =>
-        new(Field(form, "header") ?? string.Empty, !string.Equals("false", Field(form, "traceFallback"), StringComparison.OrdinalIgnoreCase));
+        new(Field(form, "header") ?? string.Empty, Field(form, "traceFallback") is not { Length: > 0 } asked || MalformedRequestException.Flag(asked, "traceFallback"));
 
     private static string? Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;
 }

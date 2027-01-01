@@ -245,6 +245,8 @@ internal static class FoundryJson
     public static IServiceCollection AddFoundryJson(this IServiceCollection services) =>
         services.ConfigureHttpJsonOptions(options =>
         {
+            // A field given twice has no single value: refused, rather than read one way here and another elsewhere.
+            options.SerializerOptions.AllowDuplicateProperties = false;
             options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, FoundryJsonContext.Default);
             // An enum is written by its constant's name: ALWAYS_ON.
