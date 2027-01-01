@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Access;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -46,6 +49,7 @@ public sealed class AgentContractTextApiTest : IDisposable
     [InlineData("?from=first")]
     [InlineData("?from=0")]
     [InlineData("?from=-1")]
+    [InlineData("?from=%2B1")]
     public async Task A_line_that_is_none_is_refused(string asked)
     {
         await ConnectAsync();
@@ -66,13 +70,40 @@ public sealed class AgentContractTextApiTest : IDisposable
         Assert.Equal((HttpStatusCode.NotFound, "ApiNotInCatalogue"), (status, Proposals.Refusal(refusal)));
     }
 
-    private async Task ConnectAsync()
+    [Theory]
+    [InlineData("paiements", "paiements", HttpStatusCode.OK)]
+    [InlineData("paiements", "checkout,paiements", HttpStatusCode.OK)]
+    [InlineData("checkout", "checkout,paiements", HttpStatusCode.NotFound)]
+    public async Task An_API_private_to_a_team_is_read_by_the_agents_given_to_that_team_alone(string space, string groups, HttpStatusCode expected)
     {
-        await host.GiveAsync(SpaceRole.Contributor);
+        await ConnectAsync(space);
+        await host.HidePaymentsAsync();
+
+        var (status, read) = await AsAgentAsync("/api/portal/apis/payments-api/contract-text", groups);
+
+        Assert.True(status == expected, read.GetRawText());
+    }
+
+    [Fact]
+    public async Task The_schema_of_a_GraphQL_API_is_not_offered()
+    {
+        await ConnectAsync();
+        await host.Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(InternalCatalogue.Of(
+            [new CatalogueEntry(new ServedApi(ApiIdentity.Of("films-graph", "1.0"), ApiProtocol.GraphQl), new ApiImport(ApiOwner.Of([new TeamSpaceId("paiements")]), new ImportDate(DateTimeOffset.UnixEpoch)))],
+            DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
+
+        var (status, refusal) = await AsAgentAsync("/api/portal/apis/films-graph/contract-text");
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractTextNotOffered", "films-graph"), (status, Proposals.Refusal(refusal), refusal.GetProperty("parameters")[0].GetString()));
+    }
+
+    private async Task ConnectAsync(string space = "checkout")
+    {
+        await host.GiveAsync(SpaceRole.Contributor, space);
         await host.HoldCatalogueAsync();
         await new AgentJournal(host.Services.GetRequiredService<IAgentLines>())
             .RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(Claude, new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero)), TestContext.Current.CancellationToken);
-        var (connected, _, _) = await host.AsKarimAsync(HttpMethod.Post, "/api/my-agents/connections", new { client = "claude-code", space = "checkout" });
+        var (connected, _, _) = await host.AsKarimAsync(HttpMethod.Post, "/api/my-agents/connections", new { client = "claude-code", space });
         Assert.Equal(HttpStatusCode.NoContent, connected);
     }
 

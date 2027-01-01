@@ -10,6 +10,8 @@ Feature: L'agent de Karim lit le texte du contrat en vigueur
       | acme-payments | 2.3.0   | payments-team | REST      | openapi: 3.0.3\n# à revoir avec Paul\nreason: [A, B]  # DUPLICATE ? |
       | acme-events   | 1.0.0   | payments-team | EVENT     | asyncapi: 2.6.0\nchannel: refunds                       |
       | acme-graph    | 1.0.0   | payments-team | GRAPHQL   | type Query                                              |
+      | acme-rates    | 1.0.0   | payments-team | GRPC      | syntax = "proto3";                                      |
+      | acme-windows  | 1.0.0   | payments-team | REST      | openapi: 3.0.3\r\n# note\r\npaths: {}\r\n                  |
       | acme-ledger   | 1.0.0   | paiements     | REST      | openapi: 3.1.0                                          |
       | acme-stock    | 1.0.0   |               | REST      | openapi: 3.0.3                                          |
     And acme-orders, de payments-team, qui n'a qu'un contrat proposé
@@ -27,6 +29,7 @@ Feature: L'agent de Karim lit le texte du contrat en vigueur
       | API           | version | dernière | texte                                  |
       | acme-payments | 2.3.0   | 3        | openapi: 3.0.3\n#…\nreason: [A, B]  #… |
       | acme-events   | 1.0.0   | 2        | asyncapi: 2.6.0\nchannel: refunds      |
+      | acme-windows  | 1.0.0   | 3        | openapi: 3.0.3\r\n#…\r\npaths: {}\r     |
 
   @happy-path
   Scenario Outline: S2_L'agent va droit au passage qu'il cherche
@@ -58,10 +61,15 @@ Feature: L'agent de Karim lit le texte du contrat en vigueur
       | 1001   | 1000     | 1000     |
 
   @edge
-  Scenario: S4_Un mot absent du contrat se dit, et un mot d'un commentaire ne se trouve pas
-    When l'agent de Karim cherche « Paul » dans le contrat d'acme-payments
+  Scenario Outline: S4_Un mot absent du contrat se dit, et un mot d'un commentaire ne se trouve pas
+    When l'agent de Karim cherche « <mot> » dans le contrat d'acme-payments
     Then il apprend que le mot n'est à aucune ligne
     And il reçoit les lignes 1 à 3 sur 3
+
+    Examples:
+      | mot    | pourquoi                          |
+      | Paul   | il n'est que dans un commentaire  |
+      | REASON | le contrat l'écrit en minuscules  |
 
   @edge
   Scenario: S5_Les 50 premières lignes qui contiennent le mot sont données
@@ -80,6 +88,7 @@ Feature: L'agent de Karim lit le texte du contrat en vigueur
       | longueur | dernière | reçus |
       | 13332    | 3        | 39998 |
       | 13333    | 2        | 26667 |
+      | 20000    | 1        | 20000 |
       | 40000    | 1        | 40000 |
       | 40001    | 1        | 40000 |
 
@@ -95,6 +104,32 @@ Feature: L'agent de Karim lit le texte du contrat en vigueur
       | acme-stock       | ApiWithoutOwner              |
       | acme-orders      | ContractOnlyProposed         |
       | acme-graph       | ContractTextNotOffered       |
+      | acme-rates       | ContractTextNotOffered       |
+
+  @happy-path
+  Scenario: S7b_L'agent lit une API privée de l'équipe de sa personne
+    When l'agent de Claire, de paiements, lit le texte du contrat d'acme-ledger
+    Then il reçoit les lignes 1 à 1 sur 1
+
+  @edge
+  Scenario: S7c_Avant la première passe, le catalogue ne nomme aucune API
+    Given aucune passe n'a encore eu lieu
+    When l'agent de Karim lit le texte du contrat d'acme-payments
+    Then il lit « ApiNotInCatalogue »
+
+  @edge
+  Scenario: S6b_La réponse la plus longue est donnée en entier, sans sa ligne de trop
+    Given le contrat d'acme-payments a 2 lignes, de 19999 et 20000 caractères
+    When l'agent de Karim lit le texte du contrat d'acme-payments
+    Then il reçoit les lignes 1 à 2 sur 2
+    And le texte reçu a 40000 caractères
+
+  @edge
+  Scenario: S6c_Un contrat vide se lit comme une ligne vide
+    Given le contrat d'acme-payments est vide
+    When l'agent de Karim lit le texte du contrat d'acme-payments
+    Then il reçoit les lignes 1 à 1 sur 1
+    And le texte reçu a 0 caractères
 
   @security
   Scenario: S8_Une entreprise partenaire ne lit pas le texte du contrat

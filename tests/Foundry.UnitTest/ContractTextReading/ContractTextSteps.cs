@@ -24,6 +24,7 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
     private readonly Dictionary<ApiIdentity, string> texts = [];
     private readonly HashSet<ApiIdentity> onlyProposed = [];
     private readonly Dictionary<ApiName, VisibilityDecisions> visibilities = [];
+    private bool passed = true;
     private ContractTextViewModel? read;
     private Exception? refusal;
 
@@ -57,6 +58,15 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
     [Given(@"^le contrat d'acme-payments n'est pas du YAML$")]
     public void NotYaml() => texts[Payments] = "openapi: [3.0.3 # oubli\ntitle: 'x";
 
+    [Given(@"^aucune passe n'a encore eu lieu$")]
+    public void BeforeTheFirstPass() => passed = false;
+
+    [Given(@"^le contrat d'acme-payments est vide$")]
+    public void Empty() => texts[Payments] = "";
+
+    [Given(@"^le contrat d'acme-payments a 2 lignes, de (\d+) et (\d+) caractères$")]
+    public void OfTwoLines(int first, int second) => texts[Payments] = $"- {new string('x', first - 2)}\n- {new string('x', second - 2)}\n";
+
     [Given(@"^le contrat d'acme-payments a (\d+) lignes$")]
     public void OfThatManyLines(int lines) => Write(lines, []);
 
@@ -89,6 +99,9 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
 
     [When(@"^l'agent de Karim cherche « (.+) » dans le contrat d'acme-payments, à partir de la ligne (\d+)$")]
     public Task HeLooksForFrom(string word, int line) => ReadAsync("acme-payments", new ExcerptAsked(line, word), SignedInUser.MemberOf("checkout"));
+
+    [When(@"^l'agent de Claire, de paiements, lit le texte du contrat d'(\S+)$")]
+    public Task ClaireReads(string api) => ReadAsync(api, new ExcerptAsked(null, null), SignedInUser.MemberOf("paiements"));
 
     [When(@"^l'agent de Léa, de Lumen Bank, lit le texte du contrat d'acme-payments$")]
     public Task LeaReads() => ReadAsync("acme-payments", new ExcerptAsked(null, null), PartnerUser.Of("lumen-bank"));
@@ -127,7 +140,7 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
     public void HeIsRefused(string reason) => Assert.Equal(reason, refusal?.Message);
 
     Task<InternalCatalogue?> IKeptCatalogueGateway.ReadAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<InternalCatalogue?>(InternalCatalogue.Of(CatalogueEntries.MostRecentOf(entries), new CataloguePass(
+        Task.FromResult(!passed ? null : InternalCatalogue.Of(CatalogueEntries.MostRecentOf(entries), new CataloguePass(
             new CatalogueTimeline(Pass, VersionsInForce.Of(entries.Where(entry => entry.Proposal is null).Select(entry => entry.Api.Identity).Except(onlyProposed), onlyProposed)),
             ProposedVersions.Of(VersionComparisons.None))));
 
@@ -147,7 +160,7 @@ public sealed class ContractTextSteps : IKeptCatalogueGateway, IApiContractTexts
 
     private static int Number(string line) => int.Parse(line, CultureInfo.InvariantCulture);
 
-    private static string Written(string inTheTable) => inTheTable.Replace("\\n", "\n", StringComparison.Ordinal);
+    private static string Written(string inTheTable) => inTheTable.Replace("\\n", "\n", StringComparison.Ordinal).Replace("\\r", "\r", StringComparison.Ordinal);
 
     /// <summary>The lines as <see cref="Write"/> numbered them from this one on; those of another contract, as they are.</summary>
     private static IEnumerable<string> Numbered(string[] written, int first) =>
