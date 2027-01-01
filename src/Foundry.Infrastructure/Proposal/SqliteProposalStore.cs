@@ -66,7 +66,12 @@ internal sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsG
         ? "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES (@team, @id, @submitted, @document)"
         : "UPDATE proposals SET submitted_at = @submitted, document = @document WHERE team_space = @team AND id = @id";
 
-    public ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    public async ValueTask RemoveAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.ExecuteAsync(connection, "DELETE FROM proposals WHERE team_space = @team AND id = @id",
+            cancellationToken, ("@team", teamSpaceId.Value), ("@id", id.Value)).ConfigureAwait(false);
+    }
 
     public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {

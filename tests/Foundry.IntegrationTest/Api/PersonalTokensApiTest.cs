@@ -231,6 +231,26 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.Equal(0, host.Forge.Opened);
     }
 
+    // #1207: taking back a proposal is deciding on it, whoever asked for it.
+    [Theory]
+    [InlineData("/api/proposals")]
+    [InlineData("/api/proposals/scenarios")]
+    [InlineData("/api/proposals/repository")]
+    [InlineData("/api/proposals/microcks")]
+    [InlineData("/api/workflows/arazzo-examples")]
+    [InlineData("/api/traffic/candidates")]
+    public async Task A_token_that_proposes_takes_a_proposal_back_and_one_that_only_generates_does_not(string asked)
+    {
+        var host = await StartedAsync("file");
+
+        var (proposes, unknown, _) = await host.WithAsync(await host.CreateAsync("proposal"), HttpMethod.Delete, $"{asked}/p-1");
+        var (generates, refusal, _) = await host.WithAsync(await host.CreateAsync("generation"), HttpMethod.Delete, $"{asked}/p-1");
+
+        // The token opens the route: what is refused is a proposal nobody asked for.
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (proposes, Proposals.Refusal(unknown)));
+        Assert.Equal((HttpStatusCode.Forbidden, "TokenMayNotPropose"), (generates, Proposals.Refusal(refusal)));
+    }
+
     [Fact]
     public async Task The_other_team_spaces_of_the_person_are_closed_even_when_the_call_names_them()
     {

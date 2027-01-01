@@ -488,6 +488,7 @@ internal static class Refusals
         ProposalChangedMeanwhileException => (409, ProposalChangedMeanwhileException.Reason, []),
         ReviewItemNotFoundException => (404, ReviewItemNotFoundException.Reason, []),
         AutomaticAcceptanceNotFoundException => (409, AutomaticAcceptanceNotFoundException.Reason, []),
+        ProposalDeliveredException refusal => (409, ProposalDeliveredException.Reason, [refusal.PullRequest]),
         ProposalNotFoundException => (404, ProposalNotFoundException.Reason, []),
         NoContractToEvolveException refusal => (404, NoContractToEvolveException.Reason, [refusal.Api.Value]),
         ContractToEvolveUnreadableException refusal => (503, ContractToEvolveUnreadableException.Reason, [refusal.Api.Value]),

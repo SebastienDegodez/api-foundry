@@ -227,6 +227,7 @@ public static class ProposalModule
         services.TryAddSingleton<IProposalAccess, ProposalAccess>();
         services.TryAddSingleton<AcceptItemUseCase>();
         services.TryAddSingleton<RejectItemUseCase>();
+        services.TryAddSingleton<DiscardProposalUseCase>();
         services.TryAddSingleton<ICorrectionSources>(provider => new ProposalCorrectionSources(provider.GetRequiredService<IDecisionClock>(),
             new ExampleEditing(provider.GetRequiredService<IValueConformance>(), provider.GetRequiredService<IExampleCorrector>())));
         // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.

@@ -36,6 +36,21 @@ public sealed class InMemoryProposalStoreTests
     }
 
     [Fact]
+    public async Task ARemovedProposalLeavesItsTeamSpaceAlone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await store.SaveAsync(Submitted("proposal-1", Payments), token);
+        await store.SaveAsync(Submitted("proposal-2", Payments), token);
+        await store.SaveAsync(Submitted("proposal-1", Claims), token);
+
+        await store.RemoveAsync(new ProposalId("proposal-1"), Payments, token);
+
+        Assert.Null(await store.FindAsync(new ProposalId("proposal-1"), Payments, token));
+        Assert.Single(await store.AllInAsync(Payments, token));
+        Assert.Single(await store.AllInAsync(Claims, token));
+    }
+
+    [Fact]
     public async Task TheSameIdInAnotherTeamSpaceIsAnotherProposal()
     {
         await store.SaveAsync(Submitted("proposal-1", Payments), TestContext.Current.CancellationToken);

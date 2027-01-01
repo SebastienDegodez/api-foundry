@@ -90,6 +90,29 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
 
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (discarded, twice));
         Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (read, Proposals.Refusal(refusal)));
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+        var told = journal.GetProperty("entries").EnumerateArray().Where(entry => entry.GetProperty("decision").GetString() == "proposal_discarded").ToList();
+        Assert.Equal(2, told.Count);
+        Assert.All(told, entry => Assert.Equal("nadia", entry.GetProperty("reviewer").GetString()));
+    }
+
+    // Journaled without being removed, it would read as taken back while it is still reviewed.
+    [Fact]
+    public async Task A_proposal_is_taken_back_whole_even_when_the_caller_leaves_meanwhile()
+    {
+        var id = await Accepted();
+        using CancellationTokenSource leaves = new();
+        using var client = host.CreateClient();
+        host.Clock.WhenRead = leaves.Cancel;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.SendAsync(Proposals.Request(HttpMethod.Delete, $"/api/proposals/{id}"), leaves.Token));
+
+        for (var tries = 0; tries < 100 && (await Send(HttpMethod.Get, $"/api/proposals/{id}")).Status != HttpStatusCode.NotFound; tries++)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/proposals/{id}")).Status);
     }
 
     [Fact]
@@ -202,6 +225,8 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     /// <summary>The host, payments-team bound to payments/order-api, with the doubles of the adapters not built yet.</summary>
     public sealed class DeliveryHost : FoundryHost
     {
+        internal WatchedClock Clock { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
@@ -209,7 +234,22 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
             builder.ConfigureTestServices(services => services
                 .AddSingleton<IAsyncDeliveryChecks, Proposals.PassingFormatChecks>()
                 .AddSingleton<ITeamRepositoriesGateway, PaymentsRepositories>()
+                .AddSingleton<IDecisionClock>(Clock)
                 .AddSingleton<IPullRequestForgeGateway, OpeningForge>());
+        }
+    }
+
+    /// <summary>The clock of the decisions, which tells once when it is read: a decision is about to be written.</summary>
+    internal sealed class WatchedClock : IDecisionClock
+    {
+        public Action? WhenRead { get; set; }
+
+        public DateTimeOffset Now()
+        {
+            var told = WhenRead;
+            WhenRead = null;
+            told?.Invoke();
+            return DateTimeOffset.UtcNow;
         }
     }
 

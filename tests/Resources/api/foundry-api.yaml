@@ -5595,6 +5595,80 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/my-tokens/{id}:
+    delete:
+      operationId: "PersonalTokenResource_takeBack"
+      summary: "Revoke a token at the address it was created at"
+      description: "Revokes a personal token, for its person, whatever became of their roles, an administrator of its team space or one of the instance, signed in to the web page; traced with the name of the caller and when. Every replica refuses it from its next call on (401 PersonalTokenRevoked); a call already accepted goes to its end. A token already revoked or expired is left as it is and answered the same. 404 PersonalTokenNotFound for a token the caller may not revoke as for one nobody created; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read, and nothing is revoked."
+      parameters:
+        - name: "id"
+          description: "The identifier of the token, which is not the token"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: uuid
+      security:
+        - identityToken: []
+        - browserSession: []
+      responses:
+        "204":
+          description: "No Content"
+        "400":
+          $ref: "#/components/responses/TooLong"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired", PersonalTokensClosed, PersonalTokenNotAccepted, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Forbidden", status: 403, detail: "this is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page", reason: "WebSignInRequired", parameters: []}
+        "404":
+          description: "PersonalTokenNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokenNotFound"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Not Found", status: 404, detail: "No personal token you may revoke has this identifier", reason: "PersonalTokenNotFound", parameters: []}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        "503":
+          description: "PersonalTokensUnreadable"
+          headers:
+            "Retry-After":
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
+                        type: string
+                        description: "Why the call is refused"
+              example: {title: "Service Unavailable", status: 503, detail: "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage", reason: "PersonalTokensUnreadable", parameters: []}
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/personal-tokens/{id}:
     delete:
       operationId: "PersonalTokenResource_revoke"
@@ -19274,6 +19348,48 @@ paths:
           $ref: "#/components/responses/MicrocksUnavailable"
       tags:
         - "proposal"
+  "/api/proposals/microcks/{id}":
+    delete:
+      operationId: "MicrocksProposalResource_discard"
+      summary: "Take back a proposal asked from an API of Microcks"
+      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as its creation answered it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The proposal is taken back, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "ProposalDelivered: a pull request was opened from it, and the parameter gives its address. ProposalAlreadyApproved: it is approved without any example that leaves, and nothing tells whether its pull request was opened"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/42 was opened from this proposal: close the pull request instead", reason: "ProposalDelivered", parameters: ["https://github.com/acme-payments/payments-api/pull/42"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
   /api/proposals/open:
     get:
       operationId: "OpenProposalsResource_summary"
@@ -19444,6 +19560,48 @@ paths:
           $ref: "#/components/responses/RepositoryUnavailable"
       tags:
         - "proposal"
+  "/api/proposals/repository/{id}":
+    delete:
+      operationId: "RepositoryProposalResource_discard"
+      summary: "Take back a proposal asked from a contract of a repository"
+      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as its creation answered it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The proposal is taken back, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "ProposalDelivered: a pull request was opened from it, and the parameter gives its address. ProposalAlreadyApproved: it is approved without any example that leaves, and nothing tells whether its pull request was opened"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/42 was opened from this proposal: close the pull request instead", reason: "ProposalDelivered", parameters: ["https://github.com/acme-payments/payments-api/pull/42"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
   /api/proposals/scenarios:
     post:
       operationId: "ProposalResource_generateFromScenarios"
@@ -19606,6 +19764,48 @@ paths:
           description: "Error answered by the host"
         "503":
           $ref: "#/components/responses/MicrocksUnavailable"
+      tags:
+        - "proposal"
+  "/api/proposals/scenarios/{id}":
+    delete:
+      operationId: "ScenarioProposalResource_discard"
+      summary: "Take back a proposal asked from scenarios"
+      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as its creation answered it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The proposal is taken back, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "ProposalDelivered: a pull request was opened from it, and the parameter gives its address. ProposalAlreadyApproved: it is approved without any example that leaves, and nothing tells whether its pull request was opened"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/42 was opened from this proposal: close the pull request instead", reason: "ProposalDelivered", parameters: ["https://github.com/acme-payments/payments-api/pull/42"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/proposals/scenarios/check:
@@ -19886,6 +20086,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "no such proposal", reason: "ProposalNotFound", parameters: []}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+    delete:
+      operationId: "ProposalResource_discard"
+      summary: "Take back a proposal"
+      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as its creation answered it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The proposal is taken back, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "ProposalDelivered: a pull request was opened from it, and the parameter gives its address. ProposalAlreadyApproved: it is approved without any example that leaves, and nothing tells whether its pull request was opened"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/42 was opened from this proposal: close the pull request instead", reason: "ProposalDelivered", parameters: ["https://github.com/acme-payments/payments-api/pull/42"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -23806,6 +24047,48 @@ paths:
           description: "Error answered by the host"
       tags:
         - "traffic"
+  "/api/traffic/candidates/{id}":
+    delete:
+      operationId: "TrafficCandidateResource_discard"
+      summary: "Take back a proposal asked from the traffic"
+      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as its creation answered it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The proposal is taken back, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "ProposalDelivered: a pull request was opened from it, and the parameter gives its address. ProposalAlreadyApproved: it is approved without any example that leaves, and nothing tells whether its pull request was opened"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/42 was opened from this proposal: close the pull request instead", reason: "ProposalDelivered", parameters: ["https://github.com/acme-payments/payments-api/pull/42"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "traffic"
   /api/traffic/contracts:
     get:
       operationId: "TrafficContractResource_preview"
@@ -25238,6 +25521,48 @@ paths:
                         type: string
                         description: "Why the call is refused"
               example: {title: "Unprocessable Entity", status: 422, detail: "broken.arazzo.yaml is not an Arazzo document Foundry can read: the YAML cannot be parsed", reason: "ArazzoNotReadable", parameters: ["broken.arazzo.yaml", "the YAML cannot be parsed"]}
+        "429":
+          $ref: "#/components/responses/TooManyChanges"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "design"
+  "/api/workflows/arazzo-examples/{id}":
+    delete:
+      operationId: "ArazzoExamplesResource_discard"
+      summary: "Take back a proposal asked for an Arazzo workflow"
+      description: "Removes the proposal from the team space: nobody reviews nor delivers it any more, and the decision journal tells who took it back. Asked again, it is answered the same and nothing more is done; only a proposal without any example leaves no trace, and is then not found. Once a pull request was opened from it, 409 ProposalDelivered: the pull request is what to close. Only who may change the API takes it back, a person or their personal token that may propose, never an agent."
+      parameters:
+        - name: "id"
+          description: "The identifier of the proposal, as its creation answered it"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            maxLength: 2000
+        - $ref: "#/components/parameters/TeamSpace"
+      security:
+        - identityToken: []
+        - browserSession: []
+        - personalToken: []
+      responses:
+        "204":
+          description: "The proposal is taken back, now or before"
+        "400":
+          $ref: "#/components/responses/NoTeamSpace"
+        "401":
+          $ref: "#/components/responses/NotSignedIn"
+        "403":
+          $ref: "#/components/responses/NotAllowedOnTheApi"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: "ProposalDelivered: a pull request was opened from it, and the parameter gives its address. ProposalAlreadyApproved: it is approved without any example that leaves, and nothing tells whether its pull request was opened"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example: {title: "Conflict", status: 409, detail: "the pull request https://github.com/acme-payments/payments-api/pull/42 was opened from this proposal: close the pull request instead", reason: "ProposalDelivered", parameters: ["https://github.com/acme-payments/payments-api/pull/42"]}
         "429":
           $ref: "#/components/responses/TooManyChanges"
         default:
@@ -33088,7 +33413,7 @@ components:
         decision:
           type: "string"
           description: "What was decided"
-          enum: ["accepted", "rejected", "corrected", "automatically_accepted", "acceptance_cancelled", "automatically_merged", "automatic_merge_stopped", "pull_request_opened"]
+          enum: ["accepted", "rejected", "corrected", "automatically_accepted", "acceptance_cancelled", "automatically_merged", "automatic_merge_stopped", "pull_request_opened", "proposal_discarded"]
         reason:
           type: "string"
           maxLength: 20000000
