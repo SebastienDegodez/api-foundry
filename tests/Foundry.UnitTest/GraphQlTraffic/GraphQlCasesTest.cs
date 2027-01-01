@@ -42,6 +42,39 @@ public sealed class GraphQlCasesTest
         Assert.Equal(fields, string.Join(", ", NotAsked(Assert.Single(cases.Stream())).Select(path => path["response.body.data.claims.".Length..])));
     }
 
+    /// <summary>The fields count by their place in the answer: those of a fragment on one type of several, those of a field asked twice, not one asked with arguments.</summary>
+    [Theory]
+    [InlineData("{ claim { number amount } }", """{ claim { owner { __typename ... on Person { name birthYear } } } }""", """{"claim":{"owner":{"__typename":"Person","name":"A","birthYear":1980}}}""", true)]
+    [InlineData("{ claim { number amount } }", "{ claim { status amount photo(size: 1) } }", """{"claim":{"status":"DECIDED","amount":1,"photo":"owner"}}""", false)]
+    public async Task The_call_that_asks_for_the_most_places_gives_the_example(string first, string second, string data, bool isSecond)
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content, (first, """{"claim":{"number":"1","amount":1}}"""), (second, data));
+
+        Assert.Equal(isSecond, Assert.Single(cases.Stream()).First.Response().Payload!.Body!.Json.Contains("owner", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task What_two_fragments_ask_of_a_field_counts_together()
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content,
+            ("""{ search { __typename ... on Claim { number } } }""", """{"search":[{"__typename":"Claim","number":"1"}]}"""),
+            ("""{ search { __typename ... on Claim { policy { number } } ... on Claim { policy { holder } } } }""", """{"search":[{"__typename":"Claim","policy":{"number":"P","holder":"A"}}]}"""));
+
+        Assert.Contains("holder", Assert.Single(cases.Stream()).First.Response().Payload!.Body!.Json, StringComparison.Ordinal);
+    }
+
+    /// <summary>The server leaves out the status one call asks: as empty as the first call of the other case, it differs from what the second one told of it.</summary>
+    [Fact]
+    public async Task Two_cases_whose_first_calls_gave_the_same_stay_apart()
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content,
+            ("""{ claim(number: \"1\") { number policy { number holder } } }""", """{"claim":{"number":"1","policy":null}}"""),
+            ("""{ claim(number: \"2\") { status owner { __typename name } } }""", """{"claim":{"status":"DECIDED","owner":null}}"""),
+            ("""{ claim(number: \"3\") { number status } }""", """{"claim":{"number":"3"}}"""));
+
+        Assert.Equal([2, 1], cases.Stream().Select(found => found.Calls().Value));
+    }
+
     /// <summary>What is asked within a scalar, or within a field the schema does not have, is only seen in a value, which these answers do not give.</summary>
     [Theory]
     [InlineData("{ claim { status { x } } }", """{"claim":null}""")]

@@ -70,7 +70,7 @@ public sealed record GraphQlCall(GraphQlQuery Query, OperationSpecification Exch
             .Asking(field => !field.IsInResponse() || answer.Holds(AnswerPlaceKind.Missing, field.Path()))
             .Read(Key, new ResponseShape(Success, Json), new ObservedValues(new ObservedParameters(None), new ObservedBodies(ObservedDocument.Of(arguments.Json), ObservedDocument.Of(body.Json))));
         var places = AskedPlaces.Of(type, asked.Within, types);
-        ValueTraces noted = Noted(reading, answer, Query.Asked.Named ? [] : places.Lacking(type, types));
+        ValueTraces noted = Noted(reading, answer, places.Lacking(type, types));
         cases.Count(new CountedCall(
             new AskedReading(reading, Told(reading, answer, Query.Asked.Named ? AskedPlaces.Only(Query.Called.Name()) : places)),
             new ToldCall(new ComparedArguments(Key.InExamplesFile(), GraphQlAnswering.Compared(arguments.Json)), name => new FirstCall(new Example(new ExampleKey(Key, name), ExampleLabel.Of(Technique.Traffic),
