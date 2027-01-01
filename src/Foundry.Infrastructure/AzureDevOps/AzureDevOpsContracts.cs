@@ -45,7 +45,7 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
         try
         {
             return AzureDevOpsRepository.Of(branch.Repository) is { } repository
-                ? FilesOf(await api.GetAsync(ListingPath(repository, branch), cancellationToken).ConfigureAwait(false))
+                ? FilesOf(await api.GetListingAsync(ListingPath(repository, branch), cancellationToken).ConfigureAwait(false))
                 : null;
         }
         catch (AzureDevOpsUnreachableException unreachable)

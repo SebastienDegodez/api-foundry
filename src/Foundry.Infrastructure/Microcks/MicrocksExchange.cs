@@ -7,13 +7,17 @@ namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
 /// One exchange with Microcks or with the identity provider of its realm, body included, bounded by the timeout, within which a read that
-/// meets a passing failure is asked once more (<see cref="ReadRetry"/>). No answer within the timeout or an error status is
+/// meets a passing failure is asked once more (<see cref="ReadRetry"/>). No answer within the timeout, one longer than <see cref="OutsideAnswer.Longest"/> or an error status is
 /// <see cref="MicrocksUnavailableException"/>; a status that refuses the person who asks is <see cref="MicrocksAccessRefusedException"/>.
 /// </summary>
 internal static class MicrocksExchange
 {
     /// <summary>Redirects are not followed: a 3xx answer is an error status.</summary>
-    private static readonly HttpClient Client = new(new ReadRetry(new SocketsHttpHandler { AllowAutoRedirect = false }, TimeProvider.System)) { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly HttpClient Client = new(new ReadRetry(new SocketsHttpHandler { AllowAutoRedirect = false }, TimeProvider.System))
+    {
+        Timeout = Timeout.InfiniteTimeSpan,
+        MaxResponseContentBufferSize = OutsideAnswer.Longest,
+    };
 
     /// <summary>
     /// Sends the request: the caller's token cancels the exchange, the timeout still bounds it. None when <paramref name="isAbsent"/> says so
