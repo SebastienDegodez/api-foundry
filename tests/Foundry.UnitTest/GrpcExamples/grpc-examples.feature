@@ -43,7 +43,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When Inès génère les exemples du fichier
     Then aucun exemple n'est produit pour « WatchRefunds »
     And le rapport donne la raison « stream-not-generated » pour « WatchRefunds »
-    And il n'en accuse aucun champ de « WatchRefunds »
+    And la raison « stream-not-generated » n'accuse aucun champ de « WatchRefunds »
     And il range ce manque sous la technique « nominal »
 
   @AC-01 @edge-case
@@ -420,7 +420,7 @@ Feature: Générer les exemples d'un service gRPC depuis son fichier .proto
     When Inès génère les exemples du fichier
     Then aucun exemple n'est produit pour « Pay »
     And le rapport donne la raison « answer-read-by-microcks » pour « Pay »
-    And il n'en accuse aucun champ de « Pay »
+    And la raison « answer-read-by-microcks » n'accuse aucun champ de « Pay »
     And il dit la technique de chaque exemple écarté de « Pay » : « nominal, equivalence-partitions »
     And « CreateRefund » garde ses 3 exemples
 
