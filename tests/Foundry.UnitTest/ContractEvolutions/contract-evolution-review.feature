@@ -181,6 +181,7 @@ Feature: L'équipe propriétaire accepte ou rejette le changement de contrat qu'
       | le fichier du dépôt est celui d'une autre API               | ContractFileNotFound       |
       | GitHub ne répond pas                                        | ForgeUnavailable           |
       | le fichier du dépôt n'est plus du YAML                      | ContractFileNotFound       |
+      | les réglages de payments-team ne permettent pas ce dépôt      | ForgeRepositoryNotFound    |
       | le contrat changé ne passe pas les vérifications            | DeliveryBlocked            |
 
   @security

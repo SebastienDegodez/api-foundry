@@ -31,7 +31,7 @@ public sealed class AcceptContractEvolutionUseCase(
         var evolution = EvolutionsToDecide.Of(await evolutions.AboutAsync(await content.OwnedByAsync(space, cancellationToken), cancellationToken), id, space, sources.User());
         var prepared = await PreparedAsync(command, evolution.File(), cancellationToken);
         var candidate = prepared.Candidate();
-        var delivery = CorrectionPullRequests.Delivery(prepared, candidate, await sources.CheckAsync(candidate, cancellationToken));
+        var delivery = CorrectionPullRequests.Delivery(prepared, candidate, await sources.CheckAsync(candidate, cancellationToken)).For(id);
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
         var opened = await OpenedAsync(delivery, budget.Token);
         var now = journal.Now();

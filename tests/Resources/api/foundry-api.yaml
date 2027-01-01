@@ -21345,7 +21345,7 @@ paths:
         "401":
           $ref: "#/components/responses/NotSignedIn"
         "403":
-          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson"
+          description: "ReaderMayNotChange, NotATeamSpaceMember, ReviewNeedsAPerson. ForgePermissionMissing: Foundry may not write in the repository of the contract"
           content:
             application/problem+json:
               schema:
@@ -21354,7 +21354,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: [ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
+                        enum: [ForgePermissionMissing, ReaderMayNotChange, NotATeamSpaceMember, PersonalTokensClosed, PersonalTokenNotAccepted, ReviewNeedsAPerson, AgentNotAccepted, AgentSpaceClosed, AgentNotRecognised]
                         type: string
                         description: "Why the call is refused"
               example: {title: "Forbidden", status: 403, detail: "you are a reader of payments-team: the right « API: Modify » is missing, an administrator can give it to you", reason: "ReaderMayNotChange", parameters: ["payments-team"]}
@@ -21366,7 +21366,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
               example: {title: "Not Found", status: 404, detail: "Foundry does not reach the branch main of acme-payments/payments-api-contracts", reason: "ForgeRepositoryNotFound", parameters: ["acme-payments/payments-api-contracts", "main"]}
         "409":
-          description: "EvolutionOutdated: a passage is no longer once in the file. EvolutionAlreadyDecided: a decision is final. ContractFileNotFound: the repository of the team holds no readable contract of the API. ProposalChangedMeanwhile: another person decided at the same time. PullRequestBranchExists, ForgeRulesRefused, PullRequestRefused: the repository did not take the pull request. DeliveryBlocked: a check of the pull request fails, a secret in the reason for instance"
+          description: "EvolutionOutdated: a passage is no longer once in the file. EvolutionAlreadyDecided: a decision is final. ContractFileNotFound: the repository of the team holds no readable contract of the API. ProposalChangedMeanwhile: another person decided at the same time. TeamFolderOutdated: the file changed while the pull request was opened, accept again. PullRequestBranchExists, ForgeRulesRefused, PullRequestRefused: the repository did not take the pull request. DeliveryBlocked: a check of the pull request fails, a secret in the reason for instance"
           content:
             application/problem+json:
               schema:

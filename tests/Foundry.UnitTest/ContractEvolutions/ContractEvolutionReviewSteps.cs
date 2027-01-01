@@ -45,6 +45,7 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
     private readonly PublishedEvents events = new();
     private readonly FixedDecisionClock clock = new();
     private readonly List<EvolutionId> proposed = [];
+    private RepositoryName allowed = Repository.Name;
     private Exception? refusal;
 
     private readonly CancellationTokenSource page = new();
@@ -119,6 +120,9 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
 
     [Given(@"^le fichier du dépôt n'est plus du YAML$")]
     public void NotYaml() => TheFileChanged("paths: {}", "paths: \"oubli");
+
+    [Given(@"^les réglages de payments-team ne permettent pas ce dépôt$")]
+    public void NotAllowed() => allowed = new(Forge.GitHub, "payments/web");
 
     [Given(@"^le contrat changé ne passe pas les vérifications$")]
     public void AFailedCheck() => checks.Finds(DeliveryCheck.OpenapiValid, new CheckFinding(default, "apis/payments.yaml", "refusé"));
@@ -378,7 +382,7 @@ public sealed class ContractEvolutionReviewSteps : IDisposable
 
     private ContractChangeSources Sources(SignedInUser user)
     {
-        var settings = AdminBindings.Settings(_ => new AllowedRepositories([Repository.Name]));
+        var settings = AdminBindings.Settings(_ => new AllowedRepositories([allowed]));
         var bindings = AdminBindings.SameAs(settings);
         return new(new GovernedCompatibility(new ContractCompatibilities(Shapes())), new RepositoryReads(new TeamRepositoryReads(settings, bindings)), new EnglishLanguages(), checks, user);
     }

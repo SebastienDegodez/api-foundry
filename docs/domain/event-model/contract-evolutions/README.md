@@ -134,9 +134,10 @@ Rules:
 - **As it is.** The reviewer does not rewrite the change: what they want otherwise, they write in the pull request.
 - **Checked like any delivery.** A secret, in the change or in its reason, or a contract that is not valid, blocks the pull request. Its text says who asks, why, who accepted, and
   whether the change breaks a consumer.
+- **A pull request of its own.** Two agents that ask for the same change have one each, which names the right team.
 - **Decided once.** An acceptance Foundry could not keep is made again without a second pull request.
 
-Refusals: `NotATeamSpaceMember`, `ReaderMayNotChange`, `ReviewNeedsAPerson` (403), `EvolutionReservedToOwnerTeam`, `ForgeRepositoryNotFound` (404), `EvolutionAlreadyDecided`, `EvolutionOutdated`, `ContractFileNotFound`, `PullRequestBranchExists`, `DeliveryBlocked` (409), `ForgeUnavailable` (503). A change that does not exist answers like one of another team.
+Refusals: `NotATeamSpaceMember`, `ReaderMayNotChange`, `ReviewNeedsAPerson`, `ForgePermissionMissing` (403), `EvolutionReservedToOwnerTeam`, `ForgeRepositoryNotFound` (404), `EvolutionAlreadyDecided`, `EvolutionOutdated`, `ContractFileNotFound`, `TeamFolderOutdated`, `PullRequestBranchExists`, `DeliveryBlocked` (409), `ForgeUnavailable` (503). A change that does not exist answers like one of another team.
 
 ## Reject a change
 
