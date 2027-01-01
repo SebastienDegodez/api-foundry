@@ -121,6 +121,10 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
         contracts[ApiIdentity.Of(api, version)] = contract;
     }
 
+    /// <summary>The labels of the Microcks metadata of this API it holds.</summary>
+    internal void Labels(string api, params string[] labels) =>
+        imported[api] = new ImportedApi(imported[api].Api, imported[api].Repositories, labels) { ImportedAt = imported[api].ImportedAt, Protocol = imported[api].Protocol };
+
     internal void Loses(string api) => imported.Remove(api);
 
     internal async Task ReadsMicrocksAsync(int times)
@@ -152,7 +156,7 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
     Task<PartnerCompanies> IPartnerCompaniesGateway.ReadAsync(CancellationToken cancellationToken) => new PartnersOf([.. Companies.Values]).ReadAsync(cancellationToken);
 
     ValueTask<MicrocksService?> IMicrocksServicesGateway.ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        new(new MicrocksService(api.Name.Value, new Uri("https://microcks.example/#/tests/create")));
+        new(imported.ContainsKey(api.Name.Value) ? new MicrocksService(api.Name.Value, new Uri("https://microcks.example/#/tests/create")) : null);
 
     Task<ForgeRepository?> IPipelineRepositories.FindAsync(RepositoryName repository, CancellationToken cancellationToken)
     {

@@ -40,6 +40,8 @@ public sealed class PrivateApiTrafficSteps : IDisposable
     private SignedInUser person = SignedInUser.MemberOf();
     private IReadOnlyList<(string Api, string Told)> listed = [];
     private ProposedExamples? proposed;
+    private MicrocksTestProposalViewModel? test;
+    private (ApiIdentity Api, string Type, string Label) labelled;
     private PathPatternListViewModel? patterns;
 
     private CatalogueOfTheModules Host => host!;
@@ -88,20 +90,28 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         await Host.ReadsMicrocksAsync(1);
         if (assigned)
         {
-            using var scope = Host.Provider.CreateScope();
-            await new AssignApiUseCase(Host.Port<IAssignmentJournalGateway>(), Host.Port<IAssignmentSources>(), Host.Clock, SignedInUser.Administrator(),
-                    scope.ServiceProvider.GetRequiredService<IDomainEventPublisher>())
-                .HandleAsync(new AssignApiCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), api, "payments-team", new PartnersRead([]), "Nadia"), Token);
+            await AssignToPaymentsAsync(api);
         }
 
         if (visibility == "privée")
         {
-            await new ChooseApiVisibilityUseCase(Host.Port<IKeptCatalogueGateway>(), Host.Port<IApiVisibilityJournalGateway>(), Host.Clock, SignedInUser.ManagerOf("payments-team"))
-                .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, "Inès"), Token);
+            await MakePrivateAsync(api);
         }
 
         await Host.ReadsMicrocksAsync(1);
     }
+
+    private async Task AssignToPaymentsAsync(string api)
+    {
+        using var scope = Host.Provider.CreateScope();
+        await new AssignApiUseCase(Host.Port<IAssignmentJournalGateway>(), Host.Port<IAssignmentSources>(), Host.Clock, SignedInUser.Administrator(),
+                scope.ServiceProvider.GetRequiredService<IDomainEventPublisher>())
+            .HandleAsync(new AssignApiCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), api, "payments-team", new PartnersRead([]), "Nadia"), Token);
+    }
+
+    private Task MakePrivateAsync(string api) =>
+        new ChooseApiVisibilityUseCase(Host.Port<IKeptCatalogueGateway>(), Host.Port<IApiVisibilityJournalGateway>(), Host.Clock, SignedInUser.ManagerOf("payments-team"))
+            .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, "Inès"), Token);
 
     [Given("^« Fraud Scoring API » a quitté Microcks puis y revient, ce que le catalogue ne sait pas encore$")]
     public async Task LeftAndCameBack()
@@ -109,6 +119,58 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         Host.Loses("Fraud Scoring API");
         await Host.ReadsMicrocksAsync(1);
         Host.HoldsRest("Fraud Scoring API", "1.0.0", "acme/payments-api", Contract(ApiIdentity.Of("Fraud Scoring API", "1.0.0"), PrivateHost, "/scores"));
+    }
+
+    [Given(@"^« ([^»]+) » (\S+), (REST|GraphQL), privée, porte dans Microcks le label de payments-team « ([^»]+) »$")]
+    public async Task LabelledApiOfPayments(string api, string version, string type, string label)
+    {
+        labelled = (ApiIdentity.Of(api, version), type, label);
+        HoldsLabelled();
+        await Host.ReadsMicrocksAsync(1);
+        await AssignToPaymentsAsync(api);
+        await Host.ReadsMicrocksAsync(1);
+        await MakePrivateAsync(api);
+        await Host.ReadsMicrocksAsync(1);
+    }
+
+    [Given("^le catalogue connaît son équipe$")]
+    public Task TheCatalogueKnows() => Host.ReadsMicrocksAsync(1);
+
+    [Given("^le catalogue ne connaît pas encore son équipe$")]
+    public async Task TheCatalogueDoesNotKnowYet()
+    {
+        Host.Loses(labelled.Api.Name.Value);
+        await Host.ReadsMicrocksAsync(1);
+        HoldsLabelled();
+    }
+
+    private void HoldsLabelled()
+    {
+        const string from = "acme/shared-apis";
+        var (api, type, label) = labelled;
+        if (type == "REST")
+        {
+            Host.HoldsRest(api.Name.Value, api.Version.Value, from, Contract(api, PrivateHost, "/scores"));
+        }
+        else
+        {
+            Host.HoldsGraphQl(api.Name.Value, api.Version.Value, from, Schema(api));
+        }
+
+        Host.Labels(api.Name.Value, label);
+    }
+
+    [Given(@"^le dépôt de orders-team porte les contrats (REST|GraphQL) de « ([^»]+) » (\S+) et de « ([^»]+) » (\S+)$")]
+    public void TheRepositoryHoldsOf(string type, string first, string firstVersion, string second, string secondVersion)
+    {
+        if (type == "REST")
+        {
+            TheRepositoryHolds(first, firstVersion, second, secondVersion);
+            return;
+        }
+
+        repository.Holds("first.graphql", Schema(ApiIdentity.Of(first, firstVersion)));
+        repository.Holds("second.graphql", Schema(ApiIdentity.Of(second, secondVersion)));
     }
 
     [Given(@"^le dépôt de orders-team porte les contrats de « ([^»]+) » (\S+) et de « ([^»]+) » (\S+)$")]
@@ -131,9 +193,9 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         listed = [.. (await Host.Port<ListTrafficCandidatesUseCase>().ListAsync(Space, Token)).Apis
             .Select(api => (api.Api.Name.Value, $"{string.Join(",", api.Owner.Teams.Select(team => team.Value))} from {api.Source}: {api.Examples().Stream().Count()}"))];
 
-    [When("^Karim liste les flux de ses API$")]
+    [When("^(?:Karim|Inès) liste les flux de ses API$")]
     public async Task ListsTheFlows() =>
-        listed = [.. (await Host.Port<BindTrafficFlowsUseCase>().BindAsync(Space, Token)).Apis.Select(api => (api.ApiName, $"{api.Flows.Count} flows"))];
+        listed = [.. (await Host.Port<BindTrafficFlowsUseCase>().BindAsync(Space, Token)).Apis.Select(api => (api.ApiName, $"{string.Join(",", api.Correspondences.Select(one => one.Rule))}: {api.Flows.Count} flows"))];
 
     [When("^Karim lit les appels comptés de ses API$")]
     public async Task ReadsTheCounts() =>
@@ -163,6 +225,31 @@ public sealed class PrivateApiTrafficSteps : IDisposable
 
     [When("^(?:Karim|Inès) lit les modèles de chemins de son trafic$")]
     public async Task ReadsThePatterns() => patterns = await Host.Port<ListPathPatternsUseCase>().ListAsync(Space, Token);
+
+    [When(@"^Inès demande le test Microcks de « ([^»]+) » pour « ([^»]+) » (\S+)$")]
+    public async Task AsksTheTest(string operation, string api, string version) =>
+        refusals.Add(await Record.ExceptionAsync(async () => test = await Host.Port<ProposeMicrocksTestUseCase>()
+            .HandleAsync(new ProposeMicrocksTestQuery(Space, ApiIdentity.Of(api, version), new OperationKey(operation)), Token)));
+
+    [When(@"^Karim demande le test Microcks de « ([^»]+) » pour « ([^»]+) » (\S+), puis pour « ([^»]+) » (\S+)$")]
+    public async Task AsksTheTestTwice(string operation, string first, string firstVersion, string second, string secondVersion)
+    {
+        await AsksTheTest(operation, first, firstVersion);
+        await AsksTheTest(operation, second, secondVersion);
+    }
+
+    [Then("^les deux demandes sont refusées : Microcks n'a pas ce service$")]
+    public void NoService() => Assert.Equal([typeof(MicrocksServiceNotFoundException), typeof(MicrocksServiceNotFoundException)], refusals.Select(refusal => refusal?.GetType()));
+
+    [Then("^le test de « ([^»]+) » est proposé$")]
+    public void TheTestIsProposed(string api)
+    {
+        Assert.Null(Assert.Single(refusals));
+        Assert.Equal(api, test!.ApiName);
+    }
+
+    [Then("^le label « ([^»]+) » rattache les flux à « ([^»]+) »$")]
+    public void TheLabelBinds(string label, string api) => Assert.Contains("microcks-label", Assert.Single(listed, one => one.Api == api).Told.Split(':')[0].Split(','));
 
     [When("^Karim audite les contrats de son espace$")]
     public Task Audits() => Host.Port<AuditContractsUseCase>().AuditAsync(Space, Token);
@@ -230,7 +317,7 @@ public sealed class PrivateApiTrafficSteps : IDisposable
     {
         var har = $$$$"""
             {"log":{"version":"1.2","entries":[{"request":{"method":"GET","url":"https://{{{{calledHost}}}}{{{{path}}}}","headers":[],"queryString":[]},
-            "response":{"status":200,"headers":[],"content":{"mimeType":"application/json","text":"{\"score\":42}"}}}]}}
+            "response":{"status":200,"headers":[],"content":{"mimeType":"application/json","text":"{\"score\":\"high\"}"}}}]}}
             """;
         var importing = new ImportHarFileUseCase(Host.Port<IRecordingReaderGateway>(), new ImportedBy(Host.Port<IHarImportSources>(), SignedInUser.MemberOf(teamSpace.Value)),
             Host.Port<ITrafficSettings>(), Host.Port<IExchangeLog>(), Host.Clock);
@@ -256,6 +343,9 @@ public sealed class PrivateApiTrafficSteps : IDisposable
               responses: { '200': { description: ok } }
         """);
 
+    private static ContractDocument Schema(ApiIdentity api) =>
+        new(api.Name.Value + ".graphql", $"# microcksId: {api.Name.Value} : {api.Version.Value}\ntype Query {{ score(id: ID!): Int }}\n");
+
     /// <summary>The sources of the host, the import made by this member.</summary>
     private sealed class ImportedBy(IHarImportSources sources, SignedInUser member) : IHarImportSources
     {
@@ -278,7 +368,7 @@ public sealed class PrivateApiTrafficSteps : IDisposable
 
         public ValueTask<DeclaredContractFiles?> DeclaredFilesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             new(teamSpaceId.Value == "orders-team" && contracts.Count > 0
-                ? new DeclaredContractFiles(new RepositoryName(Forge.GitHub, "acme/orders-api"), new ContractFilePattern("*.yaml"))
+                ? new DeclaredContractFiles(new RepositoryName(Forge.GitHub, "acme/orders-api"), new ContractFilePattern("*.*"))
                 : null);
 
         public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) => new(new RepositoryFiles([.. contracts.Keys], false));

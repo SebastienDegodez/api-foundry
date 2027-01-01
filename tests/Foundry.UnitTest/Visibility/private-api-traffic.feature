@@ -134,3 +134,49 @@ Feature: Le trafic importé ne révèle pas une API privée
     And le dépôt de orders-team porte les contrats de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
     When Karim audite les contrats de son espace
     Then Foundry garde l'audit de « Unknown API », pas celui de « Fraud Scoring API »
+
+  # Les labels que payments-team pose dans Microcks rattachent ses flux : un contrat du même nom n'en montre rien.
+  @AC-01 @edge-case
+  Scenario Outline: S14_Les labels d'une API privée ne se montrent pas sur un contrat du même nom
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, <type>, privée, porte dans Microcks le label de payments-team « foundry-service-name=fraud-svc »
+    And le dépôt de orders-team porte les contrats <type> de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    When Karim liste les flux de ses API
+    Then il y trouve « Fraud Scoring API » comme « Unknown API »
+
+    Examples:
+      | type    |
+      | REST    |
+      | GraphQL |
+
+  @AC-04 @edge-case
+  Scenario Outline: S15_Les labels de son API privée rattachent toujours les flux de payments-team
+    Given Inès, membre de payments-team
+    And « Fraud Scoring API » 1.0.0, <type>, privée, porte dans Microcks le label de payments-team « foundry-service-name=fraud-svc »
+    And le catalogue <connaissance>
+    When Inès liste les flux de ses API
+    Then le label « fraud-svc » rattache les flux à « Fraud Scoring API »
+
+    Examples:
+      | type    | connaissance                     |
+      | REST    | connaît son équipe               |
+      | REST    | ne connaît pas encore son équipe |
+      | GraphQL | connaît son équipe               |
+      | GraphQL | ne connaît pas encore son équipe |
+
+  @AC-02 @edge-case
+  Scenario: S16_Proposer un test Microcks sur un contrat du même nom répond comme pour un nom que Microcks n'a pas
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par affectation d'un administrateur
+    And le dépôt de orders-team porte les contrats de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    And un fichier HAR importé dans orders-team appelle « GET /scores »
+    When Karim demande le test Microcks de « GET /scores » pour « Fraud Scoring API » 1.0.0, puis pour « Unknown API » 1.0.0
+    Then les deux demandes sont refusées : Microcks n'a pas ce service
+
+  @AC-04 @happy-path
+  Scenario: S17_Inès obtient le test Microcks de son API privée
+    Given Inès, membre de payments-team
+    And « Fraud Scoring API » 1.0.0, privée, est de payments-team par son dépôt
+    And un fichier HAR importé dans payments-team appelle « GET /scores »
+    When Inès demande le test Microcks de « GET /scores » pour « Fraud Scoring API » 1.0.0
+    Then le test de « Fraud Scoring API » est proposé
