@@ -146,11 +146,13 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
             new TrafficCall("POST", "/orders", 201, OrderJson) { Trace = Trace }, new TrafficCall("GET", "/orders/42", 200, OrderJson) { Trace = Trace });
 
         using var standard = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm());
+        using var unsaid = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm(("traceFallback", "")));
         using var untraced = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm(("traceFallback", "false")));
         using var badHeader = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm(("header", "x session!")));
 
         Assert.Equal(HttpStatusCode.OK, standard.StatusCode);
         Assert.NotEmpty((await standard.JsonAsync()).GetProperty("workflows").GetProperty("workflows").EnumerateArray());
+        Assert.NotEmpty((await unsaid.JsonAsync()).GetProperty("workflows").GetProperty("workflows").EnumerateArray());
         Assert.Equal(HttpStatusCode.OK, untraced.StatusCode);
         Assert.Empty((await untraced.JsonAsync()).GetProperty("workflows").GetProperty("workflows").EnumerateArray());
         await badHeader.AssertRefusedAsync(HttpStatusCode.BadRequest, "CorrelationHeaderInvalid");

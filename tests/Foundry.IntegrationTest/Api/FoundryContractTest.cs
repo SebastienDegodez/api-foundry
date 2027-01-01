@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
-using Foundry.Application.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,30 +83,46 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         AssertNone(untold.Select(one => $"{one.Method} {one.Path}"));
     }
 
-    public static TheoryData<string, string> Contracts() => new()
+    private const string Payments = "openapi: 3.0.3\ninfo: {title: payments, version: '1.0'}\npaths:\n  /payments:\n    get:\n      responses:\n        '200':\n          description: ok\n"
+        + "          content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string}, amount: {type: integer}}}}}\n";
+
+    private const string Events = "asyncapi: 2.6.0\ninfo: {title: payments-events, version: 1.0.0}\nchannels:\n  payments/created:\n"
+        + "    subscribe: {message: {name: Created, payload: {type: object, required: [amount], properties: {amount: {type: integer}}}}}\n";
+
+    public static TheoryData<string, string, string, string> Contracts() => new()
     {
-        { "cut.yaml", "openapi: [" },
-        { "empty.yaml", "" },
-        { "no-operation.yaml", "openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths: {}\n" },
-        { "elsewhere.yaml", "openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths:\n  /one: {$ref: 'other.yaml'}\n" },
-        { "events.yaml", "asyncapi: 2.6.0\ninfo: {title: one, version: '1'}\nchannels: {}\n" },
-        { "one.graphql", "type Query { one: Boolean }" },
-        { "one.proto", "syntax = \"proto3\"; package one;" },
-        { "one.har", """{"log":{"entries":[]}}""" },
+        { "cut.yaml", "openapi: [", "nominal", "payments-team" },
+        { "empty.yaml", "", "nominal", "payments-team" },
+        { "no-operation.yaml", "openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths: {}\n", "nominal", "payments-team" },
+        { "elsewhere.yaml", "openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths:\n  /one: {$ref: 'other.yaml'}\n", "nominal", "payments-team" },
+        { "events.yaml", "asyncapi: 2.6.0\ninfo: {title: one, version: '1'}\nchannels: {}\n", "nominal", "payments-team" },
+        { "one.graphql", "type Query { one: Boolean }", "nominal", "payments-team" },
+        { "one.proto", "syntax = \"proto3\"; package one;", "nominal", "payments-team" },
+        { "one.har", """{"log":{"entries":[]}}""", "nominal", "payments-team" },
+        { "events.yaml", Events, "declared-error", "payments-team" },
+        { "payments.graphql", "# microcksId: payments : 1.0\ntype Query { one: Boolean }" + new string(' ', 3_200_000), "nominal", "payments-team" },
+        { "payments.graphql", "# microcksId: payments : 1.0\ntype Query { one: Boolean }", "state-transitions", "payments-team" },
+        { "payments.yaml", Payments, "nominal", "payments-team" },
+        { "payments.yaml", Payments, "nominal", "checkout-team" },
+        { "payments.yaml", Payments, "nominal", "seedless-team" },
+        { "payments.yaml", Payments, "nominal", "odd-mode-team" },
+        { "payments.yaml", Payments, "nominal", "odd-dictionary-team" },
+        { "payments.yaml", Payments, "nominal", "odd-rules-team" },
+        { "payments.yaml", Payments, "nominal", "confidence-invalid-team" },
     };
 
     // The witness of the contract throws at a refusal the operation does not tell.
     [Theory]
     [MemberData(nameof(Contracts))]
-    public async Task Each_operation_that_takes_a_contract_tells_why_it_refuses_this_one(string file, string text)
+    public async Task Each_operation_that_takes_a_contract_tells_why_it_refuses_this_one(string file, string text, string technique, string team)
     {
         using var client = host.CreateClient();
         List<string> untold = [];
-        foreach (var (one, form) in Served().Where(TakesAContract).SelectMany(one => Forms(one).Select(form => (one, form))))
+        foreach (var (one, form) in Served().Where(TakesAContract).SelectMany(one => Forms(one, technique).Select(form => (one, form))))
         {
             form.Add(new StringContent(text), "contract", file);
             using var call = new HttpRequestMessage(new HttpMethod(one.Method), Parameter().Replace(one.Path, "one")) { Content = form };
-            call.Headers.Add(TestIdentity.Header, "checkout-team");
+            call.Headers.Add(TestIdentity.Header, team);
             call.Headers.Add(TestIdentity.SubjectHeader, Guid.NewGuid().ToString());
             try
             {
@@ -125,13 +140,13 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
     private static bool TakesAContract(ServedOperation one) => Contract.ReceivedBy(one.Method, one.Path).Any(input => input.Place == "form contract");
 
     /// <summary>A form that gives the contract alone, then one that fills each other field: some contracts are refused after those.</summary>
-    private static IEnumerable<MultipartFormDataContent> Forms(ServedOperation one)
+    private static IEnumerable<MultipartFormDataContent> Forms(ServedOperation one, string technique)
     {
         yield return [];
         var filled = new MultipartFormDataContent();
         foreach (var other in Contract.ReceivedBy(one.Method, one.Path).Where(input => input.Place.StartsWith("form ", StringComparison.Ordinal) && input.Place != "form contract"))
         {
-            filled.Add(new StringContent("one"), other.Place["form ".Length..]);
+            filled.Add(new StringContent(other.Place == "form technique[]" || other.Place == "form technique" ? technique : "one"), other.Place["form ".Length..].TrimEnd('[', ']'));
         }
 
         yield return filled;
@@ -157,8 +172,7 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
             return [FoundryContract.NoSignIn];
         }
 
-        // What is done on the web page alone is refused to any token: the contract then names no token for it.
-        string[] people = Contract.Tells(one.Method, one.Path, "403", WebSignInRequiredException.Reason) ? ["browserSession"] : ["identityToken", "browserSession"];
+        string[] people = ["identityToken", "browserSession"];
         string[] token = PersonalTokenRoutes.NeededBy(one.Method, one.Route) is null ? [] : ["personalToken"];
         string[] pipeline = one.Route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(asked => asked.Policy == SdkPipelines.Policy) ? ["pipelineToken"] : [];
         return [.. people, .. token, .. pipeline];

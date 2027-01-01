@@ -113,23 +113,38 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
     }
 
     // Two values for one field: a check may read one, and the change the other.
-    [Fact]
-    public async Task A_field_given_twice_is_refused()
+    [Theory]
+    [InlineData("PUT", Visibility, """{"visibility":"internal","visibility":"public"}""", "visibility")]
+    [InlineData("PUT", Visibility, """{"visibility":"internal","Visibility":"public"}""", "Visibility")]
+    [InlineData("POST", "/api/portal/apis/acme-payments/operations/one/examples/one/try", """{"query":[{"name":"a","name":"b"}]}""", "query[0].name")]
+    public async Task A_field_given_twice_is_refused(string method, string route, string body, string field)
     {
-        using var answer = await SendAsync("PUT", Visibility, new StringContent("""{"visibility":"internal","visibility":"public"}""", Encoding.UTF8, "application/json"));
+        using var answer = await SendAsync(method, route, new StringContent(body, Encoding.UTF8, "application/json"));
 
-        await answer.AssertMalformedAsync("visibility");
+        await answer.AssertMalformedAsync(field);
     }
 
     [Theory]
-    [InlineData("/api/proposals", "regenerateAi")]
-    [InlineData("/api/workflows/traffic", "traceFallback")]
-    public async Task A_choice_of_a_form_that_is_neither_true_nor_false_is_refused(string route, string choice)
+    [InlineData("/api/proposals", "regenerateAi", "maybe")]
+    [InlineData("/api/proposals", "regenerateAi", "true,true")]
+    [InlineData("/api/proposals/microcks", "regenerateAi", "maybe")]
+    [InlineData("/api/proposals/repository", "regenerateAi", "maybe")]
+    [InlineData("/api/workflows/traffic", "traceFallback", "maybe")]
+    [InlineData("/api/workflows/traffic/file", "traceFallback", "maybe")]
+    public async Task A_choice_of_a_form_that_is_neither_true_nor_false_is_refused(string route, string choice, string asked)
     {
         using var form = new MultipartFormDataContent
         {
             { new StringContent("openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths: {}\n"), "contract", "one.yaml" },
-            { new StringContent("maybe"), choice },
+            { new StringContent(asked), choice },
+            { new StringContent("payments"), "name" },
+            { new StringContent("1.0"), "version" },
+            { new StringContent("github"), "forge" },
+            { new StringContent("payments/order-api"), "repository" },
+            { new StringContent("main"), "branch" },
+            { new StringContent("openapi/order-api.yaml"), "path" },
+            { new StringContent("one"), "workflow" },
+            { new StringContent("one"), "previewed" },
         };
 
         using var answer = await SendAsync("POST", route, form);
