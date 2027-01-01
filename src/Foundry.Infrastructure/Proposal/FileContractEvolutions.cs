@@ -48,4 +48,8 @@ internal sealed class FileContractEvolutions(string directory, Action<string>? s
     }
 
     private string FolderOf(ApiName api) => Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(api.Value))));
+
+    public Task<IReadOnlyList<ContractEvolution>> ProposedByAsync(TeamSpaceId space, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

@@ -22,7 +22,7 @@ internal sealed record ContractEvolutionListView(IReadOnlyList<ContractEvolution
 
     private static ContractEvolutionView Of(ContractEvolutionViewModel evolution)
     {
-        var (id, (author, at), (api, rationale)) = evolution;
+        var (id, (author, at), (api, rationale), _, _) = evolution;
         return new(id.Value, api.Name.Value, api.Version.Value, DecisionHistoryView.InstantText(at), author.Space.Value, author.Agent.Person, author.Agent.Client,
             rationale.Reason, [.. rationale.Changes.Select(change => Of(change.Passage))]);
     }

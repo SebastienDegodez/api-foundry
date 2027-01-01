@@ -38,4 +38,8 @@ internal sealed class DatabaseContractEvolutions(IStateDatabase database, Action
 
         return evolutions;
     }
+
+    public Task<IReadOnlyList<ContractEvolution>> ProposedByAsync(TeamSpaceId space, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task SaveAsync(ContractEvolution evolution, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

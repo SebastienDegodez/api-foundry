@@ -10,7 +10,6 @@ namespace Foundry.Infrastructure.Proposals;
 /// <summary>
 /// Proposal's port <see cref="IEvolvedContracts"/> answered by the published queries of the catalogue (<see cref="IWrittenContracts"/>) and of the
 /// contract governance (<see cref="IContractIdentities"/>), their refusals told as its own.
-/// The line ends of a file written on Windows are read as those of the others, so that a passage of several lines is found.
 /// </summary>
 internal sealed class CatalogueEvolvedContracts(IWrittenContracts contracts, IContractIdentities identities) : IEvolvedContracts
 {
@@ -19,7 +18,7 @@ internal sealed class CatalogueEvolvedContracts(IWrittenContracts contracts, ICo
         try
         {
             var contract = await contracts.InForceAsync(api, teams, cancellationToken);
-            return new(contract.Api, WordsOf(contract.Content.Replace("\r\n", "\n", StringComparison.Ordinal)) ?? throw new ContractToEvolveUnreadableException(api));
+            return new(contract.Api, SearchedContracts.WordsOf(contract.Content) ?? throw new ContractToEvolveUnreadableException(api));
         }
         catch (NoContractInForceException)
         {
@@ -32,20 +31,4 @@ internal sealed class CatalogueEvolvedContracts(IWrittenContracts contracts, ICo
     }
 
     public bool IsOf(ApiName api, string contract) => identities.Identify(contract.TrimStart(YamlComments.ByteOrder))?.Name == api.Value;
-
-    private static ContractWords? WordsOf(string text)
-    {
-        if (YamlComments.In(text) is not { } comments)
-        {
-            return null;
-        }
-
-        var searched = text.ToCharArray();
-        foreach (var (start, end) in comments)
-        {
-            searched.AsSpan(start, end - start).Clear();
-        }
-
-        return new(text, new string(searched));
-    }
 }
