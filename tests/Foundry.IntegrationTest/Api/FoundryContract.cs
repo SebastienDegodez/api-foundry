@@ -24,6 +24,17 @@ internal sealed class FoundryContract(Dictionary<object, object> document)
     internal IReadOnlyCollection<string>? AnswerOf(string method, string path, string status) =>
         Of(Operation(method, path)["responses"]).TryGetValue(status, out var answer) ? ContentOf(Referred(answer)) : null;
 
+    /// <summary>Whether the operation names this reason among those of the refusal.</summary>
+    internal bool Tells(string method, string path, string status, string reason) =>
+        Of(Operation(method, path)["responses"]).TryGetValue(status, out var answer) && Text(Referred(answer)).Contains(reason, StringComparison.Ordinal);
+
+    private string Text(object node) => node switch
+    {
+        Dictionary<object, object> map => string.Join(' ', map.Values.Select(Text)),
+        List<object> list => string.Join(' ', list.Select(Text)),
+        _ => node?.ToString() ?? "",
+    };
+
     /// <summary>The headers declared for the status, none for a status not declared by its number.</summary>
     internal IReadOnlyCollection<string> HeadersOf(string method, string path, string status) =>
         Of(Operation(method, path)["responses"]).TryGetValue(status, out var answer) && Referred(answer).TryGetValue("headers", out var headers) ? [.. Of(headers).Keys.Cast<string>()] : [];

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
+using Foundry.Application.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -83,6 +84,59 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         AssertNone(untold.Select(one => $"{one.Method} {one.Path}"));
     }
 
+    public static TheoryData<string, string> Contracts() => new()
+    {
+        { "cut.yaml", "openapi: [" },
+        { "empty.yaml", "" },
+        { "no-operation.yaml", "openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths: {}\n" },
+        { "elsewhere.yaml", "openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths:\n  /one: {$ref: 'other.yaml'}\n" },
+        { "events.yaml", "asyncapi: 2.6.0\ninfo: {title: one, version: '1'}\nchannels: {}\n" },
+        { "one.graphql", "type Query { one: Boolean }" },
+        { "one.proto", "syntax = \"proto3\"; package one;" },
+        { "one.har", """{"log":{"entries":[]}}""" },
+    };
+
+    // The witness of the contract throws at a refusal the operation does not tell.
+    [Theory]
+    [MemberData(nameof(Contracts))]
+    public async Task Each_operation_that_takes_a_contract_tells_why_it_refuses_this_one(string file, string text)
+    {
+        using var client = host.CreateClient();
+        List<string> untold = [];
+        foreach (var (one, form) in Served().Where(TakesAContract).SelectMany(one => Forms(one).Select(form => (one, form))))
+        {
+            form.Add(new StringContent(text), "contract", file);
+            using var call = new HttpRequestMessage(new HttpMethod(one.Method), Parameter().Replace(one.Path, "one")) { Content = form };
+            call.Headers.Add(TestIdentity.Header, "checkout-team");
+            call.Headers.Add(TestIdentity.SubjectHeader, Guid.NewGuid().ToString());
+            try
+            {
+                using var answer = await client.SendAsync(call, TestContext.Current.CancellationToken);
+            }
+            catch (ContractDifferenceException difference)
+            {
+                untold.Add(difference.Message);
+            }
+        }
+
+        AssertNone(untold);
+    }
+
+    private static bool TakesAContract(ServedOperation one) => Contract.ReceivedBy(one.Method, one.Path).Any(input => input.Place == "form contract");
+
+    /// <summary>A form that gives the contract alone, then one that fills each other field: some contracts are refused after those.</summary>
+    private static IEnumerable<MultipartFormDataContent> Forms(ServedOperation one)
+    {
+        yield return [];
+        var filled = new MultipartFormDataContent();
+        foreach (var other in Contract.ReceivedBy(one.Method, one.Path).Where(input => input.Place.StartsWith("form ", StringComparison.Ordinal) && input.Place != "form contract"))
+        {
+            filled.Add(new StringContent("one"), other.Place["form ".Length..]);
+        }
+
+        yield return filled;
+    }
+
     /// <summary>Fails with every operation left, each on its line.</summary>
     private static void AssertNone(IEnumerable<string> left)
     {
@@ -103,7 +157,8 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
             return [FoundryContract.NoSignIn];
         }
 
-        string[] people = ["identityToken", "browserSession"];
+        // What is done on the web page alone is refused to any token: the contract then names no token for it.
+        string[] people = Contract.Tells(one.Method, one.Path, "403", WebSignInRequiredException.Reason) ? ["browserSession"] : ["identityToken", "browserSession"];
         string[] token = PersonalTokenRoutes.NeededBy(one.Method, one.Route) is null ? [] : ["personalToken"];
         string[] pipeline = one.Route.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(asked => asked.Policy == SdkPipelines.Policy) ? ["pipelineToken"] : [];
         return [.. people, .. token, .. pipeline];

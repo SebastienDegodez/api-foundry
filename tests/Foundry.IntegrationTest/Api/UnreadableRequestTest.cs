@@ -112,6 +112,43 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
         Assert.Contains($"\"reason\":\"{reason}\"", answer, StringComparison.Ordinal);
     }
 
+    // Two values for one field: a check may read one, and the change the other.
+    [Fact]
+    public async Task A_field_given_twice_is_refused()
+    {
+        using var answer = await SendAsync("PUT", Visibility, new StringContent("""{"visibility":"internal","visibility":"public"}""", Encoding.UTF8, "application/json"));
+
+        await answer.AssertMalformedAsync("visibility");
+    }
+
+    [Theory]
+    [InlineData("/api/proposals", "regenerateAi")]
+    [InlineData("/api/workflows/traffic", "traceFallback")]
+    public async Task A_choice_of_a_form_that_is_neither_true_nor_false_is_refused(string route, string choice)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("openapi: 3.0.3\ninfo: {title: one, version: '1'}\npaths: {}\n"), "contract", "one.yaml" },
+            { new StringContent("maybe"), choice },
+        };
+
+        using var answer = await SendAsync("POST", route, form);
+
+        await answer.AssertMalformedAsync(choice);
+    }
+
+    [Fact]
+    public async Task An_answer_does_not_tell_what_serves_it()
+    {
+        await using var listening = new InProduction();
+        listening.UseKestrel();
+        using var client = listening.CreateClient();
+
+        using var answer = await client.GetAsync(new Uri("/api/my-team-spaces", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Empty(answer.Headers.Server);
+    }
+
     [Fact]
     public async Task An_edited_value_without_its_item_names_what_is_missing()
     {
