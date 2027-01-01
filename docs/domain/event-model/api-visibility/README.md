@@ -133,7 +133,8 @@ retry of the merges, which runs with no person, sees no private API either.
 The traffic of another team tells nothing of a private API either. Its contract is not among those the traffic is matched with
 (`ITeamContractSources`): it is not in the traffic candidates, a proposal asked for it is refused with `TrafficCandidatesNotFound` as for an
 unknown API, the calls of a HAR file to its host alone are ignored as those to an unknown host, and its path templates name no path. A contract
-of the team's own repository that bears its name stays the team's, as under a name no API bears. The team space itself counts as one of the
+of the team's own repository that bears its name stays the team's, as under a name no API bears: neither the
+labels nor the service Microcks holds for the private API are told on it. The team space itself counts as one of the
 person's teams, so that the passes that run with no person still count the private APIs of the team they run for. The audit and the evolution of
 a contract read them whole (`IWholeTeamContractSources`, new): they keep those the team space owns alone.
 

@@ -180,3 +180,13 @@ Feature: Le trafic importé ne révèle pas une API privée
     And un fichier HAR importé dans payments-team appelle « GET /scores »
     When Inès demande le test Microcks de « GET /scores » pour « Fraud Scoring API » 1.0.0
     Then le test de « Fraud Scoring API » est proposé
+
+  @AC-01 @edge-case
+  Scenario: S18_Un flux que seul le label d'une API privée rattacherait reste sans contrat pour Karim
+    Given Karim, membre de orders-team
+    And « Fraud Scoring API » 1.0.0, REST, privée, porte dans Microcks le label de payments-team « foundry-service-name=fraud-svc »
+    And le dépôt de orders-team porte les contrats REST de « Fraud Scoring API » 1.0.0 et de « Unknown API » 1.0.0
+    And le service « fraud-svc » de orders-team reçoit l'appel « GET /scores »
+    When Karim liste les exemples tirés de ce flux, puis demande le contrat de « fraud-svc »
+    Then aucune API n'a d'exemple
+    And Foundry propose un contrat depuis le trafic de « fraud-svc »

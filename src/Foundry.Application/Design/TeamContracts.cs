@@ -18,6 +18,9 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     /// <summary>The branch the contracts are read on.</summary>
     public const string Main = PublishedContractSources.MainBranch;
 
+    /// <summary>The APIs private to others, whose labels and service in Microcks are not told on a contract of the repository that bears their name.</summary>
+    public IReadOnlySet<ApiName> Hidden { get; private init; } = new HashSet<ApiName>();
+
     /// <summary>
     /// These contracts for a person of these teams, <paramref name="privates"/> being the APIs private to others (A5.3, NFR-A02): theirs in
     /// Microcks are left out, and a file of the repository that bears such a name keeps the owner of the repository, as under a name no API bears.
@@ -25,10 +28,12 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     public TeamContracts SeenBy(IReadOnlyCollection<TeamSpaceId> teams, IReadOnlySet<ApiName> privates)
     {
         var hidden = new HiddenApis(privates);
+        List<TeamContract> seen = [.. Contracts.Where(contract => contract.Imported is not { } api || !hidden.Hide(api, contract.Owner, teams))];
         return this with
         {
-            Contracts = [.. Contracts.Where(contract => contract.Imported is not { } api || !hidden.Hide(api, contract.Owner, teams))],
+            Contracts = seen,
             Assigned = Assigned.Without(privates),
+            Hidden = privates.Except(seen.Select(contract => contract.Imported).OfType<ApiName>()).ToHashSet(),
         };
     }
 

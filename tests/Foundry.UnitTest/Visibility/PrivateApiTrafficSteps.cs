@@ -2,13 +2,16 @@ using System.Text;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Design;
 using Foundry.SharedKernel.Events;
 using Foundry.UnitTest.ApiDeletions;
 using Foundry.UnitTest.Authorization;
@@ -41,6 +44,8 @@ public sealed class PrivateApiTrafficSteps : IDisposable
     private IReadOnlyList<(string Api, string Told)> listed = [];
     private ProposedExamples? proposed;
     private MicrocksTestProposalViewModel? test;
+    private ObservedExchange? exported;
+    private PublishedConsolidatedContract? consolidated;
     private (ApiIdentity Api, string Type, string Label) labelled;
     private PathPatternListViewModel? patterns;
 
@@ -251,6 +256,30 @@ public sealed class PrivateApiTrafficSteps : IDisposable
     [Then("^le label « ([^»]+) » rattache les flux à « ([^»]+) »$")]
     public void TheLabelBinds(string label, string api) => Assert.Contains("microcks-label", Assert.Single(listed, one => one.Api == api).Told.Split(':')[0].Split(','));
 
+    [Given(@"^le service « ([^»]+) » de orders-team reçoit l'appel « GET (\S+) »$")]
+    public void TheServiceIsCalled(string service, string path) =>
+        exported = new ObservedExchange("GET", path, null, 200, new Dictionary<string, string>(), null, new Dictionary<string, string>(), """{"score":42}""", service, null, null);
+
+    [When("^Karim liste les exemples tirés de ce flux, puis demande le contrat de « ([^»]+) »$")]
+    public async Task ListsThenAsksTheContract(string service)
+    {
+        var sources = new TrafficDesignSourceReader(Host.Port<ITeamContractSources>(), Host.Port<IContractReaderGateway>(), Host.Port<IMicrocksContractsGateway>(),
+            Host.Port<ITrafficMappings>(), new Exported(exported!), Host.Port<IPathDecisionJournalGateway>());
+        listed = [.. (await new ListTrafficCandidatesUseCase(sources, Host.Port<IGraphQlTrafficSources>(), person).ListAsync(Space, Token)).Apis.Select(api => (api.Api.Name.Value, string.Empty))];
+        refusals.Add(await Record.ExceptionAsync(async () => consolidated =
+            await new TrafficContractsOfDesign(sources, Host.Port<IPathPatternSources>(), Host.Port<IGeneratedDocumentWriterGateway>()).ConsolidateAsync(Space, service, Token)));
+    }
+
+    [Then("^aucune API n'a d'exemple$")]
+    public void NoCandidate() => Assert.Empty(listed);
+
+    [Then("^Foundry propose un contrat depuis le trafic de « ([^»]+) »$")]
+    public void AContractIsProposed(string service)
+    {
+        Assert.Null(Assert.Single(refusals));
+        Assert.Equal(service, consolidated!.Flow);
+    }
+
     [When("^Karim audite les contrats de son espace$")]
     public Task Audits() => Host.Port<AuditContractsUseCase>().AuditAsync(Space, Token);
 
@@ -352,6 +381,18 @@ public sealed class PrivateApiTrafficSteps : IDisposable
         public Foundry.Application.Shared.IUserAuthorization User() => member;
 
         public ValueTask<Foundry.Domain.Traffic.ServedHosts> ServedToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => sources.ServedToAsync(teamSpaceId, cancellationToken);
+    }
+
+    /// <summary>One exchange a Collector exported, kept for every team space.</summary>
+    private sealed class Exported(ObservedExchange exchange) : IObservedExchanges
+    {
+        public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => new([exchange]);
+
+        public ValueTask<IReadOnlyList<ReceivedExchange>> ReceivedAfterAsync(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<DateTimeOffset> OldestKeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class NoAuditLog : IContractAuditLog

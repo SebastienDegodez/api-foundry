@@ -27,7 +27,7 @@ public sealed class BindTrafficFlowsUseCase(ITrafficDesignSources sources, IGrap
         var read = await TeamRestContracts.OfAsync(await sources.ContractsAsync(teamSpaceId, cancellationToken), sources.ReadAsync, cancellationToken);
         var labels = await TrafficFlows.LabelsOfAsync(sources.ImportedApisAsync, cancellationToken);
         var mapped = await sources.MappingsAsync(teamSpaceId, cancellationToken);
-        var table = TrafficFlows.TableOf(teamSpaceId, read.Owned(), labels, mapped.Flows);
+        var table = TrafficFlows.TableOf(teamSpaceId, read.Owned(), read.Told(labels), mapped.Flows);
         var graphQlTable = (await GraphQlTrafficReads.Of(graphQl).TrafficAsync(teamSpaceId, read, mapped.Flows, cancellationToken)).Table;
         IReadOnlyList<ApiCorrespondences> apis = [.. table.Stream(), .. graphQlTable.Stream()];
         var binder = new FlowBinder(table);
