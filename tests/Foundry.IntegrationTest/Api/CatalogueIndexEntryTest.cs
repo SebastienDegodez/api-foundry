@@ -283,6 +283,7 @@ public sealed partial class CatalogueIndexEntryTest
             return await Proposals.SendAsync(client, request);
         }
 
+        await Send(HttpMethod.Post, "/api/admin/team-spaces", "foundry-admins", new { space = "team-1", name = "Team 1" });
         foreach (var (space, name, role) in new[] { ("payments-team", leads, "administrator"), ("team-1", leads, "reader"), ("payments-team", auditors, "reader") })
         {
             var (given, _) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", "foundry-admins", new { kind = "group", name, role });

@@ -51,3 +51,33 @@ Feature: Karim déclare l'abonnement de son équipe à une API pour être préve
     Then il est refusé car il n'est pas membre de facturation
     When Karim, membre de checkout-team, lit les abonnements de facturation à acme-payments
     Then il est refusé car il n'est pas membre de facturation
+
+  @edge-case
+  Scenario: S6_checkout-team retire son abonnement à une API qui a quitté le catalogue
+    Given checkout-team abonnée à acme-disparue, que le catalogue n'a plus
+    When Karim, membre de checkout-team, veut retirer un abonnement à acme-disparue
+    Then rien ne l'en empêche
+
+  @error-path
+  Scenario: S7_Karim apprend que l'API dont il retire l'abonnement n'existe pas
+    Given checkout-team abonnée à acme-disparue, que le catalogue n'a plus
+    When Karim, membre de checkout-team, veut retirer un abonnement à acme-inexistante
+    Then il est refusé car aucune API de ce nom n'est au catalogue
+
+  @error-path
+  Scenario: S8_L'abonnement d'une autre équipe ne dit rien à Karim de l'API
+    Given facturation abonnée à acme-disparue, que le catalogue n'a plus
+    When Karim, membre de checkout-team, veut retirer un abonnement à acme-disparue
+    Then il est refusé car aucune API de ce nom n'est au catalogue
+
+  @happy-path
+  Scenario: S9_Karim retire un abonnement à une API du catalogue que son équipe ne suit pas
+    Given acme-payments 3.0.0 proposée, qui touche refunds.create
+    When Karim, membre de checkout-team, veut retirer un abonnement à acme-payments
+    Then rien ne l'en empêche
+
+  @error-path
+  Scenario: S10_Karim ne sonde pas les abonnements d'une équipe dont il n'est pas membre
+    Given facturation abonnée à acme-disparue, que le catalogue n'a plus
+    When Karim, membre de checkout-team, veut retirer pour facturation un abonnement à acme-disparue
+    Then il est refusé car il n'est pas membre de facturation

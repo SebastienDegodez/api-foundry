@@ -60,7 +60,8 @@ the « Partenaires » tab of the page of an API (`PUT` or `DELETE /api/portal/ap
 | Reads | Gateway | `IPartnerDecisionJournalGateway.Read` (new) | `PartnerDecisions` (new): the journal of the openings |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` (new) | `PartnerDecision` (new): the move and its `PartnerDecisionTrace` (who, when). `<foundry.decisions.directory>/.catalogue/partner-decisions.jsonl`, one line per decision, appended; or one row of `partner_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
-| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none, or the catalogue does not hold it |
+| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | `[api]`: the catalogue does not hold the API, or it is private to a team the caller does not belong to: `CheckApiSeen` answers before the rest, the same for both |
 | Refusal | Exception | `PartnersManagementMissing` (403, new) | `[team]`: a member of the owner team without the right « Partners: Manage » |
 | Refusal | Exception | `PartnerCompanyUnknown` (404) | `[company]`: the platform knows no such company |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company, at the route; the use case refuses them anyway, a partner having no team |
@@ -88,7 +89,7 @@ after the [import of the company](../partner-companies/README.md#import-a-partne
 | Trigger | Command | `AnswerPartnerProposal` (new) | `Id: PartnerDecisionId`, `Opening: PartnerOpening`, `Confirmed: bool`, `By: PartnerDecider` |
 | Reads | Port, gateway, clock | those of an opening | |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` | `PartnerDecision`: confirmed, the usual opening; dismissed, the kind `dismissal` (new) |
-| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam`, `PartnersManagementMissing` (403), `PartnerCompanyUnknown` (404) | as for an opening |
+| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam`, `PartnersManagementMissing` (403), `ApiNotInCatalogue`, `PartnerCompanyUnknown` (404) | as for an opening |
 | Refusal | Exception | `PartnerOpeningNotAwaited` (409, new) | `[api, company]`: nothing awaits an answer, or another one was given, were it at the same instant |
 
 Rules:
@@ -140,8 +141,8 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`, `IPartnerCompaniesGateway.Read` | the owner, the journal, the companies |
 | Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller manages the partners for the owner team), `MissingRightIn` (the owner team they belong to without that right), `Companies` (`Company`, `Name`, `Open`, `Awaiting`, an opening an import proposed that awaits its answer), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
-An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
-does not exist: every company closed, no decision. The tab also shows what is masked from the partners
+An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, is refused with
+`ApiNotInCatalogue` (404), the same for both. The tab also shows what is masked from the partners
 ([Masks on an API for its partners](../partner-masks/README.md)), whose decisions its journal holds among the openings.
 
 ## Read the openings in the journal of the team

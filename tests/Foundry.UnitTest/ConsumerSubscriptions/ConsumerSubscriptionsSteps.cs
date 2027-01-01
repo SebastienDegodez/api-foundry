@@ -98,6 +98,24 @@ public sealed class ConsumerSubscriptionsSteps(UserRefusal refusal) : IDisposabl
         refusal.Refused = await Record.ExceptionAsync(() => new WithdrawSubscriptionUseCase(Subscriptions(), SignedInUser.MemberOf(member))
             .HandleAsync(new WithdrawSubscriptionCommand(new TeamSpaceId(team), SubscriptionSubject.Named(Api, subscribed)!), TestContext.Current.CancellationToken));
 
+    [Given(@"^(\S+) abonnée à (\S+), que le catalogue n'a plus$")]
+    public Task SubscribedToAGoneApi(string team, string api) => new DeclareSubscriptionUseCase(Subscriptions(), clock, SignedInUser.MemberOf(team))
+        .HandleAsync(new DeclareSubscriptionCommand(new TeamSpaceId(team), SubscriptionSubject.Named(api, null)!), TestContext.Current.CancellationToken);
+
+    [When(@"^Karim, membre de (\S+), veut retirer un abonnement à (\S+)$")]
+    public Task KarimWantsToWithdraw(string team, string api) => KarimWantsToWithdrawFor(team, team, api);
+
+    [When(@"^Karim, membre de (\S+), veut retirer pour (\S+) un abonnement à (\S+)$")]
+    public async Task KarimWantsToWithdrawFor(string member, string team, string api) =>
+        refusal.Refused = await Record.ExceptionAsync(() => new CheckApiFollowedUseCase(catalogue, Teams(), SignedInUser.MemberOf(member))
+            .HandleAsync(new CheckApiFollowedQuery(new ApiName(api), new TeamSpaceId(team)), TestContext.Current.CancellationToken));
+
+    [Then(@"^rien ne l'en empêche$")]
+    public void NothingStopsThem() => Assert.Null(refusal.Refused);
+
+    [Then(@"^il est refusé car aucune API de ce nom n'est au catalogue$")]
+    public void RefusedAsUnknown() => Assert.IsType<ApiNotInCatalogueException>(refusal.Refused);
+
     [When(@"^Karim, membre de (\S+), lit les abonnements de (\S+) à (\S+)$")]
     public async Task KarimReadsTheSubscriptionsOfAnotherTeam(string member, string team, string api) =>
         refusal.Refused = await Record.ExceptionAsync(() => new ReadApiSubscriptionsUseCase(catalogue, operations, Teams(), SignedInUser.MemberOf(member))

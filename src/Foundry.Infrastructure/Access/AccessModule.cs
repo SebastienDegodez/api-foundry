@@ -190,6 +190,7 @@ public static class AccessModule
         services.TryAddSingleton<IRecognisedSpaces>(provider => new RecognisedSpaces(provider.GetRequiredService<IKeptSpacesGateway>(), provider.GetRequiredService<IKeptRolesGateway>()));
         services.TryAddSingleton<CreateTeamSpaceUseCase>();
         services.TryAddSingleton<RenameTeamSpaceUseCase>();
+        services.TryAddSingleton<CheckSpaceKnownUseCase>();
         services.TryAddSingleton<ListMyTeamSpacesUseCase>();
         services.TryAddSingleton<ListTeamSpacesUseCase>();
         services.TryAddSingleton<ArchiveTeamSpaceUseCase>();

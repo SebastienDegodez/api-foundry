@@ -57,7 +57,7 @@ public sealed class DeletedApiPipelinesTest : IAsyncLifetime
         await DecideAsync(first, HttpMethod.Delete);
         var restored = await second.AsPipelineAsync(HttpMethod.Get, ContractOf(Payments));
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (before.Status, unknown.Status));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (before.Status, unknown.Status));
         Assert.All([deleted, silent], answer => Assert.Equal((unknown.Status, unknown.Body.Replace(Unknown, Payments, StringComparison.Ordinal), unknown.Type), answer));
         Assert.Equal(before, restored);
         Assert.Equal(asked, never);
