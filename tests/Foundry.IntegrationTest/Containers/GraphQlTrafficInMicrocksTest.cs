@@ -38,6 +38,11 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
             """{"data":{"claim":{"number":"CLM-2026-0003","status":"DECIDED","policy":null}}}"""),
         ("""{"query":"query($i: ID = \"9\") { party(id: $i) { __typename ...P } } fragment P on Company { name siret }","variables":{"i":"9"}}""",
             """{"data":{"party":{"__typename":"Company","name":"ACME","siret":"S-1"}}}"""),
+        ("""{"query":"{ claim(number: \"CLM-2026-0009\") { number status } }"}""",
+            """{"data":{"claim":null},"errors":[{"message":"Accès refusé","path":["claim"],"extensions":{"code":"FORBIDDEN"}}]}"""),
+        ("""{"query":"mutation { declareClaim(policy: \"POL-9\") { number } }"}""",
+            """{"data":null,"errors":[{"message":"Panne","path":["declareClaim"]}]}"""),
+        ("""{"query":"{ party(id: \"0\") { __typename } }"}""", """{"errors":[{"message":"Panne"}]}"""),
     ];
 
     /// <summary>A case of its own, but of the arguments of the first: the mock could only give one of the two.</summary>
@@ -63,7 +68,7 @@ public sealed class GraphQlTrafficInMicrocksTest(SharedInfrastructure infrastruc
         infrastructure.Microcks.ImportAsSecondaryArtifact(await DeliveredAsync(host, proposal));
 
         var api = listed.GetProperty("apis").EnumerateArray().Single(api => api.GetProperty("apiName").GetString() == Name);
-        Assert.Equal((4, 3, 1, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("sameArguments").GetInt32(), api.GetProperty("changeable").GetBoolean()));
+        Assert.Equal((7, 3, 1, true), (api.GetProperty("candidates").GetInt32(), api.GetProperty("operations").GetInt32(), api.GetProperty("sameArguments").GetInt32(), api.GetProperty("changeable").GetBoolean()));
         Assert.Equal("GRAPHQL", proposal.GetProperty("protocol").GetString());
         foreach (var (sent, answered) in Calls)
         {

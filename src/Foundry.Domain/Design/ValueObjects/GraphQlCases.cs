@@ -113,6 +113,11 @@ internal sealed record AskedPartitions(IReadOnlyList<AskedPartition?> Fields)
 
     internal AskedPartitions With(AskedPartitions other) => new([.. Fields.Zip(other.Fields, (known, told) => known ?? told)]);
 
+    /// <summary>The same for an answer with these errors, the last partition telling them: its codes alone make its case, whatever was asked or given beside them.</summary>
+    internal AskedPartitions Answered(FieldErrors? errors) => errors is null
+        ? new AskedPartitions([.. Fields, new AskedPartition(FieldPartition.Absent, false)])
+        : new AskedPartitions([.. Fields.Select(_ => (AskedPartition?)null), new AskedPartition(errors.Partition(), false)]);
+
     internal FieldPartitions AsClass() => new(Fields.Select(field => field?.Value ?? FieldPartition.Absent));
 }
 

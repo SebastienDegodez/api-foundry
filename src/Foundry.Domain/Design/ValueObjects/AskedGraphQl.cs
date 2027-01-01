@@ -14,6 +14,11 @@ public sealed record SelectedField(AnsweredField Field, AskedSelection Within)
     /// <summary>Whether the schema allows it where that type is expected: the type of a field it has, and something asked of an object alone.</summary>
     internal bool Fits(string? type, AnswerTypes types) => type is not null && types.IsObject(type) != Within.IsEmpty() && Within.Fits(type, types);
 
+    /// <summary>A path of the answer, from this field, under the names of the schema: as far as the call asked for what it names.</summary>
+    internal IReadOnlyList<ExampleValue> Named(IReadOnlyList<ExampleValue> path) => path is [var first, ..] && first.IsText() && first.Text() == Field.Alias
+        ? [new ExampleValue(JsonText.Quoted(Name())), .. Within.Named([.. path.Skip(1)])]
+        : [];
+
     internal bool TakesArguments() => Field.Called.Arguments.Count > 0;
 
     /// <summary>The field that gives the type of an object.</summary>
