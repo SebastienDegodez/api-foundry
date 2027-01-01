@@ -23,7 +23,7 @@ internal static class GrpcBodies
                 GraphQlBodies.Finding(FindingReason.NotAnsweredAsWritten, path, GraphQlBodies.Evaluated(example.Exchange)),
                 unreachable.TryGetValue(path, out var reached) ? new CheckFinding(FindingReason.SameArgumentsAsBefore, path, reached) : null,
                 GraphQlBodies.Finding(FindingReason.BodyOffContract, path, BodyConformance.Refused(document, schemas, TranslatedGrpc.RequestOf(example.Operation), example.Exchange)
-                    .Concat(contract.GivenAgain(example.Operation, example.Exchange)).Distinct()),
+                    .Select(field => field.Place).Concat(contract.GivenAgain(example.Operation, example.Exchange)).Distinct()),
             };
         }).OfType<CheckFinding>()]);
     }
