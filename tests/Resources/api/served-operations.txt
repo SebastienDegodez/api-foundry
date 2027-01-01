@@ -54,6 +54,7 @@ GET /api/portal/apis/{name}/agent-card
 GET /api/portal/apis/{name}/agent-card.json
 # A part of the text of the contract of that API, for an agent.
 GET /api/portal/apis/{name}/contract-text
+GET /api/contract-evolutions
 # The guides the owner team of that API wrote in its repository, none on the parity host, where any one of them is refused 404 ApiGuideNotFound.
 GET /api/portal/apis/{name}/guides
 GET /api/portal/apis/{name}/guides/{guide}/text
@@ -236,6 +237,7 @@ GET /api/portal/agents
 GET /api/portal/agents/contract-score
 GET /api/portal/agents/team-context
 POST /api/portal/agents/contract-score
+POST /api/portal/agents/contract-evolutions
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

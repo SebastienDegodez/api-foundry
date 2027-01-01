@@ -14,6 +14,7 @@ using Foundry.Application.ContractScores;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Containers;
@@ -147,6 +148,10 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     /// <summary>Gives the group of Karim this role in checkout-team.</summary>
     public Task GiveKarimAsync(SpaceRole role) => host!.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId("checkout-team"), new RoleDecisionId(Guid.NewGuid()),
         new RoleDecision(new RoleChange(GroupName.Named("checkout-team")!, new RoleReplacement(null, role)), new RoleTrace("Nadia", DivergencesCheckedAt)), CancellationToken.None);
+
+    /// <summary>The evolutions kept of the contract of this API.</summary>
+    public Task<IReadOnlyList<ContractEvolution>> EvolutionsOfAsync(string api) =>
+        host!.Services.GetRequiredService<IContractEvolutionRepository>().AboutAsync([new ApiName(api)], CancellationToken.None);
 
     /// <summary>What Karim asks on the pages of Foundry.</summary>
     public async Task<JsonNode?> PageAsync(HttpMethod method, string path, JsonNode? body)

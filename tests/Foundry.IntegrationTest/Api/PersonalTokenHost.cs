@@ -75,9 +75,9 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
     public Task GiveAsync(SpaceRole? role, string space = Checkout, string email = Karim) => Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(space), new RoleDecisionId(Guid.NewGuid()),
         new RoleDecision(new RoleChange(PersonEmail.Named(email)!, new RoleReplacement(null, role)), new RoleTrace("Nadia", Decided)), Stop);
 
-    /// <summary>The catalogue its last pass wrote: cart-api of checkout, payments-api of paiements.</summary>
-    public Task HoldCatalogueAsync() => Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
-        InternalCatalogue.Of([Owned("cart-api", Checkout), Owned("payments-api", "paiements")], clock.GetUtcNow()), Stop);
+    /// <summary>The catalogue its last pass wrote: cart-api of checkout, payments-api of paiements, and these others.</summary>
+    public Task HoldCatalogueAsync(params string[] more) => Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
+        InternalCatalogue.Of([Owned("cart-api", Checkout), Owned("payments-api", "paiements"), .. more.Select(api => Owned(api, "paiements"))], clock.GetUtcNow()), Stop);
 
     /// <summary>Makes payments-api private to paiements.</summary>
     public Task HidePaymentsAsync() => Services.GetRequiredService<IApiVisibilityJournalGateway>().RecordAsync(new ApiName("payments-api"), new VisibilityDecisionId(Guid.NewGuid()),
@@ -138,10 +138,13 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
         });
     }
 
-    /// <summary>The contract Microcks holds of every API, with a comment its team wrote for itself.</summary>
+    /// <summary>An API whose contract Microcks no longer holds.</summary>
+    public const string Lost = "lost-api";
+
+    /// <summary>The contract Microcks holds of every other API, with a comment its team wrote for itself.</summary>
     private sealed class Texts : IApiContractTextsGateway
     {
-        public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult<ImportedContractText?>(
+        public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(api.Name.Value == Lost ? null :
             new ImportedContractText("openapi.yaml", $"openapi: 3.0.3\ninfo: {{title: {api.Name.Value}, version: '{api.Version.Value}'}}\n# ask Nadia first\npaths: {{}}\n"));
 
         public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) => ValueTask.FromResult<CatalogueOperationDescription?>(null);
