@@ -18,6 +18,25 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     /// <summary>The branch the contracts are read on.</summary>
     public const string Main = PublishedContractSources.MainBranch;
 
+    /// <summary>The APIs private to others, whose labels and service in Microcks are not told on a contract of the repository that bears their name.</summary>
+    public IReadOnlySet<ApiName> Hidden { get; private init; } = new HashSet<ApiName>();
+
+    /// <summary>
+    /// These contracts for a person of these teams, <paramref name="privates"/> being the APIs private to others (A5.3, NFR-A02): theirs in
+    /// Microcks are left out, and a file of the repository that bears such a name keeps the owner of the repository, as under a name no API bears.
+    /// </summary>
+    public TeamContracts SeenBy(IReadOnlyCollection<TeamSpaceId> teams, IReadOnlySet<ApiName> privates)
+    {
+        var hidden = new HiddenApis(privates);
+        List<TeamContract> seen = [.. Contracts.Where(contract => contract.Imported is not { } api || !hidden.Hide(api, contract.Owner, teams))];
+        return this with
+        {
+            Contracts = seen,
+            Assigned = Assigned.Without(privates),
+            Hidden = privates.Except(seen.Select(contract => contract.Imported).OfType<ApiName>()).ToHashSet(),
+        };
+    }
+
     /// <summary>
     /// The contract of the team's declared repository at that path, read on <see cref="Main"/> (E1.9, E2.4): one read, and
     /// only when the bindings cover the repository and the team's contract pattern matches the path (§11 Isolation,
@@ -94,7 +113,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         try
         {
             return await reads.ContractOf(api.Api, cancellationToken) is { } document
-                ? [new TeamContract(TeamContract.Microcks, document.Name, document.Content, api.Owner)]
+                ? [new TeamContract(TeamContract.Microcks, document.Name, document.Content, api.Owner) { Imported = api.Api.Name }]
                 : [];
         }
         catch (ContractNotSupportedException)

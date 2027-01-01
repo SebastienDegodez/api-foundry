@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's <see cref="ITeamContractSources"/>: reads Microcks, the team's declared files and its repository, then
+/// Test design's <see cref="IWholeTeamContractSources"/>: reads Microcks, the team's declared files and its repository, then
 /// hands the reads to the pure statics of <see cref="TeamContracts"/>, which decide. Owns no rule itself.
 /// </summary>
 internal sealed class TeamContractSourcesReader(
@@ -13,7 +13,7 @@ internal sealed class TeamContractSourcesReader(
     IDeclaredContractFiles declaredFiles,
     ITeamRepositoryBindings bindings,
     IRepositoryContractFilesGateway files,
-    IRepositoryContractsGateway repositories) : ITeamContractSources
+    IRepositoryContractsGateway repositories) : IWholeTeamContractSources
 {
     public ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string path, CancellationToken cancellationToken) =>
         TeamContracts.AtAsync(teamSpaceId, AsyncReads(), bindings.CoversAsync, path, cancellationToken);

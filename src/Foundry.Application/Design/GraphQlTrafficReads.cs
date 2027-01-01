@@ -20,7 +20,7 @@ internal sealed record GraphQlTrafficReads(
     internal async ValueTask<GraphQlTraffic> TrafficAsync(
         TeamSpaceId teamSpaceId, TeamRestContracts.Read contracts, IReadOnlyList<MappedFlows.MappedFlow> mapped, CancellationToken cancellationToken)
     {
-        var (imported, labels) = await InMicrocksAsync(teamSpaceId, cancellationToken);
+        var (imported, labels) = await InMicrocksAsync(teamSpaceId, contracts.Hidden, cancellationToken);
         IReadOnlyList<GraphQlTraffic.Api> apis =
             [.. (await InRepositoryAsync(contracts, cancellationToken)).Concat(imported).DistinctBy(api => api.Contract.Api)];
         return new GraphQlTraffic(apis, TrafficFlows.TableOf(teamSpaceId, apis.Select(api => (api.Contract.Api, api.Owner)), labels, mapped));
@@ -42,11 +42,11 @@ internal sealed record GraphQlTrafficReads(
     }
 
     /// <summary>
-    /// The APIs of the team Microcks serves, and the labels of every one; none while it does not answer: the contracts already name it
+    /// The APIs of the team Microcks serves, and the labels of every one but those private to others (A5.3); none while it does not answer: the contracts already name it
     /// as a source that did not. The schema of another team is not even read.
     /// </summary>
     private async ValueTask<(List<GraphQlTraffic.Api> Apis, Dictionary<ApiIdentity, IReadOnlyList<string>> Labels)> InMicrocksAsync(
-        TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+        TeamSpaceId teamSpaceId, IReadOnlySet<ApiName> hidden, CancellationToken cancellationToken)
     {
         try
         {
@@ -54,7 +54,11 @@ internal sealed record GraphQlTrafficReads(
             var labels = new Dictionary<ApiIdentity, IReadOnlyList<string>>();
             foreach (var api in (await Served(cancellationToken)).Where(api => api.Protocol == ImportedApiProtocol.GraphQl))
             {
-                labels[api.Api] = api.Labels;
+                if (api.Owner.Admits(teamSpaceId) || !hidden.Contains(api.Api.Name))
+                {
+                    labels[api.Api] = api.Labels;
+                }
+
                 if (api.Owner.Admits(teamSpaceId) && await SchemaOf(api.Api, cancellationToken) is { } document && await Read(document, cancellationToken) is { } schema)
                 {
                     apis.Add(new GraphQlTraffic.Api(TeamContract.Microcks, api.Owner, document, schema));

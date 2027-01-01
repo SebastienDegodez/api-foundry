@@ -26,7 +26,7 @@ internal static class TeamRestContracts
                 others.Add(contract);
             }
         }
-        return new Read([.. readable], [.. contracts.Unreached]) { Others = others, Assigned = contracts.Assigned };
+        return new Read([.. readable], [.. contracts.Unreached]) { Others = others, Assigned = contracts.Assigned, Hidden = contracts.Hidden };
     }
 
     private static async ValueTask<ReadContract?> ReadableAsync(
@@ -54,6 +54,13 @@ internal static class TeamRestContracts
 
         /// <summary>The APIs an administrator assigned, which tell the owner of a contract once it is read.</summary>
         internal required AssignedApis Assigned { get; init; }
+
+        /// <summary>The APIs private to others (<see cref="TeamContracts.Hidden"/>).</summary>
+        internal required IReadOnlySet<ApiName> Hidden { get; init; }
+
+        /// <summary>The labels of Microcks but those of the APIs private to others: a contract that bears such a name has none (A5.3).</summary>
+        internal IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> Told(IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> labels) =>
+            labels.Where(one => !Hidden.Contains(one.Key.Name)).ToDictionary(one => one.Key, one => one.Value);
 
         internal IEnumerable<(ApiIdentity Api, ApiOwner Owner)> Owned() => Contracts.Select(contract => (contract.Contract.Api, contract.Owner));
 

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Composition of the owners that tell nothing of a private API (A5.3), written once for the modules that need them. The catalogue, which
+/// Composition of the owners and of the contracts that tell nothing of a private API (A5.3), written once for the modules that need them. The catalogue, which
 /// the host adds after, answers which are private: asked when first resolved.
 /// </summary>
 internal static class OwnersKeepingPrivateApisModule
@@ -20,6 +20,13 @@ internal static class OwnersKeepingPrivateApisModule
             new OwnedApis(provider.GetRequiredService<IMicrocksContractsGateway>(), provider.GetRequiredService<ITeamHoldings>(), provider.GetRequiredService<IContractReaderGateway>()),
             provider.GetRequiredService<IContractReaderGateway>(),
             provider.GetRequiredService<ITeamSpaceApis>(), provider.GetRequiredService<IUserAuthorization>()));
+
+    internal static void TryAddTeamContracts(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IWholeTeamContractSources, TeamContractSourcesReader>();
+        services.TryAddSingleton<ITeamContractSources>(provider => new TeamContractsKeepingPrivateApis(
+            provider.GetRequiredService<IWholeTeamContractSources>(), provider.GetRequiredService<ITeamSpaceApis>(), provider.GetRequiredService<IUserAuthorization>()));
+    }
 
     internal static void TryAddProposalOwners(this IServiceCollection services) =>
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners>(provider => new OwnersKeepingPrivateApis(

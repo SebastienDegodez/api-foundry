@@ -248,7 +248,7 @@ public static class DesignModule
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddContractOwners();
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
-        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddTeamContracts();
         services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
         services.TryAddSingleton<ITeamRepositoryBindings, TeamRepositoryBindings>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
