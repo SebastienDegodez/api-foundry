@@ -67,6 +67,8 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
     [InlineData("", HttpStatusCode.BadRequest, "MalformedRequest", "[\"edits\"]")]
     [InlineData("null", HttpStatusCode.BadRequest, "MalformedRequest", "[\"edits[0]\"]")]
     [InlineData("""{"before":"paths","after":"x"},{"before":"","after":"x"}""", HttpStatusCode.BadRequest, "MalformedRequest", "[\"edits[1].before\"]")]
+    [InlineData("""{"after":"x"}""", HttpStatusCode.BadRequest, "MalformedRequest", "[\"edits[0].before\"]")]
+    [InlineData("""{"before":"paths: {}"}""", HttpStatusCode.BadRequest, "MalformedRequest", "[\"edits[0].after\"]")]
     public async Task A_change_that_cannot_be_made_is_refused_with_its_place(string edits, HttpStatusCode expected, string reason, string parameters)
     {
         var host = await ConnectedAsync();
@@ -74,6 +76,44 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
         var (status, refusal) = await AsAgentAsync(host, Asked(edits));
 
         Assert.Equal((expected, reason, parameters), (status, Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
+    }
+
+    [Theory]
+    [InlineData("""{"reason":"why","edits":[]}""", "[\"api\"]")]
+    [InlineData("""{"api":"payments-api","edits":[]}""", "[\"reason\"]")]
+    [InlineData("""{"api":"payments-api","reason":"why"}""", "[\"edits\"]")]
+    public async Task What_is_not_said_is_named(string asked, string parameters)
+    {
+        var host = await ConnectedAsync();
+
+        var (status, refusal) = await AsAgentAsync(host, JsonDocument.Parse(asked).RootElement);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest", parameters), (status, Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
+    }
+
+    [Fact]
+    public async Task The_line_ends_of_the_agent_do_not_matter()
+    {
+        var host = await ConnectedAsync();
+
+        var (_, unix) = await AsAgentAsync(host, Asked("""{"before":"openapi: 3.0.3\ninfo","after":"openapi: 3.0.4\ninfo"}"""));
+        var (status, windows) = await AsAgentAsync(host, Asked("""{"before":"openapi: 3.0.3\r\ninfo","after":"openapi: 3.0.4\r\ninfo"}"""));
+
+        Assert.Equal((HttpStatusCode.OK, unix.GetRawText()), (status, windows.GetRawText()));
+    }
+
+    [Theory]
+    [InlineData("paiements", HttpStatusCode.OK, 1)]
+    [InlineData("checkout", HttpStatusCode.NotFound, 0)]
+    public async Task A_private_API_is_proposed_a_change_by_its_own_team_alone(string space, HttpStatusCode expected, int toReview)
+    {
+        var host = await ConnectedAsync(space: space);
+        await host.HidePaymentsAsync();
+
+        var (status, _) = await AsAgentAsync(host, Asked(Paths));
+        var (_, listed, _) = await host.AsKarimAsync(HttpMethod.Get, Listing, headers: ("Foundry-Team-Space", "paiements"));
+
+        Assert.Equal((expected, toReview), (status, listed.GetProperty("evolutions").GetArrayLength()));
     }
 
     [Theory]
@@ -177,7 +217,7 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
 
     private static (string, string)[] AgentHeaders() => [("X-Foundry-Agent", AgentReference.Of(Claude).Text), (TestIdentity.ClientHeader, PersonalTokenHost.Gateway)];
 
-    private async Task<PersonalTokenHost> ConnectedAsync(bool mayPropose = true, string storage = "file")
+    private async Task<PersonalTokenHost> ConnectedAsync(bool mayPropose = true, string storage = "file", string space = "checkout")
     {
         var now = new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero);
         var host = hosts[storage] = new PersonalTokenHost(PersonalTokenHost.StorageIn(folder.FullName, storage), new FakeTimeProvider(now));
@@ -185,7 +225,7 @@ public sealed class AgentContractEvolutionApiTest : IDisposable
         await host.HoldCatalogueAsync();
         await new AgentJournal(host.Services.GetRequiredService<IAgentLines>())
             .RecordAsync(new RoleDecisionId(Guid.NewGuid()), agents => agents.Present(Claude, now), TestContext.Current.CancellationToken);
-        var (connected, _, _) = await host.AsKarimAsync(HttpMethod.Post, "/api/my-agents/connections", new { client = "claude-code", space = "checkout", mayPropose });
+        var (connected, _, _) = await host.AsKarimAsync(HttpMethod.Post, "/api/my-agents/connections", new { client = "claude-code", space, mayPropose });
         Assert.Equal(HttpStatusCode.NoContent, connected);
         return host;
     }

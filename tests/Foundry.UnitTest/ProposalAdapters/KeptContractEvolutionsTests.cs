@@ -23,6 +23,8 @@ public sealed class KeptContractEvolutionsTests : IDisposable
     [InlineData(null, 1, "\"lines\":[\"-b\"]", "\"lines\":[\"\"]")]
     [InlineData(null, 1, "\"reason\":\"why\"", "\"reason\":null")]
     [InlineData(null, 1, "\"line\":1,", "")]
+    [InlineData(null, 1, "\"changes\":[", "\"changes\":[null,")]
+    [InlineData(null, 1, "\"teamSpace\":\"checkout-team\"", "\"teamSpace\":\"No Team\"")]
     public async Task A_file_that_is_no_evolution_is_skipped_and_told(string? document, int told, string former = "", string changed = "")
     {
         var token = TestContext.Current.CancellationToken;

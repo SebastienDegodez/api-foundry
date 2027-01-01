@@ -97,6 +97,25 @@ Feature: Un agent propose à l'équipe propriétaire de changer le contrat de so
     Then payments-team a 1 proposition à relire
 
   @edge
+  Scenario: S3c_Un passage de plusieurs lignes se trouve aussi dans un fichier écrit sous Windows
+    Given le fichier du contrat a les fins de ligne de Windows
+    When l'agent de Karim propose :
+      | avant                                | après                                 |
+      | type: string\n                enum: [CUSTOMER_REQUEST, FRAUD] | type: string |
+    Then payments-team a 1 proposition à relire
+    And son changement 1 se lit à partir de la ligne 8 :
+      """
+             type: object
+             properties:
+               reason:
+      -          type: string
+      -          enum: [CUSTOMER_REQUEST, FRAUD]
+      +          type: string
+               amount:
+                 type: integer
+      """
+
+  @edge
   Scenario: S4_Deux passages qui se suivent sans se toucher sont deux changements
     When l'agent de Karim propose :
       | avant          | après          |
@@ -117,6 +136,19 @@ Feature: Un agent propose à l'équipe propriétaire de changer le contrat de so
       | enum: [CUSTOMER_REQUEST, FRAUD] | enum: [CUSTOMER_REQUEST | le YAML n'est plus lisible |
       | title: acme-payments | title: acme-refunds  | c'est le contrat d'une autre API  |
       | openapi: 3.0.3       |                      | ce n'est plus un contrat          |
+
+  @happy-path
+  Scenario Outline: S5b_Un contrat AsyncAPI ou écrit en JSON se change de la même façon
+    Given le contrat d'acme-payments est « <contrat> »
+    When l'agent de Karim propose :
+      | avant   | après   |
+      | <avant> | <après> |
+    Then payments-team a 1 proposition à relire
+
+    Examples:
+      | contrat                                                                                   | avant        | après                   |
+      | {"openapi": "3.0.3", "info": {"title": "acme-payments", "version": "2.3.0"}, "paths": {}} | "paths": {}  | "paths": {"/refunds": {}} |
+      | {asyncapi: 2.6.0, info: {title: acme-payments, version: 2.3.0}, channels: {}}             | channels: {} | channels: {refunds: {}} |
 
   @edge
   Scenario: S6_La même proposition envoyée deux fois n'est gardée qu'une fois

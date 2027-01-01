@@ -9,6 +9,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.Authorization;
+using Microsoft.Extensions.Configuration;
 using Reqnroll;
 
 // Bindings of contract-evolutions.feature (FR-204, FR-205) at the use-case level (ProposeContractEvolutionUseCase, ListContractEvolutionsUseCase):
@@ -36,6 +37,12 @@ public sealed class ContractEvolutionsSteps : IWrittenContracts, IApisOfTeamSpac
 
     [Given(@"^le fichier du contrat commence par une marque d'ordre des octets, puis par le commentaire « (.+) »$")]
     public void WithAByteOrderMark(string comment) => contract = $"\uFEFF# {comment}\n{contract}";
+
+    [Given(@"^le fichier du contrat a les fins de ligne de Windows$")]
+    public void WithWindowsLineEnds() => contract = contract.ReplaceLineEndings("\r\n");
+
+    [Given(@"^le contrat d'acme-payments est « (.+) »$")]
+    public void AnotherContract(string text) => contract = text;
 
     [Given(@"^checkout-team a déjà (\d+) propositions en revue pour acme-payments$")]
     public async Task AlreadyProposed(int evolutions)
@@ -186,7 +193,7 @@ public sealed class ContractEvolutionsSteps : IWrittenContracts, IApisOfTeamSpac
 
     private async Task ProposeAsync(ValueList<ContractEdit> edits, string person, string team, IUserAuthorization user, string reason = "besoin de checkout")
     {
-        var contracts = new CatalogueEvolvedContracts(this, new ContractIdentities(new YamlContractShapes()));
+        var contracts = new CatalogueEvolvedContracts(this, new ContractIdentities(ContractShapesByKind.From(new ConfigurationBuilder().Build())));
         var command = new ProposeContractEvolutionCommand(new EvolutionAuthor(new TeamSpaceId(team), new ProposingAgent(person, "claude-code")), Payments, new EvolutionRequest(reason, edits));
         refusal = await Record.ExceptionAsync(() => new ProposeContractEvolutionUseCase(contracts, this, this, user).HandleAsync(command, TestContext.Current.CancellationToken));
     }
