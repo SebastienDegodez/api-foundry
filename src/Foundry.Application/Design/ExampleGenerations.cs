@@ -48,7 +48,7 @@ internal static class ExampleGenerations
     private static IEnumerable<ProposalNoteDraft> LeftOut(IReadOnlyList<Technique> selected, DisabledAlgorithms disabled) =>
         AlgorithmCatalog.LeftOut(selected, disabled).Select(technique => new ProposalNoteDraft(DisabledTechnique, new ValueList<string>(new[] { technique.Text })));
 
-    private static CoverageGapDraft Draft(CoverageGap gap) =>
+    internal static CoverageGapDraft Draft(CoverageGap gap) =>
         new(gap.Operation(), gap.Field(), gap.Label().Technique.Text, gap.Label().Algorithm(), gap.Reason().Text());
 
     internal static SubmittedNotice Notice(DesignNotice notice) => new(notice.Operation, notice.Reason.Text());

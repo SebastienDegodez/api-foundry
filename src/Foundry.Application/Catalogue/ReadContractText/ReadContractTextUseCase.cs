@@ -14,19 +14,7 @@ public sealed class ReadContractTextUseCase(
     public async Task<ContractTextViewModel> HandleAsync(ReadContractTextQuery query, CancellationToken cancellationToken)
     {
         var seen = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
-        if (seen?.Entries.Named(query.Api) is not { } entry)
-        {
-            throw new ApiNotInCatalogueException(query.Api);
-        }
-
-        seen.RequireOwned(query.Api);
-        if (!entry.Api.HasScorableContract())
-        {
-            throw new ContractTextNotOfferedException(query.Api);
-        }
-
-        var inForce = entry.Api.Identity with { Version = seen.LastVersionInForceOf(query.Api) ?? throw new ContractOnlyProposedException(query.Api) };
-        var text = await (entry.Api.ServesEvents() ? events.EventContractOfAsync(inForce, cancellationToken) : texts.TextOfAsync(inForce, cancellationToken)) ?? throw new CatalogueContractUnavailableException();
-        return new(inForce, ContractExcerpt.Of(uncommented.WithoutComments(text.Content), query.Asked));
+        var contract = await WrittenContracts.SeenAsync(seen, query.Api, texts, events, cancellationToken);
+        return new(contract.Api, ContractExcerpt.Of(uncommented.WithoutComments(contract.Content), query.Asked));
     }
 }

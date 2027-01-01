@@ -54,6 +54,27 @@ public sealed class GraphQlChecksTest
     public void A_field_the_query_does_not_ask_is_not_missing(string operation, string query, string variables, string answer, string places) =>
         Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, One(operation, query, variables, answer))));
 
+    /// <summary>An answer with errors is one the mock gives: the errors a client reads are left aside, and the answer they took the place of.</summary>
+    [Theory]
+    [InlineData("data: {films: null}, errors: [{message: no}]", "")]
+    [InlineData("data: null, errors: [{message: no}]", "")]
+    [InlineData("errors: [{message: no}, {message: again}]", "")]
+    [InlineData("data: {films: [{id: a, title: 12}]}, errors: [{message: no}]", "data.films[0].title")]
+    [InlineData("data: {films: null, other: 1}, errors: [{message: no}]", "data.films, data.other")]
+    [InlineData("data: {}, errors: [{message: no}]", "data.films")]
+    [InlineData("data: {other: null}, errors: [{message: no}]", "data.films, data.other")]
+    [InlineData("data: {films: []}, errors: [{message: no}, {code: 1}]", "errors")]
+    [InlineData("data: {films: []}, errors: [{message: 12}]", "errors")]
+    [InlineData("data: {films: []}, errors: [no]", "errors")]
+    [InlineData("data: {films: []}, errors: []", "errors")]
+    [InlineData("data: {films: []}, errors: no", "errors")]
+    public void An_answer_with_errors_is_held_against_what_it_still_gives(string answer, string places)
+    {
+        var example = "  films:\n    a:\n      request: {body: {query: \"" + FilmsQuery + "\", variables: {" + Films + "}}}\n      response: {status: \"200\", mediaType: application/json, body: {" + answer + "}}\n";
+
+        Assert.Equal(places, string.Join(", ", Details(FindingReason.BodyOffContract, example)));
+    }
+
     /// <summary>What sends no query tells nothing of what it asks: all the schema requires is.</summary>
     [Theory]
     [InlineData("body: {variables: {genre: DRAMA, first: 10}}")]
@@ -140,6 +161,26 @@ public sealed class GraphQlChecksTest
     [Fact]
     public void An_answer_in_double_braces_is_named_even_for_an_operation_the_schema_does_not_declare() =>
         Assert.Equal(["response"], Details(FindingReason.NotAnsweredAsWritten, One("lost", "query lost { lost }", "", "lost: '{{ now() }}'")));
+
+    // What Foundry writes for a field that changes is evaluated as it means; anything else would be too, and was not meant.
+    [Theory]
+    [InlineData("films: '{{ uuid() }}'", "")]
+    [InlineData("films: [{id: '{{ now(yyyy-MM-dd) }}'}, '{{ randomString(16) }}']", "")]
+    [InlineData("films: '{{ randomString(128) }}'", "")]
+    [InlineData("films: '{{ randomString(15) }}'", "response")]
+    [InlineData("films: '{{ randomString(129) }}'", "response")]
+    [InlineData("films: '{{ uuid() }} '", "response")]
+    [InlineData("films: ['{{ now() }}']", "response")]
+    [InlineData("films: {'{{ uuid() }}': 1}", "response")]
+    [InlineData("films: '{{ uuid() }}'}, errors: [{message: '{{ uuid() }}'}], more: {a: 1", "response")]
+    [InlineData("films: 1}, '{{ uuid() }}': {a: 1", "response")]
+    [InlineData("films: 1}, extensions: , more: {a: 1", "")]
+    public void Only_an_expression_foundry_writes_is_an_answer(string answer, string place) =>
+        Assert.Equal(place.Length == 0 ? [] : [place], Details(FindingReason.NotAnsweredAsWritten, One("films", FilmsQuery, Films, answer)));
+
+    [Fact]
+    public void An_answer_that_is_no_object_is_read_too() =>
+        Assert.Equal(["response"], Details(FindingReason.NotAnsweredAsWritten, One("films", FilmsQuery, Films, "films: 1").Replace("body: {data: { films: 1 } }", "body: '{{ uuid() }}'", StringComparison.Ordinal)));
 
     // Three examples of the same arguments: each of the last two names the first, the one the mock gives.
     [Fact]

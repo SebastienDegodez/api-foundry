@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Grpc;
 using Foundry.Infrastructure.Rejections;
@@ -20,11 +22,15 @@ internal static class GrpcBodies
             var path = example.Operation + " " + example.Name;
             return new[]
             {
-                GraphQlBodies.Finding(FindingReason.NotAnsweredAsWritten, path, GraphQlBodies.Evaluated(example.Exchange)),
+                GraphQlBodies.Finding(FindingReason.NotAnsweredAsWritten, path, Evaluated(example.Exchange)),
                 unreachable.TryGetValue(path, out var reached) ? new CheckFinding(FindingReason.SameArgumentsAsBefore, path, reached) : null,
                 GraphQlBodies.Finding(FindingReason.BodyOffContract, path, BodyConformance.Refused(document, schemas, TranslatedGrpc.RequestOf(example.Operation), example.Exchange)
                     .Select(field => field.Place).Concat(contract.GivenAgain(example.Operation, example.Exchange)).Distinct()),
             };
         }).OfType<CheckFinding>()]);
     }
+
+    /// <summary>What Microcks would evaluate instead of giving it, an expression Foundry writes for GraphQL included: a mock of gRPC gives no changing value.</summary>
+    private static string[] Evaluated(JsonObject exchange) =>
+        (exchange["response"] as JsonObject)?["body"] is { } answer && GraphQlAnswering.IsEvaluated(answer.ToJsonString()) ? ["response"] : [];
 }

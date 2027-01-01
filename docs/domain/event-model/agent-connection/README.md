@@ -181,7 +181,8 @@ An agent administers by seven tools of API Foundry MCP, each a route of the HTTP
 Every agent lists them all; one that was given nothing, or something else, is refused with the reason, and told that its person gives the right on « Mes agents » (`AgentMayNotAdminister`); another team space than its own answers `NotATeamSpaceMember`. The
 gateway cannot mark a tool that writes, so its description says « Changes data. », and to call it only when the person asked for this very change.
 
-Not yet: no tool of API Foundry MCP proposes; the journals of the roles and of the APIs name the
+With API Foundry MCP, an agent its person lets propose also [proposes a change of a contract](../contract-evolutions/README.md#propose-a-change-of-a-contract),
+which names the person and the agent. Not yet: the journals of the roles and of the APIs name the
 person, not the agent, whose calls are in its own history.
 
 ## Keep and read what an agent did

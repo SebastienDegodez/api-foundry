@@ -25,9 +25,9 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
             page.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Address, page.GetProperty("address").GetString());
         Assert.Equal("checkout-team", page.GetProperty("teamContext").GetString());
-        Assert.Equal(["catalogue.read"], page.GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()));
+        Assert.Equal(["catalogue.read", "proposals.review"], page.GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()));
         Assert.Equal(
-            [("search_apis", "read"), ("get_operation", "read"), ("get_changes", "read"), ("get_guide", "read"), ("get_agent_card", "read"), ("get_contract_text", "read"), ("get_contract_score", "read"), ("score_contract", "read"), ("get_team_context", "read"),
+            [("search_apis", "read"), ("get_operation", "read"), ("get_changes", "read"), ("get_guide", "read"), ("get_agent_card", "read"), ("get_contract_text", "read"), ("get_contract_score", "read"), ("score_contract", "read"), ("get_team_context", "read"), ("propose_contract_change", "review"),
              ("get_api_visibility", "read"), ("change_api_visibility", "administer"), ("get_api_calendar", "read"), ("announce_service_end", "administer"), ("get_space_roles", "read"), ("give_space_role", "administer"), ("withdraw_space_role", "administer")],
             page.GetProperty("tools").EnumerateArray().Select(tool => (tool.GetProperty("name").GetString(), tool.GetProperty("use").GetString())));
         Assert.Equal(["llms.txt", "context.md"], page.GetProperty("alsoAvailable").EnumerateArray().Select(item => item.GetString()));

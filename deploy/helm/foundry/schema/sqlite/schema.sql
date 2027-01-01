@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 45
+  version INTEGER NOT NULL DEFAULT 46
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -576,4 +576,14 @@ CREATE TABLE repeatable_calls (
   id TEXT NOT NULL PRIMARY KEY,
   document TEXT NOT NULL,
   expires_at INTEGER NOT NULL
+);
+
+-- The evolutions of the contract of an API that the agents propose to its owner team (FR-204): one row per evolution, the JSON document the
+-- file mode writes (who proposes it and when, why, each passage and what replaces it), under the team space that proposes it. Never forgotten.
+CREATE TABLE contract_evolutions (
+  api TEXT NOT NULL,
+  id TEXT NOT NULL,
+  team_space TEXT NOT NULL,
+  document TEXT NOT NULL,
+  PRIMARY KEY (api, id)
 );

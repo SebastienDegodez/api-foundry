@@ -448,6 +448,36 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     /// <summary>The adapters of one start of Foundry in this suite's mode.</summary>
+    [Fact]
+    public async Task The_evolutions_proposed_for_an_API_are_found_again_whole_by_its_name()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var first = Evolution("a1", "acme-payments", "checkout-team", "pour les doubles débits");
+        await Evolutions().AddAsync(Evolution("a2", "acme-payments", "orders-team", "pour les commandes"), token);
+        await Evolutions().AddAsync(first, token);
+        await Evolutions().AddAsync(Evolution("a3", "Acme Orders / v2", "checkout-team", "pour les retours"), token);
+        await Evolutions().AddAsync(Evolution("a1", "acme-payments", "checkout-team", "gardée déjà"), token);
+
+        var about = (await Evolutions().AboutAsync([new ApiName("acme-payments"), new ApiName("Acme Orders / v2"), new ApiName("acme-unknown")], token)).OrderBy(evolution => evolution.Id.Value, StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(["a1", "a2", "a3"], about.Select(evolution => evolution.Id.Value));
+        Assert.Equal(["a3"], (await Evolutions().AboutAsync([new ApiName("Acme Orders / v2")], token)).Select(evolution => evolution.Id.Value));
+        Assert.Empty(await Evolutions().AboutAsync([], token));
+        var (filed, subject) = about[0].File();
+        Assert.Equal((first.File().Filed, first.File().Subject.Api, "pour les doubles débits"), (filed, subject.Api, subject.Rationale.Reason));
+        var change = Assert.Single(subject.Rationale.Changes);
+        Assert.Equal((new ContractEdit("b\n", ""), 7), (change.Edit, change.Passage.Line));
+        Assert.Equal(Lines, change.Passage.Lines.Stream());
+    }
+
+    private static readonly LineDifference[] Lines = [new(LineChange.Unchanged, "a"), new(LineChange.Removed, "-b"), new(LineChange.Added, "+é")];
+
+    private static ContractEvolution Evolution(string id, string api, string team, string reason) => ContractEvolution.Propose(new EvolutionId(id),
+        new FiledEvolution(new EvolutionAuthor(new TeamSpaceId(team), new ProposingAgent("Karim", "claude-code")), Noon.AddMilliseconds(5)),
+        new EvolutionSubject(ApiIdentity.Of(api, "2.3.0"), new EvolutionRationale(reason, [new EvolutionChange(new ContractEdit("b\n", ""), new ChangedPassage(7, new LineDifferences(Lines)))])));
+
+    private IContractEvolutionRepository Evolutions() => Provider().GetRequiredService<IContractEvolutionRepository>();
+
     private Stores Start()
     {
         var provider = Provider();

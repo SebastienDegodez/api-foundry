@@ -75,6 +75,74 @@ public sealed class GraphQlCasesTest
         Assert.Equal([2, 1], cases.Stream().Select(found => found.Calls().Value));
     }
 
+    [Fact]
+    public async Task What_a_case_knows_stays_known_after_a_call_that_did_not_ask_it()
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content,
+            ("""{ claim(number: \"1\") { status amount policy { number holder } } }""", """{"claim":{"status":"DECIDED","amount":1,"policy":{"number":"P","holder":"A"}}}"""),
+            ("""{ claim(number: \"2\") { number amount } }""", """{"claim":{"number":"2","amount":1}}"""),
+            ("""{ claim(number: \"3\") { status } }""", """{"claim":{"status":"DECLARED"}}"""));
+
+        Assert.Equal([2, 1], cases.Stream().Select(found => found.Calls().Value));
+    }
+
+    /// <summary>Asked with arguments too, under another name: the place is the one asked without any, at every depth.</summary>
+    [Fact]
+    public async Task A_field_asked_with_and_without_arguments_was_asked()
+    {
+        var cases = await CasesAsync("type Query { one: Wide } type Wide { text(size: Int): String within: Deep } type Deep { text(size: Int): String size: Int }",
+            ("{ one { short: text(size: 1) text within { short: text(size: 1) text size } } }", """{"one":{"short":"a","text":"ab","within":{"short":"a","text":"ab","size":2}}}"""));
+
+        Assert.Empty(NotAsked(Assert.Single(cases.Stream())));
+    }
+
+    [Fact]
+    public async Task Two_codes_are_not_one_that_reads_as_both()
+    {
+        var cases = await CasesAsync(ClaimsGraph.Schema().Content,
+        [
+            Observed("""{ claim(number: \"1\") { number } }""", """{"errors":[{"message":"m","extensions":{"code":"A B"}}]}"""),
+            Observed("""{ claim(number: \"2\") { number } }""", """{"errors":[{"message":"m","extensions":{"code":"A"}},{"message":"m","extensions":{"code":"B"}}]}"""),
+        ]);
+
+        Assert.Equal(2, cases.Stream().Count());
+    }
+
+    [Fact]
+    public async Task At_most_twenty_errors_are_kept()
+    {
+        var errors = string.Join(',', Enumerable.Range(0, 21).Select(rank => $$"""{"message":"m{{rank}}"}"""));
+
+        var answer = Body(Assert.Single((await CasesAsync(ClaimsGraph.Schema().Content, [Observed("{ claim { number } }", "{\"data\":null,\"errors\":[" + errors + "]}")])).Stream()));
+
+        Assert.Equal((true, false), (answer.Contains("\"m19\"", StringComparison.Ordinal), answer.Contains("\"m20\"", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    [InlineData(0, false)]
+    public async Task A_text_too_long_or_empty_is_no_code(int length, bool kept)
+    {
+        var failed = Observed("{ claim { number } }", "{\"data\":null,\"errors\":[{\"message\":\"m\",\"extensions\":{\"code\":\"" + new string('a', length) + "\"}}]}");
+
+        Assert.Equal(kept, Body(Assert.Single((await CasesAsync(ClaimsGraph.Schema().Content, [failed])).Stream())).Contains("extensions", StringComparison.Ordinal));
+    }
+
+    /// <summary>What the schema requires is owed by no one once the errors took its place; the arguments, and a value given beside the errors, still are judged.</summary>
+    [Theory]
+    [InlineData("{ openClaims }", """{"data":{"openClaims":null},"errors":[{"message":"m"}]}""", "")]
+    [InlineData("{ openClaims }", """{"data":{"openClaims":null}}""", "response.body.data.openClaims OutsideContract")]
+    [InlineData("{ claim { number } }", """{"data":12,"errors":[{"message":"m"}]}""", "")]
+    [InlineData("{ claim(number: 12) { number } }", """{"data":null,"errors":[{"message":"m"}]}""", "request.body.variables.number OutsideContract")]
+    [InlineData("{ claim { number status } }", """{"data":{"claim":{"number":"1","status":"LOST"}},"errors":[{"message":"m"}]}""", "response.body.data.claim.status OutsideContract")]
+    public async Task What_the_errors_took_the_place_of_is_not_judged(string query, string answered, string notes)
+    {
+        var candidate = Assert.Single((await CasesAsync(ClaimsGraph.Schema().Content, [Observed(query, answered)])).Stream()).Candidate();
+
+        Assert.Equal(notes, string.Join(", ", candidate.Values().Notes.Select(note => note.Path.Text + " " + note.Reason)));
+    }
+
     /// <summary>What is asked within a scalar, or within a field the schema does not have, is only seen in a value, which these answers do not give.</summary>
     [Theory]
     [InlineData("{ claim { status { x } } }", """{"claim":null}""")]
@@ -106,14 +174,19 @@ public sealed class GraphQlCasesTest
         Assert.Equal(["policy", "photo", "owner"], NotAsked(kept).Select(path => path.Split('.')[^1]));
     }
 
+    private static string Body(ObservedCase found) => found.Candidate().Response().Payload!.Body!.Json;
+
     private static IEnumerable<string> NotAsked(ObservedCase found) =>
         found.Candidate().Values().Notes.Where(note => note.Reason == "FieldsNotAsked").Select(note => note.Path.Text);
 
-    private static async Task<ObservedCases> CasesAsync(string schema, params (string Query, string Data)[] calls)
+    private static async Task<ObservedCases> CasesAsync(string schema, params (string Query, string Data)[] calls) =>
+        await CasesAsync(schema, calls.Select(call => Observed(call.Query, "{\"data\":" + call.Data + "}")));
+
+    private static async Task<ObservedCases> CasesAsync(string schema, IEnumerable<ObservedGraphQl> calls)
     {
         var document = new ContractDocument("claims-graph.graphql", schema.Contains("microcksId", StringComparison.Ordinal) ? schema : "# microcksId: claims-graph : 1.0.0\n" + schema);
         var contract = Assert.IsType<GraphQlContract>(await new GeneratedContractReader(new OpenApiContractReader()).ExampleContractAsync(document, TestContext.Current.CancellationToken));
-        return contract.CasesFor(calls.Select(call => Observed(call.Query, "{\"data\":" + call.Data + "}")));
+        return contract.CasesFor(calls);
     }
 
     private static ObservedGraphQl Observed(string query, string answered)

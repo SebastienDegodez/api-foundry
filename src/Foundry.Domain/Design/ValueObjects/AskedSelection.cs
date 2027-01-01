@@ -36,6 +36,16 @@ public sealed record AskedSelection(ValueList<SelectedField> Fields, ValueList<A
     /// <summary>The names the answer may give the type of an object under.</summary>
     internal IEnumerable<string> TypeNames() => Unfolded(_ => true).Where(field => field.Name() == AnswerTypes.TypeName).Select(field => field.Field.Alias);
 
+    /// <summary>A path within the answer, under the names of the schema; a rank in a list stays as it is. It stops at a name
+    /// that stands for a field or another with the type of the object.</summary>
+    internal IReadOnlyList<ExampleValue> Named(IReadOnlyList<ExampleValue> path)
+    {
+        var ranks = path.TakeWhile(step => step.IsNumber()).ToList();
+        var within = path.Skip(ranks.Count).ToList();
+        var named = Unfolded(_ => true).Where(field => within is [var first, ..] && first.IsText() && field.Field.Alias == first.Text()).ToList();
+        return named.Select(field => field.Name()).Distinct().Count() == 1 ? [.. ranks, .. Merged(named).Named(within)] : ranks;
+    }
+
     private static SelectedField Merged(IEnumerable<SelectedField> same) =>
         new(same.First().Field, new AskedSelection([.. same.SelectMany(field => field.Within.Fields)], [.. same.SelectMany(field => field.Within.Fragments)]));
 

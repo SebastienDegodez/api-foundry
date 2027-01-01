@@ -44,7 +44,7 @@ describe('« Mes agents »', () => {
     const first = within(await card('claude-code'));
     expect(first.getByText('Équipe Paiements · droits donnés le 2027-01-12')).toBeTruthy();
     expect(first.getByText('Dernière activité : 2027-01-14 à 10:15')).toBeTruthy();
-    expect(first.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['Lire les APIOuiTant qu\'il est connecté', 'Proposer des exemplesOuiRetirer', 'AdministrerNonVous n\'administrez rien ici']);
+    expect(first.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['Lire les APIOuiTant qu\'il est connecté', 'Proposer des exemples et des changements de contratOuiRetirer', 'AdministrerNonVous n\'administrez rien ici']);
     const unnamed = within(await card('Agent sans nom'));
     expect(unnamed.getByText('quitté · droits donnés le 2027-01-12')).toBeTruthy();
     expect(unnamed.getByText('Dernière activité : aucune')).toBeTruthy();
@@ -207,7 +207,7 @@ describe('« Mes agents »', () => {
         ['2027-01-14 à 10:15', 'Autre appel : POST /api/admin/team-spaces/{space}/roles', 'payments-team', 'Aucun', 'Refusé'],
         ['2027-01-14 à 10:15', 'Changer qui voit une API', 'cart-api', 'Administrer', 'Fait'],
         ['2027-01-14 à 10:15', 'Lire une API', 'cart-api', 'Lire les API', 'Fait'],
-        ['2027-01-14 à 10:15', 'Proposer des exemples', 'Rien de précis', 'Proposer des exemples', 'Sans résultat'],
+        ['2027-01-14 à 10:15', 'Proposer des exemples', 'Rien de précis', 'Proposer des exemples et des changements de contrat', 'Sans résultat'],
         ['2027-01-14 à 10:15', 'Lire une proposition', 'p-1', 'Lire les API', 'Fait'],
         ['2027-01-14 à 10:15', 'Une adresse ou une méthode que Foundry n\'a pas', 'Rien de précis', 'Aucun', 'Sans résultat']
       ]);

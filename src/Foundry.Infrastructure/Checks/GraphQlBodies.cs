@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Domain.Design;
@@ -35,9 +36,32 @@ internal static partial class GraphQlBodies
 
         IEnumerable<string> Refused(string operation, JsonObject exchange) =>
             schemas is not null && schema.RequestOf(GraphQlFileKeys.Of(operation, exchange)) is { } request
-                ? Told(schema, operation, exchange, [.. BodyConformance.Refused(document!, schemas, request, exchange)])
+                ? Told(schema, operation, exchange, [.. BodyConformance.Refused(document!, schemas, request, Answering(exchange, operation))])
                 : [];
     }
+
+    /// <summary>
+    /// The exchange as the schema describes it: errors every client can read are left aside, and with them an answer whose place they took.
+    /// </summary>
+    private static JsonObject Answering(JsonObject exchange, string operation)
+    {
+        if ((exchange[Response] as JsonObject)?["body"] is not JsonObject body || body["errors"] is not JsonArray { Count: > 0 } errors || !errors.All(IsReadable))
+        {
+            return exchange;
+        }
+
+        var answering = (JsonObject)exchange.DeepClone();
+        var answer = (JsonObject)answering[Response]!;
+        ((JsonObject)answer["body"]!).Remove("errors");
+        if (body["data"] is null || body["data"] is JsonObject { Count: 1 } data && data.ContainsKey(operation) && data[operation] is null)
+        {
+            answer.Remove("body");
+        }
+
+        return answering;
+    }
+
+    private static bool IsReadable(JsonNode? error) => (error as JsonObject)?["message"] is JsonValue message && message.GetValueKind() == JsonValueKind.String;
 
     /// <summary>What is refused of an example, but a field its answer lacks because its query does not ask for it: the mock gives what is written, and nobody waits for more.</summary>
     private static IEnumerable<string> Told(TranslatedGraphQl schema, string operation, JsonObject exchange, IReadOnlyList<RefusedField> refused)
@@ -53,9 +77,24 @@ internal static partial class GraphQlBodies
             ? [.. lacking.Select(field => "data." + operation + "." + field)]
             : null;
 
-    /// <summary>What Microcks would evaluate instead of giving it.</summary>
-    internal static string[] Evaluated(JsonObject exchange) =>
-        (exchange[Response] as JsonObject)?["body"] is { } answer && GraphQlAnswering.IsEvaluated(answer.ToJsonString()) ? [Response] : [];
+    /// <summary>What Microcks would evaluate instead of giving it, but the expressions Foundry writes for the fields that change at every call.</summary>
+    private static string[] Evaluated(JsonObject exchange) =>
+        ((exchange[Response] as JsonObject)?["body"]) switch
+        {
+            JsonObject body => body.Any(member => member.Key == "data" ? IsEvaluated(member.Value) : IsTemplate(member.Key) || member.Value is { } value && IsTemplate(value.ToJsonString())),
+            { } answer => IsTemplate(answer.ToJsonString()),
+            null => false,
+        } ? [Response] : [];
+
+    private static bool IsEvaluated(JsonNode? value) => value switch
+    {
+        JsonObject members => members.Any(member => IsTemplate(member.Key) || IsEvaluated(member.Value)),
+        JsonArray elements => elements.Any(IsEvaluated),
+        JsonValue text when text.TryGetValue<string>(out var written) => IsTemplate(written) && !GraphQlAnswering.IsWritten(written),
+        _ => false,
+    };
+
+    private static bool IsTemplate(string text) => GraphQlAnswering.IsEvaluated(text);
 
     /// <summary>Why the call of an example does not get its answer: a variable without value, else an earlier example with the same arguments.</summary>
     private static CheckFinding? Unanswered(string path, string operation, string name, JsonObject exchange, Dictionary<(string Operation, string Arguments), string> met)

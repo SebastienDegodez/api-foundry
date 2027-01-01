@@ -156,7 +156,6 @@ Feature: Tirer les exemples d'une API GraphQL de son trafic
       | {"query":12}                                                                                                       | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":"{ claim { number }"}                                                                                     | 200    | {"data":{"claim":{"number":"1"}}}                           |
       | {"query":"{ claim { number } }"}                                                                                   | 500    | {"data":{"claim":{"number":"1"}}}                           |
-      | {"query":"{ claim { number } }"}                                                                                   | 200    | {"data":{"claim":{"number":"1"}},"errors":[{"message":"no"}]} |
       | {"query":"{ claim { number } }"}                                                                                   | 200    | {"extensions":{}}                                           |
       | {"query":"{ claim { number } }"}                                                                                   | 200    | {"data":{"other":1}}                                        |
       | {"query":"{ unknown { number } }"}                                                                                 | 200    | {"data":{"unknown":{"number":"1"}}}                         |
