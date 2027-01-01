@@ -65,6 +65,7 @@ public sealed class ApiAssignmentsApiTest : IAsyncLifetime
     [InlineData("GET", null, null)]
     [InlineData("PUT", "api-paiement", "paiements")]
     [InlineData("PUT", "ghost", "ghost")]
+    [InlineData("PUT", null, null)]
     [InlineData("DELETE", "api-paiement", null)]
     public async Task Who_does_not_administer_the_instance_gets_the_same_refusal_whatever_they_ask(string method, string? api, string? space)
     {

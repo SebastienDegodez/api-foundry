@@ -174,7 +174,7 @@ public sealed partial class FoundryContractTest(FoundryHost host) : IClassFixtur
         List<string> untold = [];
         foreach (var one in Served())
         {
-            var given = string.Join('&', Contract.QueryOf(one.Method, one.Path, required: true).Select(name => name + "=one"));
+            var given = string.Join('&', Contract.QueryOf(one.Method, one.Path, required: true).Select(name => name + "=one/two"));
             var named = await NamedByAsync(client, one, given);
             untold.AddRange(Contract.QueryOf(one.Method, one.Path, required: false).Intersect(named).Select(name => $"{one.Method} {one.Path}: {name}"));
         }

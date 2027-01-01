@@ -152,6 +152,23 @@ public sealed class UnreadableRequestTest(UnreadableRequestTest.InProduction hos
         await answer.AssertMalformedAsync(choice);
     }
 
+    [Theory]
+    [InlineData("repository")]
+    [InlineData("branch")]
+    [InlineData("path")]
+    public async Task A_generation_from_a_repository_names_the_part_of_the_location_left_out(string missing)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, value) in new[] { ("repository", "payments/order-api"), ("branch", "main"), ("path", "openapi.yaml") }.Where(part => part.Item1 != missing))
+        {
+            form.Add(new StringContent(value), name);
+        }
+
+        using var answer = await SendAsync("POST", "/api/proposals/repository", form);
+
+        await answer.AssertMalformedAsync(missing);
+    }
+
     [Fact]
     public async Task An_answer_does_not_tell_what_serves_it()
     {
