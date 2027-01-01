@@ -76,6 +76,7 @@ internal static class PersonalTokenRoutes
             new("GET /api/portal/apis/{name}/changes.md", TokenAbility.Reading),
             new("GET /api/portal/apis/{name}/guides.md", TokenAbility.Reading),
             new("GET /api/portal/apis/{name}/agent-card.json", TokenAbility.Reading),
+            new("GET /api/portal/apis/{name}/contract-text", TokenAbility.Reading),
             new("GET /api/portal/agents/contract-score", TokenAbility.Reading),
             new("POST /api/portal/agents/contract-score", TokenAbility.Reading),
             new("GET /api/portal/agents/team-context", TokenAbility.Reading),

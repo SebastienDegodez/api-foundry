@@ -1211,6 +1211,24 @@ operations:
         status: 200
         mediaType: application/yaml
         body: "openapi: 3.0.3\n"
+  GET /api/portal/apis/{name}/contract-text:
+    whole:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          api: Foundry HTTP API
+          version: "1"
+          from: 1
+          to: 1
+          total: 1
+          found: []
+          text: "openapi: 3.0.3"
   # A4.1: the assignments of the APIs, for an administrator: read, one made, then withdrawn.
   GET /api/admin/api-assignments:
     ownerless:
@@ -3119,6 +3137,8 @@ operations:
             - name: get_guide
               use: read
             - name: get_agent_card
+              use: read
+            - name: get_contract_text
               use: read
             - name: get_contract_score
               use: read

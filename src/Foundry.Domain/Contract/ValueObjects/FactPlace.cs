@@ -44,7 +44,7 @@ public sealed record FactPlace
     /// </summary>
     public MessageFlow Flow => Segments switch
     {
-    [_] or [_, RequestSegment or ReceivesSegment or SentSegment or AskedSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..] => MessageFlow.Request,
+        [_] or [_, RequestSegment or ReceivesSegment or SentSegment or AskedSegment, ..] or [_, ReadSegment, _, ArgumentsSegment, ..] => MessageFlow.Request,
         [_, BothSegment, ..] => MessageFlow.Both,
         _ => MessageFlow.Response,
     };

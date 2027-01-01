@@ -401,6 +401,7 @@ paths:
                       "ui.agentCall.get.portal.apis.name.changes.md": "Read the changes of an API",
                       "ui.agentCall.get.portal.apis.name.client.contract": "Read the contract for a client",
                       "ui.agentCall.get.portal.apis.name.context.md": "Read an API",
+                      "ui.agentCall.get.portal.apis.name.contract.text": "Read the text of a contract",
                       "ui.agentCall.get.portal.apis.name.guides.md": "Read the guides of an API",
                       "ui.agentCall.get.portal.apis.name.operations": "List the operations of an API",
                       "ui.agentCall.get.portal.apis.name.operations.operation": "Read an operation",
@@ -488,6 +489,7 @@ paths:
                       "ui.agents.tool.get_api_visibility": "Reads who may see the API you gave it to administer, and who decided it.",
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
                       "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
+                      "ui.agents.tool.get_contract_text": "Reads the text of the contract of an API, part by part and without its comments, to propose an exact change of it.",
                       "ui.agents.tool.get_guide": "Reads the guides a team wrote for its API: their list, or the text of one of them.",
                       "ui.agents.tool.get_operation": "Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts. For an Events API: the channel, its messages, their examples and where to listen to them. For a GraphQL API: the arguments, the fields, the examples of the mock and the call to copy. For a gRPC service: the messages of the method, their fields with their number, its streams, the examples of the mock, its address and the call to copy.",
                       "ui.agents.tool.get_space_roles": "Reads who has a role in your team space, when you gave it the roles to administer.",
@@ -1751,7 +1753,6 @@ paths:
                       "ui.generate.protocols.apis.unread": "Catalogue unreadable for now",
                       "ui.generate.protocols.contract": "Contract",
                       "ui.generate.protocols.detail.graphql": "examples of queries and mutations, without scenario nor AI",
-                      "ui.generate.protocols.detail.graphqlTraffic": "Foundry does not read GraphQL traffic",
                       "ui.generate.protocols.detail.grpc": "Foundry does not write examples of gRPC methods yet",
                       "ui.generate.protocols.detail.grpcTraffic": "Foundry does not read gRPC traffic",
                       "ui.generate.protocols.detail.messages": "examples of messages, without scenario nor AI",
@@ -4135,7 +4136,7 @@ paths:
                       "ui.tutorial.step.generate.needs.title": "What the generation needs",
                       "ui.tutorial.step.generate.output.text": "This last choice decides where the accepted examples go: a ZIP of APIExamples to import in Microcks, or a pull request on GitHub or Azure DevOps. The repository is the source of truth, so examples delivered there are reviewed like any other change.\n\nChoose the output of your team; the repository comes from your team folder. If you pick the ZIP of APIExamples, you download it and then import it in Microcks by hand.",
                       "ui.tutorial.step.generate.output.title": "4 · Output",
-                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says yes from the contract, for the examples of its queries and mutations, and no from traffic. A gRPC service says no for now. Check that your API is there before you generate.",
+                      "ui.tutorial.step.generate.protocols.text": "This table lists the APIs of Microcks, one per row with its protocol, five per page. For each one it tells what Foundry builds: from the contract, from the traffic, and whether it chains the operations into a workflow.\n\nA REST API says yes everywhere. An events API says yes from the contract, for the examples of its messages, and no from traffic: messages are not in the traces. A GraphQL API says yes from the contract, for the examples of its queries and mutations, and yes from traffic, for the calls its service exports with their bodies. A gRPC service says no for now. Check that your API is there before you generate.",
                       "ui.tutorial.step.generate.protocols.title": "Protocols",
                       "ui.tutorial.step.generate.regenerate.text": "This button asks the AI again for each value it gave, instead of reusing what it already wrote. AI values are the last resort and are always marked, so when they are wrong the team prefers asking again to editing each one by hand.\n\nUse it only when the AI values were poor; deterministic values do not change. For example, if the AI gave street names in English for a French address, regenerate them.",
                       "ui.tutorial.step.generate.regenerate.title": "Regenerate with the AI",
@@ -11653,7 +11654,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_agent_card", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}, {"name": "get_api_visibility", "use": "read"}, {"name": "change_api_visibility", "use": "administer"}, {"name": "get_api_calendar", "use": "read"}, {"name": "announce_service_end", "use": "administer"}, {"name": "get_space_roles", "use": "read"}, {"name": "give_space_role", "use": "administer"}, {"name": "withdraw_space_role", "use": "administer"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_guide", "use": "read"}, {"name": "get_agent_card", "use": "read"}, {"name": "get_contract_text", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "score_contract", "use": "read"}, {"name": "get_team_context", "use": "read"}, {"name": "get_api_visibility", "use": "read"}, {"name": "change_api_visibility", "use": "administer"}, {"name": "get_api_calendar", "use": "read"}, {"name": "announce_service_end", "use": "administer"}, {"name": "get_space_roles", "use": "read"}, {"name": "give_space_role", "use": "administer"}, {"name": "withdraw_space_role", "use": "administer"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue

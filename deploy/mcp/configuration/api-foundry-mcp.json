@@ -11,7 +11,7 @@
     "version": "1",
     "contract": "{{FOUNDRY_API_CONTRACT}}"
   },
-  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json", "{{CONFIGURATION_DIRECTORY}}/get-operation.json", "{{CONFIGURATION_DIRECTORY}}/get-changes.json", "{{CONFIGURATION_DIRECTORY}}/get-guide.json", "{{CONFIGURATION_DIRECTORY}}/get-agent-card.json", "{{CONFIGURATION_DIRECTORY}}/get-contract-score.json", "{{CONFIGURATION_DIRECTORY}}/score-contract.json", "{{CONFIGURATION_DIRECTORY}}/get-team-context.json", "{{CONFIGURATION_DIRECTORY}}/get-api-visibility.json", "{{CONFIGURATION_DIRECTORY}}/change-api-visibility.json", "{{CONFIGURATION_DIRECTORY}}/get-api-calendar.json", "{{CONFIGURATION_DIRECTORY}}/announce-service-end.json", "{{CONFIGURATION_DIRECTORY}}/get-space-roles.json", "{{CONFIGURATION_DIRECTORY}}/give-space-role.json", "{{CONFIGURATION_DIRECTORY}}/withdraw-space-role.json"],
+  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json", "{{CONFIGURATION_DIRECTORY}}/get-operation.json", "{{CONFIGURATION_DIRECTORY}}/get-changes.json", "{{CONFIGURATION_DIRECTORY}}/get-guide.json", "{{CONFIGURATION_DIRECTORY}}/get-agent-card.json", "{{CONFIGURATION_DIRECTORY}}/get-contract-text.json", "{{CONFIGURATION_DIRECTORY}}/get-contract-score.json", "{{CONFIGURATION_DIRECTORY}}/score-contract.json", "{{CONFIGURATION_DIRECTORY}}/get-team-context.json", "{{CONFIGURATION_DIRECTORY}}/get-api-visibility.json", "{{CONFIGURATION_DIRECTORY}}/change-api-visibility.json", "{{CONFIGURATION_DIRECTORY}}/get-api-calendar.json", "{{CONFIGURATION_DIRECTORY}}/announce-service-end.json", "{{CONFIGURATION_DIRECTORY}}/get-space-roles.json", "{{CONFIGURATION_DIRECTORY}}/give-space-role.json", "{{CONFIGURATION_DIRECTORY}}/withdraw-space-role.json"],
   "elicitationSecret": {
     "name": "foundry-api-person",
     "description": "The person's own token toward the Foundry API, obtained by elicitation",
@@ -37,6 +37,7 @@
       "GET /api/portal/apis/{name}/changes.md",
       "GET /api/portal/apis/{name}/guides.md",
       "GET /api/portal/apis/{name}/agent-card.json",
+      "GET /api/portal/apis/{name}/contract-text",
       "GET /api/portal/agents/contract-score",
       "POST /api/portal/agents/contract-score",
       "GET /api/portal/agents/team-context",
@@ -48,7 +49,7 @@
       "PUT /api/admin/team-spaces/{space}/roles",
       "DELETE /api/admin/team-spaces/{space}/roles"
     ],
-    "includedArtifacts": ["search-apis.json", "get-operation.json", "get-changes.json", "get-guide.json", "get-agent-card.json", "get-contract-score.json", "score-contract.json", "get-team-context.json", "get-api-visibility.json", "change-api-visibility.json", "get-api-calendar.json", "announce-service-end.json", "get-space-roles.json", "give-space-role.json", "withdraw-space-role.json"],
+    "includedArtifacts": ["search-apis.json", "get-operation.json", "get-changes.json", "get-guide.json", "get-agent-card.json", "get-contract-text.json", "get-contract-score.json", "score-contract.json", "get-team-context.json", "get-api-visibility.json", "change-api-visibility.json", "get-api-calendar.json", "announce-service-end.json", "get-space-roles.json", "give-space-role.json", "withdraw-space-role.json"],
     "oauth2Configuration": {
       "authorizationServers": ["{{AGENT_TOKEN_ISSUER}}"],
       "jwksUri": "{{AGENT_TOKEN_JWKS_URI}}",
