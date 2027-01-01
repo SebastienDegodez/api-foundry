@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from './sources';
+import { aliases, candidatesText, collectorConfiguration, harReport, lacksBody, receptionReport, receptionStatus, unreadCallsText } from './sources';
 import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
@@ -11,6 +11,10 @@ const labels = {
   'ui.sources.report.incomplete': '{0} incomplete',
   'ui.sources.report.retention': 'kept {0} days',
   'ui.sources.candidates.one': '{0} candidates on {1} operation',
+  'ui.sources.candidates.none': 'No candidate',
+  'ui.sources.unread.one': '{0} call {1}',
+  'ui.sources.unread.many': '{0} calls {1}',
+  'ui.sources.unread.reason.batch': 'in a batch',
   'ui.sources.candidates.many': '{0} candidates on {1} operations',
   'ui.sources.candidates.leftOut': '{0} calls left out: a contract keeps at most 100 classes',
   'ui.sources.candidates.sameArguments': '{0} calls left out: same arguments',
@@ -70,6 +74,21 @@ describe('the Sources screen', () => {
       .toBe('2 candidates on 1 operation · 3 calls left out: same arguments');
     expect(candidatesText(label, { candidates: 100, operations: 2, leftOut: 7, sameArguments: 3 }))
       .toBe('100 candidates on 2 operations · 7 calls left out: a contract keeps at most 100 classes · 3 calls left out: same arguments');
+  });
+
+  it('says that an API has no candidate, without counting its operations', () => {
+    expect(candidatesText(label, { candidates: 0, operations: 0 })).toBe('No candidate');
+  });
+
+  it('says how many calls were not read and why', () => {
+    expect(unreadCallsText(label, { reason: 'batch', calls: 200 })).toBe('200 calls in a batch');
+    expect(unreadCallsText(label, { reason: 'batch', calls: 1 })).toBe('1 call in a batch');
+  });
+
+  it('tells a body the service left out from the other reasons', () => {
+    expect(lacksBody([{ reason: 'batch', calls: 2 }, { reason: 'no-request-body', calls: 1 }])).toBe(true);
+    expect(lacksBody([{ reason: 'no-response-body', calls: 1 }])).toBe(true);
+    expect(lacksBody([{ reason: 'outside-schema', calls: 1 }])).toBe(false);
   });
 
   it('writes the report of a HAR import (E2.17)', () => {

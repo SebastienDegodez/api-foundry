@@ -4,8 +4,8 @@ The calls a GraphQL API receives become its examples: Foundry finds in each trac
 
 **Built in part.** Each story removes from the list below what it makes real.
 
-- Built: the flow is bound, a call gives its example however it is written, and a case gives one, an answer with errors included, its masked and changing values resolved. A call that is not read gives none, and nothing says it yet.
-- To build: calls not read, the demo.
+- Built: the flow is bound, a call gives its example however it is written, and a case gives one, an answer with errors included, its masked and changing values resolved. A call that is not read gives none, and the screen says why.
+- To build: the demo.
 
 Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md); [Traffic observation](../traffic.md) is read and does not change. Tactical design: [design.md](../../../architecture/design.md) § GraphQL calls of the traffic. PRD: E2.1, E2.2, E2.3, E2.4, E2.14, E2.15, E2.16, E1.11.
 
@@ -99,21 +99,23 @@ Observed: `TrafficCandidateList.Apis`, `ProposalReview.Items`, `.Files`, `.Notes
 
 Trigger: a person opens the Sources screen.
 
-Each call bound to a GraphQL API that gives no example is counted once, under the first reason met. An API whose calls all failed is listed, without a way to open it.
+Each call bound to a GraphQL API that gives no example is counted once, under the first reason met. An API whose calls all failed is listed, without a way to open it. A call some field of which gives an example is read: nothing is counted for its other fields. The reason is a fixed identifier, never the message of the parser nor an extract of the query.
 
 | Reason | When |
 | --- | --- |
 | `no-request-body` | the service did not send the body of the request |
-| `no-response-body` | the service did not send the answer, or it is no JSON |
-| `query-not-sent` | only the hash of a persisted query was sent |
-| `unreadable-query` | the text is no GraphQL, or no operation has the name asked |
+| `query-not-sent` | what goes with a query was sent without it: only its hash, or its name |
 | `batch` | an array of queries in one call |
+| `no-response-body` | the service did not send the answer, or what it sent holds no answer of GraphQL to a field asked that the mock could give |
+| `unreadable-query` | the text is no GraphQL, or no operation has the name asked |
 | `subscription` | Microcks serves none |
-| `outside-schema` | a field or an argument the schema does not have |
+| `outside-schema` | a field or an argument the schema does not have: a server refuses the whole query, whatever its other fields |
 | `unknown-type` | a union or an interface answered without `__typename` |
-| `too-large` | beyond the bounds of the reading |
+| `too-large` | beyond the bounds of the reading, or an operation of the schema no example is designed for |
 
-An introspection, a query of `__typename` alone and a call that is no GraphQL (`GET /health`) are neither read nor counted. `no-request-body` counts only a `POST` answered by a body with `data` or `errors`, or by no body at all.
+An introspection, a query of `__typename` alone and a call that is no GraphQL (`GET /health`) are neither read nor counted. Nothing but its content tells that a call is one of GraphQL, so `no-request-body`, `query-not-sent` and `unreadable-query` count only a call whose answer holds `data` or `errors`, or, for the first two, was not sent.
+
+Observed: `TrafficCandidateList.Apis[].Unread`, the most frequent reason first. The screen names the two attributes to send when a body is missing, and leads to the guide that tells how.
 
 ## Limits
 

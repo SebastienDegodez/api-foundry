@@ -27,6 +27,11 @@ const labels = {
   'ui.sources.candidates.one': '{0} candidates on {1} operation',
   'ui.sources.candidates.many': '{0} candidates on {1} operations',
   'ui.sources.candidates.leftOut': '{0} calls left out',
+  'ui.sources.unread': 'Calls of {0} not read',
+  'ui.sources.unread.one': '{0} call {1}',
+  'ui.sources.unread.many': '{0} calls {1}',
+  'ui.sources.unread.reason.no-request-body': 'without a body',
+  'ui.sources.unread.reason.batch': 'in a batch',
   'ui.sources.openCandidatesOf': 'Open the candidates of {0}',
   'ui.sources.noCandidate': 'No traffic yet',
   'ui.sources.har.none': 'No file chosen',
@@ -47,7 +52,7 @@ const labels = {
 
 const candidate = (overrides: Partial<CandidateApi> = {}): CandidateApi => ({
   apiName: 'Acme Payments API', apiVersion: '1.0.0', source: 'microcks', owners: ['acme-payments'], common: false, changeable: true,
-  candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0, ...overrides
+  candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0, unread: [], ...overrides
 });
 const candidates = (...apis: CandidateApi[]): TrafficCandidates => ({ apis, unreached: [] });
 const folder = (): TeamFolder => ({
@@ -147,7 +152,7 @@ describe('useSourcesViewModel', () => {
       const vm = hook.result.current.candidates!;
       expect(vm.filter).toBe('mine');
       expect(vm.options.map(option => option.value)).toEqual(['mine', 'common', 'all']);
-      expect(vm.rows.map(row => [row.key, row.count, row.ownership, row.open.disabled, row.open.title, row.open.ariaLabel])).toEqual([
+      expect(vm.rows.map(row => [row.key, row.count, row.ownership, row.open?.disabled, row.open?.title, row.open?.ariaLabel])).toEqual([
         ['Acme Payments API 1.0.0', '12 candidates on 1 operation', null, false, '', 'Open the candidates of Acme Payments API 1.0.0'],
         ['Acme Refunds API 2.0.0', '3 candidates on 2 operations · 4 calls left out',
           { tone: 'common', title: 'Acme Refunds API 2.0.0 has no owner', chip: 'no owner' }, false, '', 'Open the candidates of Acme Refunds API 2.0.0']
@@ -161,8 +166,8 @@ describe('useSourcesViewModel', () => {
       act(() => hook.result.current.candidates?.setFilter('all'));
       const other = hook.result.current.candidates!.rows[2]!;
       expect(other.ownership).toEqual({ tone: 'other', title: 'Other Team API 1.1.0 belongs to the team other-team', chip: 'belongs to other-team' });
-      expect(other.open.disabled).toBe(true);
-      expect(other.open.title).toBe('Other Team API 1.1.0 belongs to the team other-team');
+      expect(other.open?.disabled).toBe(true);
+      expect(other.open?.title).toBe('Other Team API 1.1.0 belongs to the team other-team');
     });
 
     it('says there is no traffic yet, or that the filter keeps nothing', async () => {
@@ -172,6 +177,21 @@ describe('useSourcesViewModel', () => {
       const filtered = setup({ trafficCandidates: async () => candidates(candidate({ owners: ['other-team'], changeable: false })) });
       await ready(filtered);
       expect(filtered.result.current.candidates?.empty).toBe('No API for this filter');
+    });
+
+    it('tells the calls of an API that were not read, and opens none without a candidate', async () => {
+      const unread = [{ reason: 'no-request-body', calls: 2 }, { reason: 'batch', calls: 1 }];
+      const hook = setup({ trafficCandidates: async () => candidates(candidate({ candidates: 0, operations: 0, unread }), candidate({ apiName: 'Acme Refunds API', unread: [unread[1]!] })) });
+      await ready(hook);
+      const [silent, partly] = hook.result.current.candidates!.rows;
+      expect(silent?.open).toBeNull();
+      expect(silent?.unread).toEqual({
+        title: 'Calls of Acme Payments API 1.0.0 not read',
+        reasons: [{ key: 'no-request-body', text: '2 calls without a body' }, { key: 'batch', text: '1 call in a batch' }],
+        correction: { text: 'ui.sources.unread.attributes', address: 'ui.sources.unread.help.address', help: 'ui.sources.unread.help', newWindow: 'ui.sources.unread.help.newWindow' }
+      });
+      expect(partly?.open).not.toBeNull();
+      expect(partly?.unread?.correction).toBeNull();
     });
 
     it('falls back to « My APIs » when the filter chosen is not one the candidates offer', async () => {
@@ -188,11 +208,11 @@ describe('useSourcesViewModel', () => {
       const openTrafficCandidates = vi.fn(async () => proposal);
       const hook = setup({ openTrafficCandidates });
       await ready(hook);
-      await act(async () => hook.result.current.candidates?.rows[0]?.open.run());
+      await act(async () => hook.result.current.candidates?.rows[0]?.open?.run());
       expect(openTrafficCandidates).toHaveBeenCalledWith('Acme Payments API', '1.0.0');
       expect(hook.onOpened).toHaveBeenCalledWith(proposal);
       expect(hook.onRefusal).toHaveBeenLastCalledWith(null);
-      expect(hook.result.current.candidates?.rows[0]?.open.disabled).toBe(false);
+      expect(hook.result.current.candidates?.rows[0]?.open?.disabled).toBe(false);
     });
 
     it('disables every button while one API is being opened, and opens one at a time', async () => {
@@ -201,27 +221,27 @@ describe('useSourcesViewModel', () => {
       const hook = setup({ openTrafficCandidates, trafficCandidates: async () => candidates(candidate(), candidate({ apiName: 'Acme Refunds API' })) });
       await ready(hook);
       const [first, second] = hook.result.current.candidates!.rows;
-      act(() => { first!.open.run(); second!.open.run(); });
+      act(() => { first!.open!.run(); second!.open!.run(); });
       expect(openTrafficCandidates).toHaveBeenCalledTimes(1);
-      expect(hook.result.current.candidates?.rows.map(row => row.open.disabled)).toEqual([true, true]);
+      expect(hook.result.current.candidates?.rows.map(row => row.open?.disabled)).toEqual([true, true]);
       await act(async () => answer.resolve(aProposal()));
-      expect(hook.result.current.candidates?.rows.map(row => row.open.disabled)).toEqual([false, false]);
+      expect(hook.result.current.candidates?.rows.map(row => row.open?.disabled)).toEqual([false, false]);
     });
 
     it('shows the refusal in the shell and stays on the screen', async () => {
       const hook = setup({ openTrafficCandidates: async () => { throw new FoundryRefusal('No candidates', 'TrafficCandidatesNotFound', ['Acme Payments API 1.0.0']); } });
       await ready(hook);
-      await act(async () => hook.result.current.candidates?.rows[0]?.open.run());
+      await act(async () => hook.result.current.candidates?.rows[0]?.open?.run());
       expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ reason: 'TrafficCandidatesNotFound' }));
       expect(hook.onOpened).not.toHaveBeenCalled();
-      expect(hook.result.current.candidates?.rows[0]?.open.disabled).toBe(false);
+      expect(hook.result.current.candidates?.rows[0]?.open?.disabled).toBe(false);
     });
 
     it('does not leave for the review of a proposal opened after the screen ended or the API changed', async () => {
       const answer = deferred<ReturnType<typeof aProposal>>();
       const hook = setup({ openTrafficCandidates: () => answer.promise });
       await ready(hook);
-      act(() => hook.result.current.candidates?.rows[0]?.open.run());
+      act(() => hook.result.current.candidates?.rows[0]?.open?.run());
       hook.rerender({ api: fakeFoundryApi({ trafficListener: async () => aListener(), trafficCandidates: async () => candidates(candidate()), teamFolder: async () => folder() }) });
       answer.resolve(aProposal());
       await settle();

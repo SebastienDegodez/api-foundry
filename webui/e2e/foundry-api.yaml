@@ -3645,6 +3645,23 @@ paths:
                       "ui.sources.candidates": "Candidates from traffic",
                       "ui.sources.candidates.leftOut": "{0} calls left out: a contract keeps at most 100 classes",
                       "ui.sources.candidates.sameArguments": "{0} calls left out: another example already has their arguments, the only one the mock would give",
+                      "ui.sources.candidates.none": "No candidate",
+                      "ui.sources.unread": "Calls of {0} not read",
+                      "ui.sources.unread.one": "{0} call {1}",
+                      "ui.sources.unread.many": "{0} calls {1}",
+                      "ui.sources.unread.reason.no-request-body": "without the body of the request",
+                      "ui.sources.unread.reason.query-not-sent": "without the text of the query",
+                      "ui.sources.unread.reason.batch": "holding several queries at once",
+                      "ui.sources.unread.reason.no-response-body": "without an answer of GraphQL to read",
+                      "ui.sources.unread.reason.unreadable-query": "whose query cannot be read",
+                      "ui.sources.unread.reason.subscription": "to a subscription, which Microcks does not serve",
+                      "ui.sources.unread.reason.outside-schema": "outside the schema",
+                      "ui.sources.unread.reason.unknown-type": "without the type of the answer (__typename)",
+                      "ui.sources.unread.reason.too-large": "beyond what Foundry reads",
+                      "ui.sources.unread.attributes": "Your service must send the attributes http.request.body.content and http.response.body.content. It masks the sensitive values itself, before it sends them.",
+                      "ui.sources.unread.help": "Send the traffic of a service",
+                      "ui.sources.unread.help.address": "https://sebastiendegodez.github.io/api-foundry.io/guides/traffic/send-traffic",
+                      "ui.sources.unread.help.newWindow": "(new window)",
                       "ui.sources.candidates.many": "{0} candidates on {1} operations",
                       "ui.sources.candidates.one": "{0} candidates on {1} operation",
                       "ui.sources.collector": "Collector configuration",
@@ -5269,9 +5286,10 @@ paths:
                 candidates:
                   value:
                     apis:
-                      - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0}
-                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3, sameArguments: 0}
-                      - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0, sameArguments: 0}
+                      - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0, sameArguments: 0, unread: []}
+                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3, sameArguments: 0, unread: []}
+                      - {apiName: Acme Claims Graph, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 0, operations: 0, incomplete: 0, leftOut: 0, sameArguments: 0, unread: [{reason: no-request-body, calls: 200}, {reason: outside-schema, calls: 1}]}
+                      - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0, sameArguments: 0, unread: []}
                     unreached: []
     post:
       operationId: openTrafficCandidates
@@ -14327,7 +14345,7 @@ components:
           type: array
           items:
             type: object
-            required: [apiName, apiVersion, source, owners, common, changeable, candidates, operations, incomplete, leftOut, sameArguments]
+            required: [apiName, apiVersion, source, owners, common, changeable, candidates, operations, incomplete, leftOut, sameArguments, unread]
             properties:
               apiName: {type: string}
               apiVersion: {type: string}
@@ -14340,6 +14358,12 @@ components:
               incomplete: {type: integer}
               leftOut: {type: integer}
               sameArguments: {type: integer}
+              unread:
+                type: array
+                items:
+                  type: object
+                  required: [reason, calls]
+                  properties: {reason: {type: string}, calls: {type: integer}}
         unreached: {type: array, items: {type: string}}
     HarImportView:
       type: object
