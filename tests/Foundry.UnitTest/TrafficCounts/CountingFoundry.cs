@@ -51,8 +51,8 @@ internal sealed class CountingFoundry
     {
         microcks = withMicrocks ? sources : new NoMicrocks();
         teamContracts = ContractsOf(microcks);
-        countedContracts = ContractsOf(new MicrocksOrLastReading(microcks, lastReading));
-        countedLabels = new MicrocksOrLastReading(withMicrocks ? new MicrocksLabels(this) : microcks, lastReading);
+        countedContracts = withMicrocks ? ContractsOf(new MicrocksOrLastReading(microcks, lastReading)) : teamContracts;
+        countedLabels = withMicrocks ? new MicrocksOrLastReading(new MicrocksLabels(this), lastReading) : microcks;
     }
 
     private TeamContractSourcesReader ContractsOf(IMicrocksContractsGateway read) => new(
@@ -122,6 +122,12 @@ internal sealed class CountingFoundry
 
     /// <summary>The forge of the repositories leaves the reads of the counting passes unanswered from that moment until that other one.</summary>
     public void SilenceTheForge(DateTimeOffset from, DateTimeOffset until) => forgeSilence = new Silence(from, until, MicrocksReads.Every);
+
+    /// <summary>All the traffic of this team space leaves the replica, as the bound of the traffic kept makes it.</summary>
+    public void Forget(TeamSpaceId teamSpaceId) => Started.Traffic.Evict(teamSpaceId);
+
+    /// <summary>The team spaces the replica keeps calls waiting of.</summary>
+    public IReadOnlyCollection<TeamSpaceId> Waiting => Started.Waiting;
 
     /// <summary>How many times the files of a repository were asked for.</summary>
     public int ForgeReads { get; private set; }
@@ -270,6 +276,8 @@ internal sealed class CountingFoundry
         }
 
         public ReplicaTraffic Traffic { get; }
+
+        public IReadOnlyCollection<TeamSpaceId> Waiting => count.WaitingSpaces;
 
         public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New()), TestContext.Current.CancellationToken);
 

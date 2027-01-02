@@ -214,6 +214,59 @@ public sealed class TrafficCountsPassesTest
     }
 
     [Fact]
+    public async Task A_repository_that_answers_that_it_holds_nothing_ends_the_waiting()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(25));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.DeleteLedger();
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+        foundry.CommitLedger();
+        await foundry.AdvanceTo(Started.AddMinutes(40));
+
+        Assert.Null((await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    [Fact]
+    public async Task The_calls_that_left_the_traffic_kept_wait_no_more_and_nothing_is_kept_of_them()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddDays(8));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        Assert.Equal([PaymentsTeam], foundry.Waiting);
+
+        foundry.Forget(PaymentsTeam);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Empty(foundry.Waiting);
+    }
+
+    // Both are counted by the same pass, on the sixth day; the first leaves the seven days of retention before the second.
+    [Fact]
+    public async Task A_call_that_waited_is_counted_in_the_hour_it_was_received()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddDays(6));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.ReceiveLedgerRefunds(Started.AddDays(6).AddMinutes(-1), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddDays(6).AddMinutes(20));
+        Assert.Equal(3, (await foundry.RefundsShown(Ledger)).Calls);
+        await foundry.AdvanceTo(Started.AddDays(7).AddHours(3));
+
+        Assert.Equal(1, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    [Fact]
     public async Task Calls_that_go_on_waiting_write_nothing_more()
     {
         var foundry = Counting();

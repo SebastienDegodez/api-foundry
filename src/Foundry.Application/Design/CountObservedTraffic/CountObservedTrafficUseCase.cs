@@ -22,16 +22,25 @@ public sealed class CountObservedTrafficUseCase(
     IReplicaTrafficCountsRepository counts,
     TimeProvider clock)
 {
-    // Sources: the contracts, bindings and decisions the counts compare with; observed exchanges: the receptions since the last count.
+    // Sources: the contracts, bindings and decisions the counts compare with; observed exchanges: the receptions since the last count, and those that wait.
     private readonly CountingSince started = new(clock.GetUtcNow());
 
     // By team space, the calls of its traffic that wait for its repository; the passes of a replica never overlap.
     private readonly Dictionary<TeamSpaceId, WaitingCalls> waiting = [];
 
+    /// <summary>The team spaces a pass looked at last: nothing is kept of those whose traffic has all gone.</summary>
+    internal IReadOnlyCollection<TeamSpaceId> WaitingSpaces => waiting.Keys;
+
     public async Task HandleAsync(CountObservedTrafficCommand command, CancellationToken cancellationToken)
     {
         var replica = new ReplicaId(command.Replica);
-        foreach (var teamSpaceId in await observedExchanges.TeamSpacesAsync(cancellationToken))
+        var teamSpaces = await observedExchanges.TeamSpacesAsync(cancellationToken);
+        foreach (var gone in waiting.Keys.Except(teamSpaces))
+        {
+            waiting.Remove(gone);
+        }
+
+        foreach (var teamSpaceId in teamSpaces)
         {
             await CountAsync(teamSpaceId, replica, cancellationToken);
         }
