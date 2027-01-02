@@ -42,6 +42,19 @@ public sealed class TrafficCountsPassesTest
         Assert.Equal(1, foundry.Volume.Saves);
     }
 
+    [Fact]
+    public async Task A_pass_with_nothing_to_count_does_not_read_the_repository()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddHours(2));
+
+        Assert.Equal(1, foundry.ForgeReads);
+    }
+
     // Microcks may answer one read of a pass and not the other: whichever is missing, its last reading stands for it.
     [Theory]
     [InlineData("Every")]
@@ -140,6 +153,55 @@ public sealed class TrafficCountsPassesTest
     }
 
     [Fact]
+    public async Task A_call_that_waits_is_counted_for_the_API_a_label_binds_its_flow_to_meanwhile()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.BindFlow(AcmePayments.Identity, Ledger.Name.Value);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Equal(2, (await foundry.RefundsShown()).Calls);
+    }
+
+    // By its name the flow is payments-ledger's; the labels bind it to acme-payments in the second pass of the silence.
+    [Fact]
+    public async Task A_call_counted_for_an_API_during_the_silence_is_not_counted_for_another_its_flow_is_bound_to_later()
+    {
+        var foundry = Counting(AcmePayments.Identity, Ledger);
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.Label(Ledger, "foundry-service-version=9");
+        foundry.BindFlow(AcmePayments.Identity, Ledger.Name.Value);
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((null, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task The_calls_counted_while_an_earlier_one_waited_are_not_counted_again_after_it()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.ReceiveRefunds(Started.AddMinutes(27), 3, Refund);
+
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((3, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
     public async Task A_call_that_waits_is_counted_by_the_pass_that_follows_one_whose_counts_were_not_written()
     {
         var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
@@ -166,10 +228,13 @@ public sealed class TrafficCountsPassesTest
     }
 
     // The repository answered: a contract written later binds the calls received from then on, never those already counted.
-    [Fact]
-    public async Task While_the_repository_answers_no_call_waits()
+    // Without a Microcks configured too, which no pass will ever read.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task While_the_repository_answers_no_call_waits(bool withMicrocks)
     {
-        var foundry = Counting();
+        var foundry = new CountingFoundry(withMicrocks);
         await foundry.Start(Started);
         await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
         await foundry.AdvanceTo(Started.AddMinutes(20));

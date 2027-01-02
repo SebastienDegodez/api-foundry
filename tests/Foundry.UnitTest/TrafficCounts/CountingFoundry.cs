@@ -123,6 +123,9 @@ internal sealed class CountingFoundry
     /// <summary>The forge of the repositories leaves the reads of the counting passes unanswered from that moment until that other one.</summary>
     public void SilenceTheForge(DateTimeOffset from, DateTimeOffset until) => forgeSilence = new Silence(from, until, MicrocksReads.Every);
 
+    /// <summary>How many times the files of a repository were asked for.</summary>
+    public int ForgeReads { get; private set; }
+
     /// <summary>Starts a replica at that moment; the projector sums the counts at its start.</summary>
     public async Task Start(DateTimeOffset at)
     {
@@ -234,10 +237,13 @@ internal sealed class CountingFoundry
     /// <summary>The repositories of the teams, on a forge that may not answer.</summary>
     private sealed class Repositories(CountingFoundry foundry) : IRepositoryContractFilesGateway, IRepositoryContractsGateway
     {
-        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
-            foundry.forgeSilence?.Covers(foundry.Clock.Now) == true
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
+        {
+            foundry.ForgeReads++;
+            return foundry.forgeSilence?.Covers(foundry.Clock.Now) == true
                 ? throw new RepositoryUnavailableException(branch.Repository.Forge)
                 : ((IRepositoryContractFilesGateway)foundry.sources).FilesOnAsync(branch, cancellationToken);
+        }
 
         public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
             ((IRepositoryContractsGateway)foundry.sources).ContractAtAsync(location, cancellationToken);
