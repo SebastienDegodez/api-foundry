@@ -346,8 +346,16 @@ def mutated(main, changed, tests, root, project):
     return sources + spans(retested(main, changed, tests, root), root, project)
 
 
-def configuration(config, tests, selected, mutants=None):
-    names = sorted({f"{test['Class']}.{test['Method']}" for test in tests if test["ID"] in selected})
+def method(test):
+    """What the filter of Stryker takes whole, every row of a theory with it."""
+    return f"{test['Class']}.{test['Method']}"
+
+
+def names_of(tests, selected):
+    return sorted({method(test) for test in tests if test["ID"] in selected})
+
+
+def configuration(config, names, mutants=None):
     settings = dict(config["stryker-config"], **{"test-case-filter": "|".join(f"FullyQualifiedName~{name}" for name in names)})
     if mutants:
         settings["mutate"] = list(mutants)
@@ -457,7 +465,7 @@ def main(argv=None):
                  for path, content in files_of(run).items()}
         with open(inside(arguments.mutate), "w", encoding="utf-8") as target:
             target.write("".join(f"{span}\n" for span in mutate({"files": again}, (), REPOSITORY)))
-        write(arguments.output, configuration(read(arguments.config), tests, left_out))
+        write(arguments.output, configuration(read(arguments.config), names_of(tests, left_out)))
         print(f"{len(found)} survivors that a test left out may kill: tested again with the {len(left_out)} tests left out.")
         return 0
     if not recognised(report, tests):
@@ -476,7 +484,7 @@ def main(argv=None):
     if not mutants:
         print(f"{arguments.project}: the changed tests decide no mutant alone, nothing to run.")
         return NOTHING_TO_RUN
-    write(arguments.output, configuration(read(arguments.config), tests, selected, mutants))
+    write(arguments.output, configuration(read(arguments.config), names_of(tests, selected), mutants))
     write(arguments.selected, sorted(selected))
     print(f"{arguments.project}: {len(selected)} useful tests of {len(tests)}, on {len(mutants)} file(s) or place(s) of the code.")
     return 0

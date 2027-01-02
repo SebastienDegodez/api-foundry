@@ -63,7 +63,8 @@ only the files they change (`--since`, gate 90 %), with only the tests that cove
 (`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. A push that
 leaves that code and its tests as they were keeps the last green result (`.github/scripts/mutation-key.sh`). On `main`,
 Stryker does not run: the report takes the results of the merged pull requests (`scripts/mutation/adopt.py`). The
-complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand, in jobs side by side
+complete run, which tests every mutant again, runs every Sunday when the code changed, or by hand, in jobs side by side:
+one for each bounded context, its use cases and its model together, or several when many tests cover it
 (`scripts/mutation/parts.py`).
 
 The CI runs the .NET tests in parts, side by side (`.github/scripts/test-part.sh`). On `main`, nothing is built or tested

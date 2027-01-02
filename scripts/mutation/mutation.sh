@@ -2,9 +2,12 @@
 # Mutation testing of Foundry.Domain and Foundry.Application against Foundry.UnitTest with Stryker.NET (Microsoft
 # Testing Platform runner), with one combined score and the share of mutants killed by a Gherkin scenario.
 #
-#   scripts/mutation/mutation.sh part <project> <n> [output]  every mutant of Foundry.Domain or Foundry.Application, against
-#                                                part <n> of the tests (parts.py). The jobs of the complete run in
-#                                                CI, whose reports are then combined.
+#   scripts/mutation/mutation.sh plan <output>   the parts of the complete run, one bounded context each (parts.py): writes
+#                                                <output>/plan.json and <output>/jobs.json. MAIN is the folder of the report of main
+#                                                and of the plan of its last complete run.
+#   scripts/mutation/mutation.sh part <id> <plan> [output]  one part: the use cases and the model of a context, one project
+#                                                after the other, in one report. The jobs of the complete run in CI,
+#                                                whose reports are then combined.
 #   scripts/mutation/mutation.sh since <target> [output]  only the mutants of the files changed since <target> (a pull
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
@@ -24,7 +27,7 @@
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
 
-mode="${1:?usage: scripts/mutation/mutation.sh part <project> <n>|since <target>|api <project> [output]}"
+mode="${1:?usage: scripts/mutation/mutation.sh plan <output>|part <id> <plan>|since <target>|api <project> [output]}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 threshold="${THRESHOLD:-90}"
 summary="$root/scripts/mutation/summary.py"
@@ -41,17 +44,34 @@ list_tests() {
 }
 
 case "$mode" in
+  plan)
+    out="${2:?usage: scripts/mutation/mutation.sh plan <output>}"
+    mkdir -p "$out" && out="$(cd "$out" && pwd)"
+    main="$(realpath -m "${MAIN:-$out/none}")"
+    cd "$root/tests/Foundry.UnitTest"
+    list_tests "$out/tests.json"
+    python3 "$root/scripts/mutation/parts.py" plan --main "$main/mutation-report.json" --last "$main/plan.json" \
+      --tests "$out/tests.json" --output "$out/plan.json" > "$out/jobs.json"
+    ;;
   part)
-    project="${2:?usage: scripts/mutation/mutation.sh part <project> <n> [output]}"
-    part="${3:?usage: scripts/mutation/mutation.sh part <project> <n> [output]}"
+    part="${2:?usage: scripts/mutation/mutation.sh part <id> <plan> [output]}"
+    plan="$(realpath "${3:?usage: scripts/mutation/mutation.sh part <id> <plan> [output]}")"
     out="${4:-$root/StrykerOutput/part}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
     cd "$root/tests/Foundry.UnitTest"
-    list_tests "$out/tests.json"
-    python3 "$root/scripts/mutation/parts.py" config --part "$part" --tests "$out/tests.json" \
-      --config stryker-config.json --output "$out/config.json"
-    dotnet tool run dotnet-stryker --skip-version-check --config-file "$out/config.json" --project "$project.csproj" --output "$out"
-    python3 "$summary" --threshold "$threshold" --label "$project, part $part of the tests" "$out/reports/mutation-report.json"
+    dotnet build --configuration Release --verbosity quiet
+    reports=()
+    for project in Foundry.Domain Foundry.Application; do
+      code=0
+      python3 "$root/scripts/mutation/parts.py" config --plan "$plan" --part "$part" --project "$project" \
+        --config stryker-config.json --output "$out/$project.json" || code=$?
+      if [[ "$code" == 4 ]]; then continue; fi
+      if [[ "$code" != 0 ]]; then exit "$code"; fi
+      dotnet tool run dotnet-stryker --skip-version-check --config-file "$out/$project.json" --project "$project.csproj" --output "$out/$project"
+      reports+=("$out/$project/reports/mutation-report.json")
+    done
+    python3 "$root/scripts/mutation/parts.py" combine --output "$out/mutation-report.json" "${reports[@]}"
+    python3 "$summary" --threshold "$threshold" --label "$part" "$out/mutation-report.json"
     ;;
   api)
     project="${2:?usage: scripts/mutation/mutation.sh api <project> [output]}"
@@ -126,7 +146,7 @@ case "$mode" in
     python3 "$summary" --threshold "$threshold" "${changed[@]}" --label "Domain + Application, changed since $target" "${reports[@]}"
     ;;
   *)
-    echo "unknown mode: $mode (part, api or since)" >&2
+    echo "unknown mode: $mode (plan, part, api or since)" >&2
     exit 2
     ;;
 esac
