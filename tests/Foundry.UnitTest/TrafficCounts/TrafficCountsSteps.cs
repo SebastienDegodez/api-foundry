@@ -105,6 +105,10 @@ public sealed partial class TrafficCountsSteps
     public void MicrocksDoesNotAnswer(string day, string time, string untilDay, string untilTime) =>
         foundry.SilenceMicrocks(At(day, time), At(untilDay, untilTime));
 
+    [Given(@"^la forge du dépôt de payments-team ne répond pas du (\S+) à (\S+) au (\S+) à (\S+)$")]
+    public void TheForgeDoesNotAnswer(string day, string time, string untilDay, string untilTime) =>
+        foundry.SilenceTheForge(At(day, time), At(untilDay, untilTime));
+
     [Given(@"^payments-team garde son trafic (\d+) jours, sa rétention par défaut$")]
     public void PaymentsTeamKeepsItsTraffic(int days) => foundry.Settings.Keep(PaymentsTeam, days);
 

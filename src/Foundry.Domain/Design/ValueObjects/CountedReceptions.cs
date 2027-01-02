@@ -16,7 +16,7 @@ public sealed record CountedReceptions(CountedPeriod Period, HourlyCounts Hours)
     /// Whether nothing it counted is kept any more: no hour of its counts, and not its last reception, which may have
     /// reached no API.
     /// </summary>
-    internal bool ExpiredAt(DateTimeOffset oldestKept) => !Hours.KeptSince(oldestKept).Any() && !Period.LastKeptSince(oldestKept);
+    internal bool ExpiredAt(DateTimeOffset oldestKept) => Hours.KeptSince(oldestKept).IsEmpty() && !Period.LastKeptSince(oldestKept);
 
     /// <summary>The counts of the receptions after its last one; none when nothing was received since.</summary>
     internal CountedReceptions? Uncounted(IUncountedReceptions receptions) => Period.Uncounted(receptions);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Design.TrafficCountsViewModel;
 using static Foundry.UnitTest.TrafficCounts.PaymentsCounting;
 
@@ -39,6 +40,19 @@ public sealed class TrafficCountsPassesTest
         await foundry.AdvanceTo(Started.AddHours(2));
 
         Assert.Equal(1, foundry.Volume.Saves);
+    }
+
+    [Fact]
+    public async Task A_pass_with_nothing_to_count_does_not_read_the_repository()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddHours(2));
+
+        Assert.Equal(1, foundry.ForgeReads);
     }
 
     // Microcks may answer one read of a pass and not the other: whichever is missing, its last reading stands for it.
@@ -108,6 +122,192 @@ public sealed class TrafficCountsPassesTest
         await foundry.AdvanceTo(Started.AddMinutes(20));
 
         Assert.Equal(2, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    // A HAR file names no flow: its calls reach every API their path matches, those of the repository once its forge answers.
+    [Fact]
+    public async Task The_calls_of_a_HAR_file_are_counted_once_for_each_API_though_the_repository_answers_later()
+    {
+        var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        Assert.Equal(1, (await foundry.RefundsShown()).Calls);
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    // acme-payments is no longer of payments-team in the second pass of the silence, then is again.
+    [Fact]
+    public async Task A_call_that_waits_is_not_counted_again_for_an_API_that_was_out_of_reach_meanwhile()
+    {
+        var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        foundry.ImportFrom(AcmePayments.Identity, new RepositoryName(Forge.GitHub, "other/contracts"));
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+        foundry.ImportFrom(AcmePayments.Identity, new RepositoryName(Forge.GitHub, "acme/payments-contracts"));
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task A_call_that_waits_is_counted_for_the_API_a_label_binds_its_flow_to_meanwhile()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.BindFlow(AcmePayments.Identity, Ledger.Name.Value);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Equal(2, (await foundry.RefundsShown()).Calls);
+    }
+
+    // By its name the flow is payments-ledger's; the labels bind it to acme-payments in the second pass of the silence.
+    [Fact]
+    public async Task A_call_counted_for_an_API_during_the_silence_is_not_counted_for_another_its_flow_is_bound_to_later()
+    {
+        var foundry = Counting(AcmePayments.Identity, Ledger);
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.Label(Ledger, "foundry-service-version=9");
+        foundry.BindFlow(AcmePayments.Identity, Ledger.Name.Value);
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((null, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task The_calls_counted_while_an_earlier_one_waited_are_not_counted_again_after_it()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.ReceiveRefunds(Started.AddMinutes(27), 3, Refund);
+
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((3, 2), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task A_call_that_waits_is_counted_by_the_pass_that_follows_one_whose_counts_were_not_written()
+    {
+        var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
+
+        foundry.Volume.FailsNext = true;
+        await Assert.ThrowsAsync<IOException>(() => foundry.AdvanceTo(Started.AddMinutes(20)));
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task A_repository_that_answers_that_it_holds_nothing_ends_the_waiting()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(25));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.DeleteLedger();
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+        foundry.CommitLedger();
+        await foundry.AdvanceTo(Started.AddMinutes(40));
+
+        Assert.Null((await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    [Fact]
+    public async Task The_calls_that_left_the_traffic_kept_wait_no_more_and_nothing_is_kept_of_them()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddDays(8));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        Assert.Equal([PaymentsTeam], foundry.Waiting);
+
+        foundry.Forget(PaymentsTeam);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Empty(foundry.Waiting);
+    }
+
+    // Both are counted by the same pass, on the sixth day; the first leaves the seven days of retention before the second.
+    [Fact]
+    public async Task A_call_that_waited_is_counted_in_the_hour_it_was_received()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddDays(6));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.ReceiveLedgerRefunds(Started.AddDays(6).AddMinutes(-1), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddDays(6).AddMinutes(20));
+        Assert.Equal(3, (await foundry.RefundsShown(Ledger)).Calls);
+        await foundry.AdvanceTo(Started.AddDays(7).AddHours(3));
+
+        Assert.Equal(1, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    [Fact]
+    public async Task Calls_that_go_on_waiting_write_nothing_more()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddHours(2));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddHours(1));
+
+        Assert.Equal(1, foundry.Volume.Saves);
+    }
+
+    // The repository answered: a contract written later binds the calls received from then on, never those already counted.
+    // Without a Microcks configured too, which no pass will ever read.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task While_the_repository_answers_no_call_waits(bool withMicrocks)
+    {
+        var foundry = new CountingFoundry(withMicrocks);
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.CommitLedger();
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(27), 1, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Equal(1, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    // The silence lasts for the passes at 20 and 30 minutes.
+    private static async Task<CountingFoundry> ImportedDuringTheSilenceOfTheForgeAsync()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.Import(Started.AddMinutes(17), PaymentsTeam, [new("POST", "/refunds", 201, Refund, string.Empty)]);
+        return foundry;
     }
 
     [Fact]

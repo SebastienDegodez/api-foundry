@@ -39,6 +39,7 @@ internal sealed class CountingFoundry
     private int starts;
     private DateTimeOffset nextPass;
     private Silence? silence;
+    private Silence? forgeSilence;
 
     private readonly IMicrocksContractsGateway microcks;
     private readonly IMicrocksLastReadingGateway lastReading = new MicrocksLastReading(new InMemoryMicrocksDocuments());
@@ -50,8 +51,8 @@ internal sealed class CountingFoundry
     {
         microcks = withMicrocks ? sources : new NoMicrocks();
         teamContracts = ContractsOf(microcks);
-        countedContracts = ContractsOf(new MicrocksOrLastReading(microcks, lastReading));
-        countedLabels = new MicrocksOrLastReading(withMicrocks ? new MicrocksLabels(this) : microcks, lastReading);
+        countedContracts = withMicrocks ? ContractsOf(new MicrocksOrLastReading(microcks, lastReading)) : teamContracts;
+        countedLabels = withMicrocks ? new MicrocksOrLastReading(new MicrocksLabels(this), lastReading) : microcks;
     }
 
     private TeamContractSourcesReader ContractsOf(IMicrocksContractsGateway read) => new(
@@ -59,8 +60,8 @@ internal sealed class CountingFoundry
         read,
         new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
         sources,
-        sources,
-        sources);
+        new Repositories(this),
+        new Repositories(this));
 
     /// <summary>The field divergence sources the counts read, over the exchanges of one replica.</summary>
     internal ITrafficDesignSources Divergences(IObservedExchanges observed) =>
@@ -110,11 +111,26 @@ internal sealed class CountingFoundry
     public void DeleteApi(RepositoryName repository, string path) =>
         sources.Delete(new ContractLocation(new RepositoryBranch(repository, new BranchName("main")), new ContractPath(path)));
 
+    /// <summary>Microcks tells that this API comes from that repository, whose team owns it.</summary>
+    public void ImportFrom(ApiIdentity api, RepositoryName repository) => sources.ImportFrom(api, repository);
+
     /// <summary>A label of that API in its Microcks metadata, <c>key=value</c>.</summary>
     public void Label(ApiIdentity api, string label) => sources.Label(api, label);
 
     /// <summary>Microcks leaves these reads of the counting passes unanswered from that moment until that other one.</summary>
     public void SilenceMicrocks(DateTimeOffset from, DateTimeOffset until, MicrocksReads reads = MicrocksReads.Every) => silence = new Silence(from, until, reads);
+
+    /// <summary>The forge of the repositories leaves the reads of the counting passes unanswered from that moment until that other one.</summary>
+    public void SilenceTheForge(DateTimeOffset from, DateTimeOffset until) => forgeSilence = new Silence(from, until, MicrocksReads.Every);
+
+    /// <summary>All the traffic of this team space leaves the replica, as the bound of the traffic kept makes it.</summary>
+    public void Forget(TeamSpaceId teamSpaceId) => Started.Traffic.Evict(teamSpaceId);
+
+    /// <summary>The team spaces the replica keeps calls waiting of.</summary>
+    public IReadOnlyCollection<TeamSpaceId> Waiting => Started.Waiting;
+
+    /// <summary>How many times the files of a repository were asked for.</summary>
+    public int ForgeReads { get; private set; }
 
     /// <summary>Starts a replica at that moment; the projector sums the counts at its start.</summary>
     public async Task Start(DateTimeOffset at)
@@ -224,6 +240,21 @@ internal sealed class CountingFoundry
         public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) => foundry.sources.ContractOfAsync(api, cancellationToken);
     }
 
+    /// <summary>The repositories of the teams, on a forge that may not answer.</summary>
+    private sealed class Repositories(CountingFoundry foundry) : IRepositoryContractFilesGateway, IRepositoryContractsGateway
+    {
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
+        {
+            foundry.ForgeReads++;
+            return foundry.forgeSilence?.Covers(foundry.Clock.Now) == true
+                ? throw new RepositoryUnavailableException(branch.Repository.Forge)
+                : ((IRepositoryContractFilesGateway)foundry.sources).FilesOnAsync(branch, cancellationToken);
+        }
+
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ((IRepositoryContractsGateway)foundry.sources).ContractAtAsync(location, cancellationToken);
+    }
+
     /// <summary>One start of a replica: its memory and its passes.</summary>
     private sealed class Replica
     {
@@ -245,6 +276,8 @@ internal sealed class CountingFoundry
         }
 
         public ReplicaTraffic Traffic { get; }
+
+        public IReadOnlyCollection<TeamSpaceId> Waiting => count.WaitingSpaces;
 
         public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New()), TestContext.Current.CancellationToken);
 

@@ -93,6 +93,9 @@ internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
     public void ForgetBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept) =>
         log.GetValueOrDefault(teamSpaceId)?.RemoveAll(traffic => traffic.ReceivedAt < oldestKept);
 
+    /// <summary>All the traffic of this team space goes, as when that of the others takes its room.</summary>
+    public void Evict(TeamSpaceId teamSpaceId) => log.Remove(teamSpaceId);
+
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
 
     /// <summary>One HTTP server call of a service, as its Collector records it, with the names of its response headers.</summary>
