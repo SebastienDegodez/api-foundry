@@ -319,15 +319,15 @@ class ConfigurationTest(unittest.TestCase):
     def test_names_the_mutants_to_test_and_leaves_every_one_when_there_is_no_limit(self):
         tests, config = listed("Design.OrderTests.a"), {"stryker-config": {}}
 
-        limited = useful_tests.configuration(config, tests, {"a"}, ["**/Order.cs"])
+        limited = useful_tests.configuration(config, useful_tests.names_of(tests, {"a"}), ["**/Order.cs"])
 
         self.assertEqual(["**/Order.cs"], limited["stryker-config"]["mutate"])
-        self.assertNotIn("mutate", useful_tests.configuration(config, tests, {"a"})["stryker-config"])
+        self.assertNotIn("mutate", useful_tests.configuration(config, useful_tests.names_of(tests, {"a"}))["stryker-config"])
 
     def test_names_each_method_once_in_the_filter_and_keeps_the_other_settings(self):
         tests = listed("Design.OrderTests.a") + [{"ID": "a2", "Class": "Foundry.UnitTest.Design.OrderTests", "Method": "a"}]
 
-        config = useful_tests.configuration({"stryker-config": {"test-runner": "mtp"}}, tests, {"a", "a2"})
+        config = useful_tests.configuration({"stryker-config": {"test-runner": "mtp"}}, useful_tests.names_of(tests, {"a", "a2"}))
 
         self.assertEqual({"stryker-config": {"test-runner": "mtp",
                                              "test-case-filter": "FullyQualifiedName~Foundry.UnitTest.Design.OrderTests.a"}}, config)
