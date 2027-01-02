@@ -111,6 +111,9 @@ internal sealed class CountingFoundry
     public void DeleteApi(RepositoryName repository, string path) =>
         sources.Delete(new ContractLocation(new RepositoryBranch(repository, new BranchName("main")), new ContractPath(path)));
 
+    /// <summary>Microcks tells that this API comes from that repository, whose team owns it.</summary>
+    public void ImportFrom(ApiIdentity api, RepositoryName repository) => sources.ImportFrom(api, repository);
+
     /// <summary>A label of that API in its Microcks metadata, <c>key=value</c>.</summary>
     public void Label(ApiIdentity api, string label) => sources.Label(api, label);
 

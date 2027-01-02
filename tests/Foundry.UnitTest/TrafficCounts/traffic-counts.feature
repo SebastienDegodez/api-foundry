@@ -131,3 +131,25 @@ Feature: Garder les comptes du trafic de recette au-delà d'un redémarrage
     And 3 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:00
     When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 11:30
     Then elle voit « POST /refunds » compté 9 fois pour acme-payments 2.3.0 et 5 fois pour payments-ledger 1.0
+
+  @forge-silent
+  Scenario: S10_Quand Microcks puis la forge du dépôt ne répondent pas, chaque appel est compté une seule fois
+    Given payments-ledger 1.0, l'API de payments-team décrite par « ledger.yaml » dans son dépôt acme/payments-contracts, déclare « POST /refunds », et le flux « payments-ledger » porte son nom
+    And Microcks ne répond pas du 2026-12-09 à 09:59 au 2026-12-09 à 10:30
+    And la forge du dépôt de payments-team ne répond pas du 2026-12-09 à 10:15 au 2026-12-09 à 11:30
+    And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:00
+    And 3 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:00
+    And 4 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:20
+    And 2 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:20
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 12:00
+    Then elle voit « POST /refunds » compté 9 fois pour acme-payments 2.3.0 et 5 fois pour payments-ledger 1.0
+
+  @forge-silent
+  Scenario: S11_Un dépôt qui ne répond jamais n'empêche pas de compter les appels des API lues dans Microcks
+    Given payments-ledger 1.0, l'API de payments-team décrite par « ledger.yaml » dans son dépôt acme/payments-contracts, déclare « POST /refunds », et le flux « payments-ledger » porte son nom
+    And la forge du dépôt de payments-team ne répond pas du 2026-12-01 à 00:00 au 2026-12-31 à 00:00
+    And 4 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:00
+    And 3 appels de recette « POST /refunds » du flux « payments-ledger » reçus le 2026-12-09 à 10:00
+    And 5 appels de recette « POST /refunds » du flux « refunds-svc » reçus le 2026-12-09 à 10:20
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 10:28
+    Then elle voit pour refunds.create 9 appels

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Design.TrafficCountsViewModel;
 using static Foundry.UnitTest.TrafficCounts.PaymentsCounting;
 
@@ -108,6 +109,87 @@ public sealed class TrafficCountsPassesTest
         await foundry.AdvanceTo(Started.AddMinutes(20));
 
         Assert.Equal(2, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    // A HAR file names no flow: its calls reach every API their path matches, those of the repository once its forge answers.
+    [Fact]
+    public async Task The_calls_of_a_HAR_file_are_counted_once_for_each_API_though_the_repository_answers_later()
+    {
+        var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        Assert.Equal(1, (await foundry.RefundsShown()).Calls);
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    // acme-payments is no longer of payments-team in the second pass of the silence, then is again.
+    [Fact]
+    public async Task A_call_that_waits_is_not_counted_again_for_an_API_that_was_out_of_reach_meanwhile()
+    {
+        var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
+
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+        foundry.ImportFrom(AcmePayments.Identity, new RepositoryName(Forge.GitHub, "other/contracts"));
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+        foundry.ImportFrom(AcmePayments.Identity, new RepositoryName(Forge.GitHub, "acme/payments-contracts"));
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task A_call_that_waits_is_counted_by_the_pass_that_follows_one_whose_counts_were_not_written()
+    {
+        var foundry = await ImportedDuringTheSilenceOfTheForgeAsync();
+
+        foundry.Volume.FailsNext = true;
+        await Assert.ThrowsAsync<IOException>(() => foundry.AdvanceTo(Started.AddMinutes(20)));
+        await foundry.AdvanceTo(Started.AddMinutes(60));
+
+        Assert.Equal((1, 1), ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(Ledger)).Calls));
+    }
+
+    [Fact]
+    public async Task Calls_that_go_on_waiting_write_nothing_more()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddHours(2));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddHours(1));
+
+        Assert.Equal(1, foundry.Volume.Saves);
+    }
+
+    // The repository answered: a contract written later binds the calls received from then on, never those already counted.
+    [Fact]
+    public async Task While_the_repository_answers_no_call_waits()
+    {
+        var foundry = Counting();
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(20));
+
+        foundry.CommitLedger();
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(27), 1, Refund);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
+
+        Assert.Equal(1, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    // The silence lasts for the passes at 20 and 30 minutes.
+    private static async Task<CountingFoundry> ImportedDuringTheSilenceOfTheForgeAsync()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.Import(Started.AddMinutes(17), PaymentsTeam, [new("POST", "/refunds", 201, Refund, string.Empty)]);
+        return foundry;
     }
 
     [Fact]
