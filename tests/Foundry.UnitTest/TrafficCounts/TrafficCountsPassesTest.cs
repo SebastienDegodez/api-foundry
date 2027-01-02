@@ -267,6 +267,21 @@ public sealed class TrafficCountsPassesTest
     }
 
     [Fact]
+    public async Task Of_calls_that_wait_since_several_passes_each_is_counted()
+    {
+        var foundry = Counting();
+        foundry.CommitLedger();
+        foundry.SilenceTheForge(Started.AddMinutes(15), Started.AddMinutes(35));
+        await foundry.Start(Started);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(17), 2, Refund);
+        await foundry.ReceiveLedgerRefunds(Started.AddMinutes(27), 1, Refund);
+
+        await foundry.AdvanceTo(Started.AddMinutes(40));
+
+        Assert.Equal(3, (await foundry.RefundsShown(Ledger)).Calls);
+    }
+
+    [Fact]
     public async Task Calls_that_go_on_waiting_write_nothing_more()
     {
         var foundry = Counting();
