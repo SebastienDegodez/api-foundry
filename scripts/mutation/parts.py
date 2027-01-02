@@ -113,7 +113,7 @@ def plan(main, tests, last):
     placed = set().union(*(names for projects in contexts.values() for names in projects.values()))
     parts = [part for context in sorted(contexts) for part in parts_of(context, contexts[context], sizes)]
     others = set(sizes) - placed or {min(sizes)}  # one at least: only this part sees a context that no test covers
-    return parts + parts_of(EVERY_CONTEXT, dict.fromkeys(PROJECTS, others), sizes)
+    return parts + parts_of(EVERY_CONTEXT, {project: others for project in PROJECTS}, sizes)
 
 
 def folders_of(context, project):

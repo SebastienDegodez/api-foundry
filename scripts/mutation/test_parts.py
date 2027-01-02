@@ -96,7 +96,7 @@ class PlanTest(unittest.TestCase):
     def test_without_a_usable_report_every_test_runs_for_every_context(self):
         known = covered("TeamContext", "N.Team-0", *(f"other-{number}" for number in range(9)))  # most tests of the report are not those of the build
         for parts in (self.planned({}), self.planned(known), self.planned(covered("TeamContext", "N.Team-0"), last=[])):
-            self.assertEqual({run_parts.EVERY_CONTEXT: dict.fromkeys(run_parts.PROJECTS, ["N.Design.M0", "N.Team.M0", "N.Team.M1"])}, parts)
+            self.assertEqual({run_parts.EVERY_CONTEXT: {project: ["N.Design.M0", "N.Team.M0", "N.Team.M1"] for project in run_parts.PROJECTS}}, parts)
 
     def test_a_context_that_many_tests_cover_is_split_without_losing_a_test(self):
         tests = tests_of({f"N.C{number:03}": 1 + number % 7 for number in range(500)})
