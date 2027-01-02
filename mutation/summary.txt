@@ -1,0 +1,2 @@
+Complete (main, with the results of its pull requests): 95.0 % (17273/18180 mutants detected, 152 of them by the API tests), threshold 0 %
+Killed by a Gherkin scenario: 69.9 % of detected mutants (12071/17273)
